@@ -3,7 +3,6 @@
 //   node scripts/export-set.mjs                 every published piece that lists its views
 //   node scripts/export-set.mjs word-web eddy   only these
 //   node scripts/export-set.mjs --no-video      stills only (fast)
-//   node scripts/export-set.mjs --zip           and zip exports/ when done
 //
 // For each piece, from public/views/<slug>/views.json:
 //   exports/<NN slug>/<NN id>.png             every view, 2160 px (the carousel, in order)
@@ -36,7 +35,10 @@ const pieces = registry
   .filter((e) => !e.draft && Number.isInteger(e.number) && viewsOf(e.slug))
   .filter((e) => !only.length || only.includes(e.slug))
   .sort((a, b) => a.number - b.number);
-const out = resolve(root, 'exports');
+// exports/experiments/<number>/: one folder per
+// piece named by its number alone (as in the gallery), each with its whole set: every view's PNG,
+// every moving view's 1080 and 2160 videos, the caption and the credits.
+const out = resolve(root, 'exports', 'experiments');
 const nn = (n) => String(n).padStart(2, '0');
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
 
@@ -49,7 +51,7 @@ const browser = await chromium.launch({ executablePath: browsers.find((p) => exi
 const report = [];
 for (const e of pieces) {
   const views = viewsOf(e.slug);
-  const dir = resolve(out, `${nn(e.number)} ${e.slug}`);
+  const dir = resolve(out, String(e.number));
   const pub = resolve(root, 'public/views', e.slug);
   mkdirSync(dir, { recursive: true });
   log(`${e.number} ${e.slug}: ${views.length} views`);
@@ -98,16 +100,17 @@ for (const e of pieces) {
       const r = await import('/src/record.js');
       return { loop: window.__export.loop, fps: window.__export.fps, gap: r.loopGap() };
     });
-    const row = { id: v.id, label: v.label, loop: info.loop, fps: info.fps, gap: +info.gap.toFixed(2) };
-    if (v.video && info.loop > 0 && !flag('--no-video')) {
-      const loops = v.loops ?? Math.max(1, Math.ceil((v.seconds ?? 8) / info.loop - 1e-6));
+    const row = { id: v.id, label: v.label, loop: info.loop, fps: info.fps, gap: +info.gap.toFixed(2), moving: info.loop > 0 };
+    // Every view gets its videos: a moving view loops whole cycles; a still one gets an 8 s push-in.
+    if (!flag('--no-video')) {
+      const loops = v.loops ?? (info.loop > 0 ? Math.max(1, Math.ceil((v.seconds ?? 8) / info.loop - 1e-6)) : 1);
       for (const size of [1080, 2160]) {
         const file = `${name}-${size}.mp4`;
         const t0 = Date.now();
-        const r = await page.evaluate(({ size, file, loops, opts }) => import('/src/record.js').then((m) => m.video({ size, loops, name: file, zoom: opts.zoom, focus: opts.focus })), { size, file, loops, opts });
+        const r = await page.evaluate(({ size, file, loops, opts }) => import('/src/record.js').then((m) => m.video({ size, loops, name: file, zoom: opts.zoom, focus: opts.focus, t0: opts.t })), { size, file, loops, opts });
         await waitFor(file);
         log(`  ${file}: ${r.frames} frames, ${r.seconds.toFixed(2)} s (${((Date.now() - t0) / 1000).toFixed(0)} s to make)`);
-        row.video = `${r.seconds.toFixed(2)} s, ${loops} loop${loops > 1 ? 's' : ''} at ${info.fps} fps`;
+        row.video = info.loop > 0 ? `${r.seconds.toFixed(2)} s, ${loops} loop${loops > 1 ? 's' : ''} at ${info.fps} fps` : `${r.seconds.toFixed(0)} s slow push-in, loops`;
       }
     }
     piece.views.push(row);
@@ -155,13 +158,6 @@ await server.close();
 
 writeFileSync(resolve(out, 'README.txt'), readme(report));
 writeFileSync(resolve(out, 'report.json'), JSON.stringify(report, null, 2));
-if (flag('--zip')) {
-  const name = `experiments-for-posting-${new Date().toISOString().slice(0, 10)}.zip`;
-  rmSync(resolve(root, name), { force: true });
-  execFileSync('zip', ['-r', '-q', '-X', resolve(root, name), '.', '-x', 'report.json', '-x', '*.DS_Store'], { cwd: out });
-  renameSync(resolve(root, name), resolve(out, '..', name));
-  log(`zip: ${resolve(root, name)}`);
-}
 log('done');
 
 function blocking(e) {
@@ -192,10 +188,10 @@ function readme(report) {
   const L = [
     'Experiments, ready to post',
     '',
-    'One folder per piece, numbered as in the gallery. In each:',
+    'One folder per piece, named by its number in the gallery. In each:',
     '- NN <view>.png: every view at 2160 x 2160 px, in carousel order (01 is the hero).',
-    '- NN <view>-1080.mp4: moving views, H.264 at 1080 x 1080 (what Instagram shows), whole loops, at least 8 s,',
-    '  each frame drawn at its own moment so the loop closes exactly; set the post to loop.',
+    '- NN <view>-1080.mp4: a video of EVERY view, H.264 at 1080 x 1080 (what Instagram shows). Moving views are whole loops;',
+    '  a view that holds still is an 8 s slow push-in that eases out and back. All loop exactly; set the post to loop.',
     '- NN <view>-2160.mp4: the same at 2160 x 2160, for masters and other platforms.',
     '- all-views.png: the set in one grid.',
     '- caption.txt: the caption to paste.',
@@ -205,8 +201,8 @@ function readme(report) {
   ];
   const e = (slug) => registry.find((r) => r.slug === slug);
   const blocked = report.filter((p) => blocking(e(p.slug)).length);
-  L.push(...(blocked.length ? blocked.map((p) => `- ${nn(p.number)} ${p.slug}: ${blocking(e(p.slug)).join(' ')}`) : ['- none']));
+  L.push(...(blocked.length ? blocked.map((p) => `- ${p.number} (${p.slug}): ${blocking(e(p.slug)).join(' ')}`) : ['- none']));
   L.push('', 'Pieces:');
-  for (const p of report) L.push(`- ${nn(p.number)} ${p.slug}: ${p.views.length} views, ${p.views.filter((v) => v.video).length} moving`);
+  for (const p of report) L.push(`- ${p.number} (${p.slug}): ${p.views.length} views, each with its video (${p.views.filter((v) => v.moving).length} moving)`);
   return L.join('\n') + '\n';
 }

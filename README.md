@@ -5,8 +5,8 @@ interactions, vector studies, colour, interactive posters and 3D. Each piece is 
 single page with its own motion. The gallery itself is plain HTML and CSS: images and
 captions in a grid, filtered by kind.
 
-Self-contained (own `package.json`, outside the Area workspaces), so it can move to its
-own repository unchanged.
+Its own repository (`~/Desktop/experiments`, github.com/ethanwongwork/experiments), moved out of
+the Area repo on 2026-11-18 with its history.
 
 ## Run
 
@@ -16,7 +16,7 @@ npm run dev          # http://localhost:5190
 npm run new -- "Title" Type          # scaffold e/title/ as the next number (DOM)
 npm run new -- "Title" 3D three      # scaffold with a three.js canvas
 npm run thumbs                       # capture public/thumbs/*.jpg (all)
-node scripts/export-set.mjs --zip     # every piece's views: 2160 png, looping mp4s, captions, credits, zip
+node scripts/export-set.mjs           # every piece's views at once: 2160 png, looping mp4s, captions, credits
 npm run thumbs 003 005               # only these
 npm run build                        # static site in dist/ (relative paths, host anywhere)
 ```
@@ -86,5 +86,5 @@ piece at 0). `scripts/export-set.mjs` draws every view frame by frame (`src/reco
 2160 px PNG, and for moving views H.264 MP4s at 1080 and 2160 of whole loops, at least 8 s.
 It checks each loop's end against its start (the gap must be 0), writes each piece's caption
 and credits (flagging typefaces that may not be posted), an all-views grid and the gallery
-stills, into `exports/` (git-ignored), and with `--zip` packs it all.
+stills, into `exports/` (git-ignored), for a batch; any single view can also be exported from the viewer (Video or Image under its card, at the size and quality chosen above the views).
 

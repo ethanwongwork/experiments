@@ -492,3 +492,43 @@ body {
   color: var(--ui-ink);
   text-decoration: none;
 }
+
+/* Export settings above the views, and each view's own buttons under its card. */
+.x-views-export {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ui-space);
+  align-items: baseline;
+}
+
+.x-views-k,
+.x-views-note {
+  color: var(--ui-soft);
+}
+
+.x-views-opts {
+  display: inline-flex;
+  gap: var(--ui-space);
+  margin-right: calc(var(--ui-space) * 2);
+}
+
+.x-views button {
+  all: unset;
+  cursor: pointer;
+  color: var(--ui-link, #0a3cff);
+}
+
+.x-views button[aria-pressed='true'] {
+  color: var(--ui-ink, #000);
+}
+
+.x-views button:disabled {
+  cursor: progress;
+  color: var(--ui-soft);
+}
+
+.x-view-actions {
+  display: flex;
+  gap: var(--ui-space);
+  margin-top: 2px;
+}

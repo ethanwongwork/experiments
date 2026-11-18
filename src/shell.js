@@ -244,8 +244,75 @@ async function buildViews(main, slug) {
   const sec = document.createElement('section');
   sec.className = 'x-views';
   sec.setAttribute('aria-label', 'Views');
-  sec.innerHTML = `<h2 class="x-views-head">Views</h2><ol class="x-views-grid"></ol>`;
+  sec.innerHTML = `<h2 class="x-views-head">Views</h2>
+    <div class="x-views-export" role="group" aria-label="Export settings">
+      <span class="x-views-k">Export size</span><span class="x-views-opts" data-k="size"></span>
+      <span class="x-views-k">Quality</span><span class="x-views-opts" data-k="quality"></span>
+      <span class="x-views-note"></span>
+    </div>
+    <ol class="x-views-grid"></ol>`;
   const grid = sec.querySelector('ol');
+  // Export settings, kept per browser: the size and the quality (the video's bit rate).
+  const SIZES = [1080, 1440, 2160];
+  const QUALITY = { standard: ['Standard', 0.6], high: ['High', 1], max: ['Max', 2] };
+  const pref = { size: 1080, quality: 'high' };
+  try {
+    Object.assign(pref, JSON.parse(localStorage.getItem('x-export') ?? '{}'));
+  } catch {}
+  const note = sec.querySelector('.x-views-note');
+  const bitrate = () => Math.round((pref.size / 1080) ** 2 * 20e6 * QUALITY[pref.quality][1]);
+  const showNote = () => (note.textContent = `H.264, ${pref.size} × ${pref.size}, ${Math.round(bitrate() / 1e6)} Mbit/s; images are PNG at the same size.`);
+  const opts = (k, list) => {
+    const el = sec.querySelector(`[data-k="${k}"]`);
+    for (const [value, label] of list) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = label;
+      b.setAttribute('aria-pressed', String(pref[k] === value));
+      b.onclick = () => {
+        pref[k] = value;
+        for (const o of el.children) o.setAttribute('aria-pressed', String(o === b));
+        try {
+          localStorage.setItem('x-export', JSON.stringify(pref));
+        } catch {}
+        showNote();
+      };
+      el.append(b);
+    }
+  };
+  opts('size', SIZES.map((n) => [n, String(n)]));
+  opts('quality', Object.entries(QUALITY).map(([k, [label]]) => [k, label]));
+  showNote();
+  // A view is drawn in a hidden copy of the page opened at its own URL, frame by frame.
+  const exportView = async (v, kind, button) => {
+    const label = button.textContent;
+    button.disabled = true;
+    const frameEl = document.createElement('iframe');
+    frameEl.style.cssText = 'position:fixed;left:-9999px;top:0;width:800px;height:800px;border:0;';
+    frameEl.src = `?${new URLSearchParams({ thumb: '', ...(v.params ?? {}) })}`;
+    document.body.append(frameEl);
+    try {
+      button.textContent = 'Preparing…';
+      for (let i = 0; i < 600 && !frameEl.contentWindow?.__export?.ready; i++) await new Promise((r) => setTimeout(r, 100));
+      const ex = frameEl.contentWindow.__export;
+      if (!ex?.ready) throw new Error('the view did not load');
+      await frameEl.contentWindow.document.fonts.ready;
+      const rec = await import('./record.js');
+      const name = `${slug}-${v.id}-${pref.size}`;
+      const opts = { ex, size: pref.size, zoom: v.zoom, focus: v.focus };
+      if (kind === 'image') await rec.still({ ...opts, t: v.t ?? 0, name: `${name}.png` });
+      else {
+        const loops = ex.loop > 0 ? Math.max(1, Math.ceil(8 / ex.loop - 1e-6)) : 1;
+        await rec.video({ ...opts, loops, t0: v.t ?? 0, bitrate: bitrate(), name: `${name}-${pref.quality}.mp4`, onProgress: (p) => (button.textContent = `Exporting ${Math.round(p * 100)}%`) });
+      }
+      button.textContent = 'Saved';
+    } catch (e) {
+      button.textContent = `Couldn’t export: ${e.message}`;
+    } finally {
+      frameEl.remove();
+      setTimeout(() => ((button.textContent = label), (button.disabled = false)), 2000);
+    }
+  };
   for (const v of set.views) {
     const li = document.createElement('li');
     const href = `?${new URLSearchParams(v.params ?? {})}`;
@@ -254,6 +321,16 @@ async function buildViews(main, slug) {
         <span class="x-view-name"></span><span class="x-view-note"></span></a>`;
     li.querySelector('.x-view-name').textContent = v.label + (v.video ? ', moving' : '');
     li.querySelector('.x-view-note').textContent = v.note ?? '';
+    const actions = document.createElement('span');
+    actions.className = 'x-view-actions';
+    for (const [kind, text] of [['video', 'Video'], ['image', 'Image']]) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = text;
+      b.onclick = () => exportView(v, kind, b);
+      actions.append(b);
+    }
+    li.append(actions);
     const a = li.querySelector('a');
     if (isHere(v)) a.setAttribute('aria-current', 'true');
     if (v.zoom)

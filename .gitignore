@@ -7,4 +7,5 @@ recordings/
 drafts/
 
 exports/
-experiments-for-posting-*.zip
+.DS_Store
+.claude/settings.local.json

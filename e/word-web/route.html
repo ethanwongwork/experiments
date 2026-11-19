@@ -1,0 +1,81 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>Word Web routing</title>
+<!-- The head is needed: the gallery adds its trial fonts there, and routes must use the real letters. -->
+</head>
+<body>
+<!-- Dev tool, driven by scripts/route-web.mjs: searches each arrow's own curve for one layout. -->
+<script type="module">
+  import { stillWeb } from './letters.js';
+  import { sheetFor } from './sheet.js';
+  import { routeScore } from './route.js';
+
+  const q = new URLSearchParams(location.search);
+  // Usually the piece's own layouts; candidates from scripts/place-web.mjs can be routed too (?file=).
+  const placements = await fetch(q.get('file') ?? './placements.json').then((r) => r.json());
+  const w = placements.find((p) => p.id === q.get('id'));
+  const L = w.layouts[Number(q.get('layout')) - 1];
+  const { sheet } = await sheetFor('buch');
+  let pos = { ...L.pos };
+  const home = L.pos;
+  const scoreAt = (bends, at) => routeScore(stillWeb({ letters: w.letters, edges: w.edges.map(([a, b], i) => [a, b, bends[i]]), pos: at, sheet, merge: 'off' }));
+  const score = (bends) => scoreAt(bends, pos);
+  // Curves to try: the house bend, calmer, stronger, and bowed the other way.
+  const CANDS = [22, 12, 30, 40, 50, 60, 4, -12, -22, -32, -42];
+  let bends = w.edges.map((_, i) => L.bends?.[i] ?? 22);
+  const before = score(bends);
+  let cur = before, tried = 0;
+  for (let pass = 0; pass < 6; pass++) {
+    const order = cur.byEdge.map((v, i) => [v, i]).filter(([v]) => v > 0.05).sort((a, b) => b[0] - a[0]).slice(0, 20).map(([, i]) => i);
+    let improved = false;
+    for (const i of order)
+      for (const c of CANDS) {
+        if (c === bends[i]) continue;
+        const next = bends.slice();
+        next[i] = c;
+        const s = score(next);
+        tried++;
+        if (s.score < cur.score - 1e-6 && s.near <= cur.near) (bends = next), (cur = s), (improved = true);
+      }
+    document.title = `pass ${pass + 1}`;
+    if (!improved) break;
+  }
+  // Where curves alone can't clear it, move letters a little too: one at a time, from the
+  // arrows that take part in what's left, kept only when the score drops by more than the
+  // letter drifts from where it was laid out; then search the curves again.
+  const moves = Number(q.get('moves') ?? 0);
+  if (moves && cur.score > 1.5) {
+    let a = 2027;
+    const rnd = () => ((a = (a * 1103515245 + 12345) % 2147483648) / 2147483648);
+    const drift = (at) => w.letters.reduce((s, k) => s + (at[k][0] - home[k][0]) ** 2 + (at[k][1] - home[k][1]) ** 2, 0) / w.letters.length;
+    let total = cur.score + drift(pos) * 0.0008;
+    for (let i = 0; i < moves; i++) {
+      const hot = cur.byEdge.map((v, j) => [v, j]).filter(([v]) => v > 0.05).sort((x, y) => y[0] - x[0]).slice(0, 8);
+      if (!hot.length) break;
+      const [a2, b2] = w.edges[hot[Math.floor(rnd() * hot.length)][1]];
+      const k = rnd() < 0.5 ? a2 : b2;
+      const step = 40 * (1 - i / moves) + 6;
+      const at = { ...pos, [k]: [Math.round(pos[k][0] + (rnd() * 2 - 1) * step), Math.round(pos[k][1] + (rnd() * 2 - 1) * step)] };
+      const s = scoreAt(bends, at);
+      const t = s.score + drift(at) * 0.0008;
+      if (t < total && s.near <= cur.near) (pos = at), (cur = s), (total = t);
+      if (i % 40 === 39)
+        for (const j of cur.byEdge.map((v, j) => [v, j]).filter(([v]) => v > 0.05).map(([, j]) => j))
+          for (const c of CANDS) {
+            if (c === bends[j]) continue;
+            const next = bends.slice();
+            next[j] = c;
+            const s2 = score(next);
+            if (s2.score < cur.score - 1e-6 && s2.near <= cur.near) (bends = next), (cur = s2), (total = cur.score + drift(pos) * 0.0008);
+          }
+      document.title = `move ${i}`;
+    }
+  }
+  const pick = (s) => ({ score: +s.score.toFixed(2), cut: Math.round(s.cut), shallow: +s.shallow.toFixed(2), sliver: +s.sliver.toFixed(2), near: s.near, crossings: s.crossings });
+  window.RESULT = { id: w.id, layout: Number(q.get('layout')), before: pick(before), after: pick(cur), bends, pos, moved: Math.round(Math.sqrt(w.letters.reduce((s, k) => s + (pos[k][0] - home[k][0]) ** 2 + (pos[k][1] - home[k][1]) ** 2, 0) / w.letters.length)), tried };
+  document.title = 'ready';
+</script>
+</body>
+</html>

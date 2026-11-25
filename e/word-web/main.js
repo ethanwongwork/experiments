@@ -2,13 +2,12 @@
 // every time one letter follows another an arrow runs between them. Packets of color run the
 // word's path all at once and never stop: each leaves its letter in that letter's color, turns
 // into the next one's as it travels and fades back into the white web at both ends; the letter
-// flares as it arrives and sends it on. Locked: Relay, Bloom, Buch, black ground, merging off,
+// flares as it arrives and sends it on. Locked: Relay, Bloom, Regular, black ground, merging off,
 // the arrows. Open: the word and its layout. Every layout is baked by scripts/place-web.mjs and
 // kept only if its drawn lines pass e/word-web/clear.js: lines may cross but never overlap,
 // cross shallowly or nearly touch, and no arrowhead sits against another line.
 //
-// The letters are drawn from a sheet made here, in the browser, from Söhne Mono when the trial
-// is in fonts/trial (dev only), else from JetBrains Mono, so no trial glyphs are ever shipped.
+// The letters are drawn from a sheet made here, in the browser, from JetBrains Mono (SIL OFL).
 import '@fontsource-variable/jetbrains-mono';
 import { shell } from '../../src/shell.js';
 import { exportable } from '../../src/export.js';
@@ -21,7 +20,7 @@ const q = new URLSearchParams(location.search);
 
 const WORDS = placements.filter((p) => p.word && p.layouts?.length);
 const WORD_LABELS = { pneumonoultramicroscopicsilicovolcanoconiosis: 'Pneumono…coniosis', hippopotomonstrosesquippedaliophobia: 'Hippopoto…phobia' };
-const WEIGHTS = { buch: ['Buch', 400] };
+const WEIGHTS = { buch: ['Regular', 400] };
 const LAYOUTS = Math.max(...WORDS.map((p) => p.layouts.length));
 const pickOf = (key, list, fallback) => (list.includes(q.get(key)) ? q.get(key) : fallback);
 const state = {
@@ -217,7 +216,7 @@ const caption = () => {
     '',
     'Every letter the word uses is set once, and every time one letter follows another an arrow runs between them, so the letters it keeps returning to gather arrows. Packets of color run the whole path at once and loop without a restart; lines may cross but never touch. The set shows four layouts of the word and six more long words.',
     '',
-    `Type: Söhne Mono by @klimtypefoundry`,
+    'Type: JetBrains Mono by @jetbrains',
     `Copy: ${p.about}`,
     'Made with: Canvas 2D',
   ].join('\n');

@@ -14,6 +14,18 @@
       ],
       "port": 5190,
       "autoPort": false
+    },
+    {
+      "name": "chappe-draft",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "5204",
+        "--directory",
+        "/Users/ethanwong/Desktop/experiments/chappe-src"
+      ],
+      "port": 5204
     }
   ]
 }

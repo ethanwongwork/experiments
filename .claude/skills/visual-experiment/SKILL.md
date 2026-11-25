@@ -86,8 +86,10 @@ Tools         fontkit / opentype.js, Canvas 2D, SVG, three.js, GSAP … only wha
   Patterns come from order and repetition, not from collisions.
 - **One type size** across a composition unless the idea is about size. Change the texture
   through which glyphs are set, not through their size.
-- Bending, skewing or tapering type means **warping the outlines** (every point of the
-  glyph moved through the path), never rotating whole letters along a path. See the
+- **Type on a path keeps its letters rigid**: each glyph sits on the path by its centre and
+  turns to face along it, undistorted (owner, 2026-11-21, Curved Serif: "dont distort the
+  type to curve it it should just be type on a path"). Warp the outlines (every point moved
+  through a shape) only when the owner asks for bent, skewed or tapered letters, as in the
   Question Time type study, 2026-11-09.
 - **Licence.** Record it in the colophon. Trial and “free for personal use” licences
   (Pangram's) don't allow websites, apps or social posts: before posting, tell the owner a

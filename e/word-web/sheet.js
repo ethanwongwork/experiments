@@ -1,23 +1,10 @@
-// The letters, drawn into one sheet in the browser from Söhne Mono when the trial is in
-// fonts/trial (dev only), else JetBrains Mono, so no trial glyphs are ever shipped. Shared by
+// The letters, drawn into one sheet in the browser from JetBrains Mono (SIL OFL). Shared by
 // the piece (main.js) and the arrow routing search (route.html).
 import '@fontsource-variable/jetbrains-mono';
 import { Sheet } from './letters.js';
 
-export const WEIGHTS = { buch: ['Buch', 400] };
-// The trial files the dev server registered; each weight is loaded under its own name.
-const trialFiles = (document.querySelector('meta[name="trial-font-files"]')?.content ?? '').split(',').filter(Boolean);
+export const WEIGHTS = { buch: ['Regular', 400] };
 async function familyFor(weight) {
-  const [name] = WEIGHTS[weight];
-  const url = trialFiles.find((u) => decodeURIComponent(u).normalize('NFC').endsWith(`Mono-${name}.otf`));
-  if (url) {
-    try {
-      const face = new FontFace(`Word Web ${name}`, `url("${url}")`);
-      await face.load();
-      document.fonts.add(face);
-      return { css: `"Word Web ${name}"`, weight: 400, name: `Söhne Mono ${name}` };
-    } catch {}
-  }
   await document.fonts.load(`${WEIGHTS[weight][1]} 128px "JetBrains Mono Variable"`);
   return { css: '"JetBrains Mono Variable"', weight: WEIGHTS[weight][1], name: 'JetBrains Mono' };
 }

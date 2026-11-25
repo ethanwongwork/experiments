@@ -29,7 +29,7 @@ the panel with `panel.controls(...)` and `panel.details(...)`; its description a
 in `experiments.json`.
 
 Numbering: pieces carry a `number` in the registry (1, 2, 3…); `draft: true` keeps one out of
-the gallery. The six first sketches are drafts.
+the gallery; `archived: true` marks one set aside (Eddy) whose source is kept.
 
 ## Layout
 

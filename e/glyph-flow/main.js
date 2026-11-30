@@ -9,6 +9,7 @@ import { fonts, getFont } from './fonts.js';
 import { flow, GROUNDS } from './flow.js';
 import registry from '../../experiments.json';
 import { exportable } from '../../src/export.js';
+import { W as FW, H as FH, reelCanvas, guidesOn, drawGuides } from '../../src/frame.js';
 
 const entry = registry.find((e) => e.slug === 'glyph-flow');
 const { gui, thumb, panel, reduced } = shell('glyph-flow', { viewer: true });
@@ -16,10 +17,10 @@ const q = new URLSearchParams(location.search);
 const fontName = Object.keys(fonts).find((n) => /PP Kyoto/.test(n)) ?? Object.keys(fonts)[0];
 
 // The locked design. Views change only what they name.
-const base = { ...flow.params, palette: 'riso', copy: 'moxon', characters: 'kana', boil: 'on', fps: 8, hold: 2 };
+const base = { ...flow.params, cells: 12, bands: 12, palette: 'riso', copy: 'moxon', characters: 'kana', boil: 'on', fps: 8, hold: 2 };
 const VIEWS = [
   { id: 'hero', label: 'Hero', seed: 202, note: 'The default: the whole sheet, hiragana and katakana patterns.' },
-  { id: 'detail', label: 'Detail, 2.5×', seed: 202, zoom: 2.5, focus: [0.3, 0.32], note: 'A corner of the hero, close enough to read the copy.' },
+  { id: 'detail', label: 'Detail, 2.5×', seed: 202, zoom: 2.5, focus: [0.2, 0.8], note: 'The hero’s bottom-left corner, close enough to read the copy.' },
   { id: 'close', label: 'Close, 6×', seed: 202, zoom: 6, focus: [0.62, 0.55], note: 'A few glyphs across a seam.' },
   { id: 'fine', label: 'Fine', seed: 202, p: { size: 0.0125 }, note: 'The hero map set in smaller type: more rows, more texture.' },
   { id: 'large', label: 'Large', seed: 27, p: { size: 0.03 }, note: 'A new map in larger type: fewer, bolder sections.' },
@@ -55,12 +56,16 @@ const noiseFor = (seed) => {
   return noises.get(seed);
 };
 
-/** Draws a view into a 2D context of W × W (logical px) at frame t. */
-function drawView(x, W, v, gf, t) {
+/**
+ * Draws a view at frame t into a 2D context already scaled to the reel's logical frame,
+ * 1080 x 1920, so every size sets the same lines. `focus` is the crop centre as fractions
+ * of the frame's width and height.
+ */
+function drawView(x, v, gf, t, guides = false) {
   const p = paramsOf(v);
   const seed = seedOf(v);
   x.fillStyle = GROUNDS[p.background] ?? GROUNDS.white;
-  x.fillRect(0, 0, W, W);
+  x.fillRect(0, 0, FW, FH);
   x.save();
   const z = v.zoom ?? 1;
   if (z !== 1) {
@@ -69,23 +74,28 @@ function drawView(x, W, v, gf, t) {
     const half = 0.5 / z;
     const cx = Math.min(1 - half, Math.max(half, fx));
     const cy = Math.min(1 - half, Math.max(half, fy));
-    x.translate(W / 2, W / 2);
+    x.translate(FW / 2, FH / 2);
     x.scale(z, z);
-    x.translate(-cx * W, -cy * W);
+    x.translate(-cx * FW, -cy * FH);
   }
-  const out = flow.draw({ ctx: x, W, H: W, gf, rng: random(seed), noise: noiseFor(seed), p, t }) ?? {};
+  const out = flow.draw({ ctx: x, W: FW, H: FH, gf, rng: random(seed), noise: noiseFor(seed), p, t }) ?? {};
   x.restore();
+  if (guides) drawGuides(x);
   return out;
 }
 
+/** Sizes a canvas to its box (9:16, from the CSS) and scales its context to 1080 x 1920. */
 const fit = (c) => {
-  const { width: W } = c.getBoundingClientRect();
+  const { width } = c.getBoundingClientRect();
   const dpr = Math.min(devicePixelRatio, 2);
-  if (c.width !== Math.round(W * dpr)) c.width = c.height = Math.round(W * dpr);
+  const w = Math.round(width * dpr);
+  const h = Math.round((w * FH) / FW);
+  if (c.width !== w || c.height !== h) [c.width, c.height] = [w, h];
   const x = c.getContext('2d');
-  x.setTransform(dpr, 0, 0, dpr, 0, 0);
-  return [x, W];
+  x.setTransform(w / FW, 0, 0, w / FW, 0, 0);
+  return [x, width];
 };
+const guides = guidesOn();
 
 let gf = null;
 let frame = Number(q.get('t') ?? 0);
@@ -95,7 +105,7 @@ let lastOut = {};
 function paint() {
   if (!gf || state.view === 'all') return;
   const [x, W] = fit(canvas);
-  if (W) lastOut = drawView(x, W, viewOf(state.view), gf, frame);
+  if (W) lastOut = drawView(x, viewOf(state.view), gf, frame, guides);
   document.documentElement.dataset.frame = String(frame);
 }
 
@@ -111,7 +121,7 @@ function paintGrid() {
   requestAnimationFrame(() => {
     for (const [i, b] of [...grid.children].entries()) {
       const [x, W] = fit(b.querySelector('canvas'));
-      if (W) drawView(x, W, VIEWS[i], gf, 0);
+      if (W) drawView(x, VIEWS[i], gf, 0);
     }
   });
 }
@@ -176,7 +186,7 @@ function setView(id) {
 }
 
 // ── Export ──
-const EXPORT = 2160; // Instagram shows 1080; twice that stays sharp
+const EXPORT = 2160; // Instagram shows 1080 x 1920; twice that (2160 x 3840) stays sharp
 const download = (blob, name) => {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
@@ -185,11 +195,10 @@ const download = (blob, name) => {
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 };
 const still = async (v, t) => {
-  const c = document.createElement('canvas');
-  c.width = c.height = EXPORT;
+  const c = reelCanvas(EXPORT);
   const x = c.getContext('2d');
-  x.setTransform(EXPORT / 1080, 0, 0, EXPORT / 1080, 0, 0);
-  drawView(x, 1080, v, gf, t);
+  x.setTransform(EXPORT / FW, 0, 0, EXPORT / FW, 0, 0);
+  drawView(x, v, gf, t);
   return new Promise((r) => c.toBlob(r, 'image/png'));
 };
 const fileName = (v, i, ext) => `glyph-flow-${String(i + 1).padStart(2, '0')}-${v.id}.${ext}`;
@@ -201,11 +210,10 @@ async function exportSet() {
   }
 }
 
-/** Records the current view at 1080 px, one loop of the motion, at the frame rate. */
+/** Records the current view at 1080 x 1920, one loop of the motion, at the frame rate. */
 async function exportVideo() {
   const v = viewOf(state.view === 'all' ? 'hero' : state.view);
-  const c = document.createElement('canvas');
-  c.width = c.height = 1080;
+  const c = reelCanvas(FW);
   const x = c.getContext('2d');
   const types = ['video/mp4;codecs=avc1.640028', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
   const mimeType = types.find((t) => MediaRecorder.isTypeSupported(t));
@@ -219,7 +227,7 @@ async function exportVideo() {
   rec.start();
   const start = performance.now();
   for (let n = 0; n < frames; n++) {
-    drawView(x, 1080, v, gf, n);
+    drawView(x, v, gf, n);
     track.requestFrame();
     const due = start + ((n + 1) * 1000) / base.fps;
     await new Promise((r) => setTimeout(r, Math.max(0, due - performance.now())));
@@ -243,14 +251,14 @@ const caption = () =>
 
 const shared = panel.share({
   caption,
-  note: `${EXPORT} px png`,
+  note: `${EXPORT} × ${(EXPORT * FH) / FW} png`,
   exportImage: async () => {
     const v = viewOf(state.view === 'all' ? 'hero' : state.view);
     return { blob: await still(v, frame), name: fileName(v, VIEWS.indexOf(v), 'png') };
   },
   extra: [
     { label: `Export the set, ${VIEWS.length} png`, run: exportSet },
-    { label: 'Export video, 1080 px', run: exportVideo },
+    { label: 'Export video, 1080 × 1920', run: exportVideo },
   ],
 });
 
@@ -272,8 +280,8 @@ panel.controls(
   },
 );
 
-// For scripts/export-set.mjs: the view in the URL at t seconds, drawn at 1080 logical px and
-// scaled, so every size sets the same lines. One loop is `loop` frames at 8 a second.
+// For scripts/export-set.mjs: the view in the URL at t seconds, drawn in the 1080 x 1920
+// logical frame and scaled, so every size sets the same lines. One loop is `loop` frames at 8 a second.
 getFont(fontName).then((font) => {
   gf = font;
   exportable({
@@ -282,11 +290,10 @@ getFont(fontName).then((font) => {
     },
     fps: base.fps,
     render(t, size) {
-      const c = document.createElement('canvas');
-      c.width = c.height = size;
+      const c = reelCanvas(size);
       const x = c.getContext('2d');
-      x.setTransform(size / 1080, 0, 0, size / 1080, 0, 0);
-      drawView(x, 1080, viewOf(state.view === 'all' ? 'hero' : state.view), gf, Math.round(t * base.fps));
+      x.setTransform(size / FW, 0, 0, size / FW, 0, 0);
+      drawView(x, viewOf(state.view === 'all' ? 'hero' : state.view), gf, Math.round(t * base.fps));
       return c;
     },
   });

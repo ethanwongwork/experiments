@@ -219,12 +219,17 @@ body {
   margin: 0 var(--ui-space) var(--ui-space);
 }
 
-/* The views, below the piece: the gallery's six-across grid, a still and two lines each. */
+/* The views, below the piece: 3:4 tiles edge to edge, as the profile grid shows them; each
+   tile's name, note and Export sit over its foot, shown on hover and focus. */
 .x-views {
   display: grid;
   gap: var(--ui-space);
-  padding: var(--ui-space);
+  padding: var(--ui-space) 0 0;
   border-top: 1px solid var(--ui-soft);
+}
+
+.x-views-top {
+  padding: 0 var(--ui-space);
 }
 
 .x-views-head {
@@ -237,61 +242,68 @@ body {
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: var(--ui-space);
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 0;
+}
+
+.x-views-grid > li {
+  position: relative;
 }
 
 .x-view-card {
-  display: grid;
-  gap: 2px;
+  display: block;
   color: inherit;
   text-decoration: none;
 }
 
-.x-view-card img {
+.x-view-card img,
+.x-view-card video {
   display: block;
   width: 100%;
   height: auto;
-  aspect-ratio: 1;
-  margin-bottom: 4px;
-  outline: 1px solid transparent;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  background: #f2f2f2;
 }
 
-.x-view-card:hover img,
-.x-view-card[aria-current='true'] img {
-  outline-color: var(--ui-link, #1f4fff);
+.x-view-name,
+.x-view-note {
+  position: absolute;
+  left: 0;
+  right: 0;
+  padding: 0 8px;
+  color: #fff;
+  background: rgb(0 0 0 / 0.62);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms ease-out;
 }
 
-.x-view-card[aria-current='true'] .x-view-name {
-  color: var(--ui-link, #1f4fff);
+.x-view-name {
+  bottom: calc(1lh + 22px);
+  padding-top: 6px;
 }
 
 .x-view-note {
-  color: var(--ui-soft);
+  bottom: 0;
+  height: calc(1lh + 22px);
+  padding-bottom: 6px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: rgb(255 255 255 / 0.72);
 }
 
-.x-view-box {
-  max-width: min(92vw, 92vh);
-  padding: 0;
-  border: 0;
-  background: none;
+.x-views-grid > li:is(:hover, :focus-within) :is(.x-view-name, .x-view-note, .x-view-actions) {
+  opacity: 1;
 }
 
-.x-view-box::backdrop {
-  background: rgb(0 0 0 / 0.86);
-}
-
-.x-view-box img {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
-.x-view-box button {
-  all: unset;
-  cursor: pointer;
-  color: #fff;
-  margin-top: 8px;
+.x-view-card[aria-current='true']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 0 2px var(--ui-link, #1f4fff);
+  pointer-events: none;
 }
 
 .x-panel {
@@ -494,22 +506,15 @@ body {
 }
 
 /* Export settings above the views, and each view's own buttons under its card. */
-.x-views-export {
+.x-views-top {
   display: flex;
   flex-wrap: wrap;
   gap: var(--ui-space);
   align-items: baseline;
 }
 
-.x-views-k,
 .x-views-note {
   color: var(--ui-soft);
-}
-
-.x-views-opts {
-  display: inline-flex;
-  gap: var(--ui-space);
-  margin-right: calc(var(--ui-space) * 2);
 }
 
 .x-views button {
@@ -528,7 +533,76 @@ body {
 }
 
 .x-view-actions {
+  position: absolute;
+  right: 8px;
+  bottom: 6px;
   display: flex;
   gap: var(--ui-space);
-  margin-top: 2px;
+  opacity: 0;
+  transition: opacity 120ms ease-out;
+}
+
+.x-view-actions > .x-export > button {
+  color: #fff;
+}
+
+@media (hover: none) {
+  .x-view-name,
+  .x-view-note,
+  .x-view-actions {
+    opacity: 1;
+  }
+}
+
+/* Export: a button that opens its choices just under it. */
+.x-export {
+  position: relative;
+  display: inline-block;
+}
+
+.x-export-menu {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 4px);
+  left: 0;
+  display: grid;
+  gap: 2px;
+  min-width: max-content;
+  padding: 6px 10px;
+  background: var(--ui-bg, #fff);
+  outline: 1px solid var(--ui-soft);
+}
+
+.x-export-menu[hidden] {
+  display: none;
+}
+
+.x-export button {
+  all: unset;
+  cursor: pointer;
+  color: var(--ui-link, #0a3cff);
+}
+
+.x-export button:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.x-export button:focus-visible {
+  outline: 1px solid var(--ui-link, #0a3cff);
+  outline-offset: 2px;
+}
+
+.x-export > button:disabled {
+  cursor: progress;
+  color: var(--ui-soft);
+  text-decoration: none;
+}
+
+/* On a view's tile, Export opens upward from the tile's foot. */
+.x-view-actions .x-export-menu {
+  top: auto;
+  bottom: calc(100% + 4px);
+  left: auto;
+  right: 0;
 }

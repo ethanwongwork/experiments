@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Word Web, rainbow variations</title>
+    <style>
+      body { margin: 0; background: #fff; color: #111; font: 13px/1.4 ui-sans-serif, system-ui, sans-serif; }
+      header { padding: 16px 16px 0; display: flex; gap: 16px; align-items: baseline; flex-wrap: wrap; }
+      h1 { font: inherit; margin: 0; }
+      header span { color: #777; }
+      header a, header button { all: unset; cursor: pointer; color: #1f4fff; }
+      header a[aria-current] { color: #111; }
+      ol { list-style: none; margin: 0; padding: 16px; display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+      canvas { display: block; width: 100%; aspect-ratio: 3 / 4; background: #000; }
+      .ramp { aspect-ratio: auto; }
+      li b { font-weight: 500; }
+      li span { color: #777; display: block; }
+      .ramp { height: 10px; margin: 6px 0 4px; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Word Web, rainbow variations</h1>
+      <span>Each plays the real piece with one palette. Word:</span>
+      <nav id="words"></nav>
+      <button type="button" id="pause">Pause</button>
+    </header>
+    <ol id="grid"></ol>
+    <script type="module">
+      import { PALETTE_VARIANTS } from './letters.js';
+      const q = new URLSearchParams(location.search);
+      const word = q.get('word') ?? '';
+      const words = { '': 'Pneumono…coniosis', hippopotomonstrosesquippedaliophobia: 'Hippopoto…phobia', subdermatoglyphic: 'Subdermatoglyphic' };
+      document.getElementById('words').innerHTML = Object.entries(words)
+        .map(([w, label]) => `<a href="?${w ? `word=${w}` : ''}" ${w === word ? 'aria-current="true"' : ''}>${label}</a>`)
+        .join(', ');
+      const grid = document.getElementById('grid');
+      const tiles = [];
+      for (const [name, v] of Object.entries(PALETTE_VARIANTS)) {
+        const li = document.createElement('li');
+        li.innerHTML = `<canvas width="540" height="720"></canvas><canvas class="ramp" width="720" height="10"></canvas><b>${v.label}</b><span>${v.note}</span>`;
+        grid.append(li);
+        const frame = document.createElement('iframe');
+        frame.style.cssText = 'position:fixed;left:-9999px;width:450px;height:800px;border:0';
+        frame.src = `./?${new URLSearchParams({ thumb: '', palette: name, ...(word ? { word } : {}) })}`;
+        document.body.append(frame);
+        tiles.push({ name, frame, canvas: li.querySelector('canvas'), ramp: li.querySelector('.ramp') });
+      }
+      let playing = true, t = 0, last = performance.now();
+      document.getElementById('pause').onclick = (e) => ((playing = !playing), (e.target.textContent = playing ? 'Pause' : 'Play'));
+      const tick = (now) => {
+        if (playing) t += (now - last) / 1000;
+        last = now;
+        for (const tile of tiles) {
+          const ex = tile.frame.contentWindow?.__export;
+          if (!ex?.ready) continue;
+          const g = tile.canvas.getContext('2d', { colorSpace: 'display-p3' });
+          // The reel's middle 3:4, as the profile grid shows it.
+          const f = ex.render(ex.loop ? t % ex.loop : t, 540);
+          g.drawImage(f, 0, (f.height - 720) / 2, 540, 720, 0, 0, 540, 720);
+        }
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+      // Each palette's whole turn as a strip, read from the piece's own colors.
+      const strips = async () => {
+        const L = await import('./letters.js');
+        for (const tile of tiles) {
+          const g = tile.ramp.getContext('2d', { colorSpace: 'display-p3' });
+          for (let x = 0; x < 720; x++) {
+            g.fillStyle = L.rampColor(x / 720, tile.name);
+            g.fillRect(x, 0, 1, 10);
+          }
+        }
+      };
+      strips();
+    </script>
+  </body>
+</html>

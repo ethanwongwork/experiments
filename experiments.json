@@ -5,7 +5,7 @@
     "title": "The letters of aerea, set as spokes round a single r",
     "kind": "Type",
     "year": 2026,
-    "ratio": "1/1",
+    "ratio": "9/16",
     "at": 0,
     "hint": "Space pauses",
     "tools": [
@@ -25,7 +25,7 @@
       ],
       [
         "Format",
-        "Square, 1:1"
+        "Full-screen reel, 9:16 (1080 × 1920)"
       ]
     ],
     "date": "November 16, 2026"
@@ -36,7 +36,7 @@
     "title": "Hiragana, katakana and Latin glyphs, set as one block of type",
     "kind": "Type",
     "year": 2026,
-    "ratio": "1/1",
+    "ratio": "9/16",
     "at": 3,
     "hint": "Click the poster to reshuffle",
     "tools": [
@@ -56,7 +56,7 @@
       ],
       [
         "Format",
-        "Square, 1:1"
+        "Full-screen reel, 9:16 (1080 × 1920)"
       ]
     ],
     "date": "November 9, 2026"
@@ -67,7 +67,7 @@
     "title": "Lowercase e’s stretched into ellipses, flowing from a centre and mirrored four ways",
     "kind": "Type",
     "year": 2026,
-    "ratio": "1/1",
+    "ratio": "9/16",
     "at": 0,
     "hint": "Space pauses",
     "tools": [
@@ -90,7 +90,7 @@
       ],
       [
         "Format",
-        "Square, 1:1"
+        "Full-screen reel, 9:16 (1080 × 1920)"
       ]
     ],
     "date": "November 16, 2026"
@@ -101,7 +101,7 @@
     "title": "Pneumonoultramicroscopicsilicovolcanoconiosis, spelled as a web of letters",
     "kind": "Vector",
     "year": 2026,
-    "ratio": "1/1",
+    "ratio": "9/16",
     "at": 2,
     "hint": "Space to pause",
     "tools": [
@@ -128,7 +128,7 @@
       ],
       [
         "Format",
-        "Square, 1:1"
+        "Full-screen reel, 9:16 (1080 × 1920)"
       ]
     ],
     "date": "November 13, 2026"
@@ -139,18 +139,22 @@
     "title": "Two kanji drawn as one line, with every point and coordinate as four axes move",
     "kind": "Type",
     "year": 2026,
-    "ratio": "1/1",
+    "ratio": "9/16",
     "at": 0.5,
     "hint": "Space pauses",
     "tools": [
-      "Noto Sans JP",
+      "JetBrains Mono",
       "SVG"
     ],
-    "description": "龍 (dragon) over 驚 (surprise), each drawn as a single line through the centre of Noto Sans JP, with the fewest points that keep every curve smooth. Every point, handle and coordinate stays on show while four axes move on their own periods: weight from a hairline to a heavy pen, width from narrow to twice as wide, corners from sharp to fully round, and slant, which gives way as the letters widen. The readouts on the right are the axes' values, not controls.",
+    "description": "龍 (dragon) over 驚 (surprise), each drawn as a single custom line with the fewest points that keep every curve smooth, as large as the frame allows. Every point, handle and coordinate stays on show while four axes move on their own periods: weight from a hairline to a heavy pen, width from 70 to 180%, corners from sharp to fully round, and slant, which gives way as the letters widen. The row of readouts below is the axes' values, not controls. The Kanji control (and ?pair= in the URL) sets any other two of the eight drawn for the piece, such as 霧 over 響 or 藍 over 鑑.",
     "colophon": [
       [
-        "Skeletons",
-        "Centre lines of Noto Sans JP Thin by Google, SIL Open Font License 1.1, found by thinning its outlines; curves fitted with Hobby's method, as in METAFONT."
+        "Kanji",
+        "Custom single-line strokes, drawn for this piece: 龍 鶴 霧 麗 響 藍 鑑 驚."
+      ],
+      [
+        "Typeface",
+        "JetBrains Mono by JetBrains, SIL Open Font License 1.1, for the coordinates and readouts."
       ],
       [
         "Coordinates",
@@ -158,11 +162,11 @@
       ],
       [
         "Made with",
-        "SVG, redrawn each frame. Inter Tight and JetBrains Mono for the readouts."
+        "SVG, redrawn each frame."
       ],
       [
         "Format",
-        "Square, 1:1"
+        "Full-screen reel, 9:16 (1080 × 1920)"
       ]
     ],
     "date": "November 10, 2026"
@@ -170,18 +174,18 @@
   {
     "slug": "oval-morph",
     "number": 5,
-    "title": "Forty glyphs drawn in ovals that grow from a grid of dots",
+    "title": "Glyphs set in six centred lines on a grid of dots, each one an oval",
     "kind": "Type",
     "year": 2026,
-    "ratio": "1/1",
+    "ratio": "9/16",
     "at": 0,
-    "hint": "Press → for the next glyph, ← for the last, space to pause",
+    "hint": "Press → for the next set, ← for the last, space to pause",
     "tools": [
       "Geist",
       "fontkit",
       "Canvas 2D"
     ],
-    "description": "Each glyph is sampled onto a 24 by 24 grid, all at one size and centred on its own ink. Every cell is one white oval: its size follows how much of the cell the glyph covers, and it turns to lie along the stroke. Between glyphs each oval that changes pulls back into its grid dot, then springs out as the next glyph, overshooting a little before it settles; the next change begins the moment the last oval lands.",
+    "description": "Glyphs drawn at random from forty Geist glyphs (Latin, Cyrillic, Greek, figures and signs) are set in six centred lines on one grid of 64 by 114 dots. Each glyph takes its own block of the grid, 12 rows tall on a common baseline and as wide as its ink, one empty column from the next, and the lines are set solid. Every cell is one white oval: its size follows how much of the cell the glyph covers, and it turns to lie along the stroke. Every two seconds each glyph changes in place to another of about its width: each oval pulls back into its grid dot and springs out as the new glyph, the change spreading out from the glyph's centre, and the glyphs starting a moment apart, out from the middle of the block. Four sets make an 8 second loop.",
     "colophon": [
       [
         "Typeface",
@@ -193,7 +197,7 @@
       ],
       [
         "Format",
-        "Square, 1:1"
+        "Full-screen reel, 9:16 (1080 × 1920)"
       ]
     ],
     "date": "November 10, 2026"
@@ -204,7 +208,7 @@
     "title": "Squares on a turning torus, one warm colour a row, each counting 0 to 9",
     "kind": "3D",
     "year": 2026,
-    "ratio": "1/1",
+    "ratio": "9/16",
     "at": 0,
     "hint": "Space pauses",
     "tools": [
@@ -228,7 +232,7 @@
       ],
       [
         "Format",
-        "Square, 1:1"
+        "Full-screen reel, 9:16 (1080 × 1920)"
       ]
     ],
     "date": "November 15, 2026"
@@ -238,21 +242,32 @@
     "title": "Mesh",
     "kind": "Color",
     "year": 2026,
-    "ratio": "1/1",
+    "ratio": "9/16",
     "at": 2,
     "hint": "Move, click",
     "tools": [
       "GLSL",
       "GSAP"
     ],
-    "number": 7
+    "number": 7,
+    "description": "A domain-warped noise field poured through four-colour palettes, turning once around a closed path every eight seconds; click for the next palette.",
+    "colophon": [
+      [
+        "Made with",
+        "three.js, GLSL, GSAP"
+      ],
+      [
+        "Format",
+        "Full-screen reel, 9:16 (1080 × 1920)"
+      ]
+    ]
   },
   {
     "slug": "eddy",
     "title": "Lines of On Growth and Form in round rings, drifting, with bursts",
     "kind": "Type",
     "year": 2026,
-    "ratio": "1/1",
+    "ratio": "9/16",
     "at": 1.5,
     "hint": "Space pauses",
     "tools": [
@@ -280,7 +295,7 @@
       ],
       [
         "Format",
-        "Square, 1:1"
+        "Full-screen reel, 9:16 (1080 × 1920)"
       ]
     ],
     "date": "November 11, 2026",

@@ -369,6 +369,8 @@ export class Sheet {
 
 export class LetterWeb {
   constructor({ layout = 'scatter', points = 'letters', sheet = null, ground = 'black', merge = 'medium', seed = 7 } = {}) {
+    this.fw = W; // the frame the web is fitted to: the 1080 square unless stillWeb is given another
+    this.fh = H;
     this.layout = layout;
     this.merge = ((MERGES[merge] ?? 34) * Math.PI) / 180;
     this.points = points;
@@ -602,7 +604,7 @@ export class LetterWeb {
       for (let i = 0; i < 72; i++) {
         const ang = (i / 72) * TAU;
         const tip = [n.x + Math.cos(ang) * 110, n.y + Math.sin(ang) * 110];
-        if (tip[0] < 24 || tip[0] > W - 24 || tip[1] < 24 || tip[1] > H - 24) continue;
+        if (tip[0] < 24 || tip[0] > this.fw - 24 || tip[1] < 24 || tip[1] > this.fh - 24) continue;
         let near = Infinity;
         for (const m of this.nodes.values()) if (m !== n) near = Math.min(near, Math.hypot(m.x - tip[0], m.y - tip[1]));
         const room = taken.length ? Math.min(...taken.map((t) => between(t, ang))) : Math.PI;
@@ -872,12 +874,13 @@ export class LetterWeb {
   fitFrame(margin) {
     for (let k = 0; k < 8; k++) {
       const [x0, y0, x1, y1] = this.bounds();
-      const s = Math.min((W - 2 * margin) / (x1 - x0), (H - 2 * margin) / (y1 - y0), 1.12);
+      const fw = this.fw, fh = this.fh;
+      const s = Math.min((fw - 2 * margin) / (x1 - x0), (fh - 2 * margin) / (y1 - y0), 1.12);
       const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
-      if (Math.abs(s - 1) < 0.002 && Math.abs(cx - W / 2) < 0.5 && Math.abs(cy - H / 2) < 0.5) return;
+      if (Math.abs(s - 1) < 0.002 && Math.abs(cx - fw / 2) < 0.5 && Math.abs(cy - fh / 2) < 0.5) return;
       for (const n of this.nodes.values()) {
-        n.x = W / 2 + (n.x - cx) * s;
-        n.y = H / 2 + (n.y - cy) * s;
+        n.x = fw / 2 + (n.x - cx) * s;
+        n.y = fh / 2 + (n.y - cy) * s;
       }
       this.bundle(1);
     }
@@ -927,7 +930,7 @@ export class LetterWeb {
     x.save();
     x.scale(scale, scale);
     x.fillStyle = ground;
-    x.fillRect(0, 0, W, H);
+    x.fillRect(0, 0, this.fw, this.fh);
     const lw = this.lw, len = headLen(lw);
     x.lineCap = 'butt';
     x.lineJoin = 'miter';
@@ -941,7 +944,7 @@ export class LetterWeb {
     const [ir, ig, ib] = rgbOf(ink);
     const col = (ph) => {
       if (pal === 'rainbow') return spectral(ph * 360, white);
-      if (pal === 'bloom') return bloom(ph, white);
+      if (pal === 'bloom' || pal in RAMPS) return bloom(ph, white, L.ramp ?? (pal === 'bloom' ? 'bloom' : pal));
       if (pulse) return `rgba(${ir},${ig},${ib},${(PULSE_FLOOR + (1 - PULSE_FLOOR) * pulseAt(ph)).toFixed(3)})`;
       return ink;
     };
@@ -1112,7 +1115,7 @@ export class LetterWeb {
     x.save();
     x.scale(scale, scale);
     x.fillStyle = ground;
-    x.fillRect(0, 0, W, H);
+    x.fillRect(0, 0, this.fw, this.fh);
     const lw = this.lw;
     x.lineCap = 'butt';
     x.lineJoin = 'miter';
@@ -1246,8 +1249,9 @@ const FONT_FALLBACK = '"Newsreader", Georgia, serif';
  * A whole passage at once, still: every letter at its placed position (from place.js) and
  * every arrow drawn in full, with merged ends settled.
  */
-export function stillWeb({ letters, edges, pos, labels = null, sheet = null, ground = 'black', merge = 'medium', margin = 30, bend = null }) {
+export function stillWeb({ letters, edges, pos, labels = null, sheet = null, ground = 'black', merge = 'medium', margin = 30, bend = null, frame = null }) {
   const web = new LetterWeb({ layout: 'scatter', points: 'letters', sheet, ground, merge });
+  if (frame) [web.fw, web.fh] = frame; // fit to a frame other than the square (e.g. 1080 x 1350)
   if (bend != null) web.bend = (bend * Math.PI) / 180; // degrees; every arrow's bend, 22 unless a piece sets its own
   web.nodes = new Map(letters.map((k) => [k, { key: k, label: labels?.[k] ?? k, slot: -1, x: pos[k][0], y: pos[k][1], alpha: 1, target: 1, born: -9, hit: -9, lay: null }]));
   web.edges = edges.map(([a, b, bend]) => ({ bend: bend == null ? undefined : (bend * Math.PI) / 180, a: web.nodes.get(a), b: web.nodes.get(b), k: 0, prog: 1, alpha: 1, tin: 0, tout: 0 }));
@@ -1255,7 +1259,7 @@ export function stillWeb({ letters, edges, pos, labels = null, sheet = null, gro
   web.tok = null;
   web.bundle(1);
   for (let i = 0; i < 30 && web.tighten(); i++) web.bundle(1);
-  // Nothing leaves the square: fit, then re-check the ends at the new spacing, and fit again.
+  // Nothing leaves the frame: fit, then re-check the ends at the new spacing, and fit again.
   web.fitFrame(margin);
   for (let i = 0; i < 30 && web.tighten(); i++) web.bundle(1);
   web.fitFrame(margin);
@@ -1329,7 +1333,24 @@ const BLOOM_KEYS = [
   ['#0532c4', 1.1], ['#015bce', 1.1], ['#0292e5', 1], ['#4fd3d0', 0.8], ['#c8d43a', 0.55], ['#ffc414', 0.9],
   ['#fd7b29', 1], ['#f40334', 0.9], ['#fa055b', 0.8], ['#e81c95', 0.8], ['#cb6cd7', 0.8], ['#9775de', 0.7],
 ];
-const BLOOM = [[], []];
+/**
+ * Variations on Bloom for review (?palette=<name>): each keeps Bloom's keys and spacing and
+ * moves them in OKLCH. `c` scales chroma, `l` adds lightness, `toward` pulls lightness toward
+ * one value by `pull`, `h` turns the hue (degrees). `even` is the hue circle itself at one
+ * lightness and chroma, for comparison.
+ */
+export const PALETTE_VARIANTS = {
+  bloom: { label: 'Bloom', note: 'The current palette, as read from the reference.' },
+  soft: { label: 'Soft', c: 0.8, note: 'A fifth less chroma; the same hues and lightness.' },
+  muted: { label: 'Muted', c: 0.62, l: 0.02, note: 'Two fifths less chroma, a touch lighter.' },
+  pastel: { label: 'Pastel', c: 0.45, toward: 0.86, pull: 0.5, note: 'Half the chroma, lightness pulled up toward 0.86.' },
+  level: { label: 'Level', c: 0.85, toward: 0.74, pull: 0.85, note: 'Every color at nearly one lightness, so no hue stands out; a little less chroma.' },
+  warm: { label: 'Warm', c: 0.85, h: 14, note: 'Turned 14° warmer: blues lean violet, golds lean orange.' },
+  cool: { label: 'Cool', c: 0.85, h: -14, note: 'Turned 14° cooler: reds lean pink, golds lean lime.' },
+  dusk: { label: 'Dusk', c: 0.72, l: -0.06, note: 'Less chroma and a step darker: deeper, quieter.' },
+  even: { label: 'Even circle', even: { L: 0.76, C: 0.13 }, note: 'The hue circle at one lightness and chroma: an even, soft rainbow.' },
+};
+const RAMPS = {};
 {
   const lin = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
   const gam = (c) => (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055);
@@ -1344,25 +1365,45 @@ const BLOOM = [[], []];
     const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3, m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3, s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3;
     return [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s].map((c) => gam(Math.min(1, Math.max(0, c))));
   };
-  const labs = BLOOM_KEYS.map(([h]) => toLab(h));
-  const total = BLOOM_KEYS.reduce((s, [, w]) => s + w, 0);
-  const at = [];
-  BLOOM_KEYS.reduce((s, [, w]) => (at.push(s / total), s + w), 0);
-  for (let i = 0; i < 720; i++) {
-    const t = i / 720;
-    let k = at.length - 1;
-    while (at[k] > t) k--;
-    const k1 = (k + 1) % at.length, span = (k1 ? at[k1] : 1) - at[k];
-    const f = (t - at[k]) / span, e = f * f * (3 - 2 * f); // eased, so each colour holds a moment
-    const lab = labs[k].map((v, j) => v + (labs[k1][j] - v) * e);
-    const rgb = toRgb(lab);
-    for (const [w, v] of [[0, 1], [1, 0.8]]) BLOOM[w].push(`color(display-p3 ${rgb.map((c) => (c * v).toFixed(3)).join(' ')})`);
+  const move = ([L, a, b], v) => {
+    let C = Math.hypot(a, b), h = Math.atan2(b, a);
+    C *= v.c ?? 1;
+    L += v.l ?? 0;
+    if (v.toward != null) L += (v.toward - L) * (v.pull ?? 1);
+    h += ((v.h ?? 0) * Math.PI) / 180;
+    return [L, C * Math.cos(h), C * Math.sin(h)];
+  };
+  for (const [name, v] of Object.entries(PALETTE_VARIANTS)) {
+    const keys = v.even
+      ? Array.from({ length: 12 }, (_, i) => {
+          const h = (2 * Math.PI * (i / 12)) + 4.6; // starts at blue, as Bloom does
+          return [[v.even.L, v.even.C * Math.cos(h), v.even.C * Math.sin(h)], 1];
+        })
+      : BLOOM_KEYS.map(([hex, w]) => [move(toLab(hex), v), w]);
+    const total = keys.reduce((s, [, w]) => s + w, 0);
+    const at = [];
+    keys.reduce((s, [, w]) => (at.push(s / total), s + w), 0);
+    const ramp = [[], []];
+    for (let i = 0; i < 720; i++) {
+      const t = i / 720;
+      let k = at.length - 1;
+      while (at[k] > t) k--;
+      const k1 = (k + 1) % at.length, span = (k1 ? at[k1] : 1) - at[k];
+      const f = (t - at[k]) / span, e = v.even ? f : f * f * (3 - 2 * f); // eased, so each colour holds a moment
+      const lab = keys[k][0].map((x, j) => x + (keys[k1][0][j] - x) * e);
+      const rgb = toRgb(lab);
+      for (const [w, d] of [[0, 1], [1, 0.8]]) ramp[w].push(`color(display-p3 ${rgb.map((c) => (c * d).toFixed(3)).join(' ')})`);
+    }
+    RAMPS[name] = ramp;
   }
 }
-function bloom(ph, onWhite = false) {
+function bloom(ph, onWhite = false, name = 'bloom') {
   const i = Math.floor((((ph % 1) + 1) % 1) * 720) % 720;
-  return BLOOM[onWhite ? 1 : 0][i];
+  return (RAMPS[name] ?? RAMPS.bloom)[onWhite ? 1 : 0][i];
 }
+
+/** A palette's color at `t` (0–1) round its turn, on black. */
+export const rampColor = (t, name) => bloom(t, false, name);
 
 /** True when every point of the ink is at least `need` from (x, y). */
 function clearOf(ink, x, y, need) {

@@ -1,0 +1,73 @@
+{
+  "note": "Pieces still being worked on, not in experiments.json yet: the home page lists the active ones (href opens the draft), and the profile preview shows those with media, made with scripts/record-draft.mjs (see each entry's record line). active: false keeps a draft off both.",
+  "drafts": [
+    {
+      "slug": "right-angle-lanes",
+      "title": "Paris Métro stations set in bundles of right-angle lanes",
+      "kind": "Type",
+      "date": "2026-11-19",
+      "status": "In progress: square draft, not yet 9:16",
+      "tools": [
+        "Host Grotesk",
+        "WebGL"
+      ],
+      "record": "node scripts/record-draft.mjs drafts/arc-lanes-src/face-host.html right-angle-lanes --gl GLD --seconds 8",
+      "href": "drafts/arc-lanes-src/right-angle-lanes-motion.html"
+    },
+    {
+      "slug": "grain-kanji",
+      "title": "Kanji drawn in stipple, growing from one seed point",
+      "kind": "Type",
+      "date": "2026-11-19",
+      "status": "Set aside 2026-11-21 for the curved serif draft",
+      "tools": [
+        "Shippori Mincho",
+        "Canvas 2D"
+      ],
+      "record": "node scripts/record-draft.mjs ../animated-grainy-kanji-c5c2d1/drafts/grain-kanji/grain-kanji.html grain-kanji --canvas '#stage' --seconds 8",
+      "href": "drafts/grain-kanji/grain-kanji.html",
+      "active": false
+    },
+    {
+      "slug": "chappe",
+      "title": "The Chappe telegraph, France’s optical signal network, 1794–1854, as posters",
+      "kind": "Poster",
+      "date": "2026-11-19",
+      "status": "In progress: a carousel of posters (3:4), not a reel",
+      "tools": [
+        "HTML",
+        "CSS"
+      ],
+      "slides": 4,
+      "record": "node scripts/record-draft.mjs ~/Desktop/experiments/chappe-src/chappe.html chappe --posters '.poster' --h 960",
+      "href": "chappe-src/chappe.html"
+    },
+    {
+      "slug": "curved-serif",
+      "title": "A serif set on curved paths, its letters rigid, stacked and turned",
+      "kind": "Type",
+      "date": "2026-11-21",
+      "status": "In progress: square study pages, not yet 9:16",
+      "tools": [
+        "Newsreader",
+        "Canvas 2D"
+      ],
+      "href": "drafts/curve-type/curved-serif.html",
+      "record": "node scripts/record-draft.mjs drafts/curve-type/curved-serif.html curved-serif --seconds 8"
+    },
+    {
+      "slug": "system-inspector",
+      "title": "A design inspector drawn in 1-bit pixels: frame, layout, type and fill panels",
+      "kind": "Interface",
+      "date": "2026-11-19",
+      "status": "In progress: a carousel of six 1-bit panels (3:4); from the 8 Weather card session",
+      "tools": [
+        "HTML",
+        "Canvas 2D"
+      ],
+      "href": "drafts/pixel-panel/inspector.html",
+      "record": "node scripts/record-draft.mjs drafts/pixel-panel/inspector.html system-inspector --posters '.tile' --h 960",
+      "slides": 6
+    }
+  ]
+}

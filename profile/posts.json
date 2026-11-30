@@ -1,0 +1,74 @@
+{
+  "_": "How each gallery piece is posted, for the profile preview (scripts/profile.mjs, scripts/profile-sets.mjs). A piece not listed is one reel of its hero. 'post': false keeps it off the grid. A carousel's slides are view ids from public/views/<slug>/views.json, drawn with the post's 'params' when it has them (format: 'post' composes the piece at 3:4, 1080 x 1440), otherwise cut from the 9:16 frame to 'ratio' (height over width) around 'cy' (fraction of the frame's height); a slide is a video when the view has video: true or the post says allVideo. 'alts' are other ways to post the same piece, shown in the gallery view.",
+  "area-cross": {
+    "post": false,
+    "note": "The profile picture, not a post."
+  },
+  "mirror-ellipses": {
+    "as": "carousel",
+    "ratio": 1.3333,
+    "params": {
+      "format": "post"
+    },
+    "slides": [
+      "hero",
+      "spokes",
+      "petals",
+      "lens",
+      "inhale",
+      "counterflow",
+      "outward",
+      "dark",
+      "loose"
+    ]
+  },
+  "word-web": {
+    "as": "carousel",
+    "ratio": 1.3333,
+    "params": {
+      "format": "post"
+    },
+    "allVideo": true,
+    "seconds": 6,
+    "slides": [
+      "hero",
+      "sesquipedalian",
+      "subdermatoglyphic",
+      "electro",
+      "honorific",
+      "pseudo",
+      "hippopoto"
+    ],
+    "alts": [
+      {
+        "id": "sequence",
+        "as": "reel",
+        "label": "Every word in one reel",
+        "seconds": 3,
+        "parts": [
+          "sesquipedalian",
+          "subdermatoglyphic",
+          "electro",
+          "honorific",
+          "pseudo",
+          "hippopoto",
+          "hero"
+        ]
+      }
+    ]
+  },
+  "torus-numbers": {
+    "as": "carousel",
+    "ratio": 1.3333,
+    "cy": 0.4453,
+    "slides": [
+      "hero",
+      "wave",
+      "flip",
+      "cascade",
+      "over",
+      "both",
+      "off"
+    ]
+  }
+}

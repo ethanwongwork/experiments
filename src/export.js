@@ -4,9 +4,12 @@
 //
 // loop     seconds in one seamless loop: the piece at `loop` is the piece at 0. 0 for a still.
 // fps      the frame rate its motion is made for (8 for stop motion, 30 or 60 for smooth).
-// render   (t, size) → a canvas `size` px square showing the piece at `t` seconds, the same
-//          frame every time it is asked for (no randomness, no clock).
+// render   (t, size) → a canvas `size` px wide and 9:16 (size x size*16/9, see src/frame.js)
+//          showing the piece at `t` seconds, the same frame every time it is asked for (no
+//          randomness, no clock). The logical frame is 1080 x 1920.
 // caption  optional; the panel's caption is used when the piece shares one.
+// seamless false when `loop` is only a length and the piece never repeats: recordings then
+//          dissolve their end into their start.
 //
 // The page's own view comes from its URL, so the exporter opens `?thumb&<a view's params>`
 // and then asks for frames. Each piece lists its views in public/views/<slug>/views.json.

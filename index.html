@@ -10,10 +10,15 @@
   <body class="ui">
     <header class="ui-head">
       <nav class="ui-filters" aria-label="Filter by kind"></nav>
+      <a class="x-profile" href="./profile/">Profile preview</a>
     </header>
 
     <main>
       <ol class="grid"></ol>
+      <section class="drafts" aria-labelledby="drafts-head">
+        <h2 id="drafts-head" class="drafts-head">Drafts</h2>
+        <ol class="grid drafts-grid"></ol>
+      </section>
     </main>
 
     <script type="module" src="./gallery.js"></script>

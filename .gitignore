@@ -10,3 +10,10 @@ exports/
 .DS_Store
 .claude/settings.local.json
 e/word-web/route-report.json
+
+# The profile preview build (scripts/profile.mjs); published as an artifact
+profile/dist/
+
+# Moving previews for the galleries (scripts/previews.mjs): made locally, too large for git
+public/views/*/*.mp4
+public/thumbs/*.mp4

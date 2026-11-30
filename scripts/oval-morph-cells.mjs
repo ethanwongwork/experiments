@@ -1,71 +1,162 @@
-// Samples the glyphs for 6 Oval Morph: e/oval-morph/cells.json, a 24 × 24 cell grid per glyph.
-// Run with the dev server up: node scripts/oval-morph-cells.mjs [base url, default http://localhost:5190]
-// Needs fonts/trial/Geist-VariableFont_wght.ttf (Geist, SIL Open Font License).
+// Sets and samples the glyphs for 5 Oval Morph: e/oval-morph/cells.json.
 //
-// Geist glyphs (OFL) at ONE size, each centred on its own ink in both directions: the scale fits
-// the widest glyph across the usable width and the tallest in the usable height. Cells: [x, y, v 0–9, angle 0–35, coherence 0–9].
+//   node scripts/oval-morph-cells.mjs [--seed n]
+//
+// Starts its own Vite server and reads Geist with fontkit in a headless browser. Needs
+// fonts/trial/Geist-VariableFont_wght.ttf (Geist, SIL Open Font License).
+//
+// The layout: six centred lines of glyphs on one grid of square cells, 64 across and 114 down
+// (it fills the 1080 x 1920 reel with a 2.4 px margin). Every line is R rows tall and the lines
+// are set solid, one under the next. Every glyph is drawn at one size on a common baseline: the
+// line's R rows run from the top of the tallest glyph in the set to the foot of the deepest.
+// Each glyph sits in its own slot, a block of the grid as wide as its ink (rounded up to whole
+// cells), with one empty column between slots: tracking as tight as the dots allow.
+//
+// A slot changes glyph in place, so it holds STATES glyphs of nearly the same width, one per
+// state of the loop; the slot is as wide as the widest of them and each is centred on its ink.
+// The lines are drawn at random (seeded) from the forty glyphs to hit each line's width exactly.
+//
+// Per slot and state, the cells: [x, y, v 0–9, angle 0–35, coherence 0–9] in the slot's own
+// block, for Extrabold (`bold`) and Regular (`light`).
+import { createServer } from 'vite';
 import { chromium } from 'playwright-core';
+import { existsSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { writeFileSync } from 'node:fs';
+
 const SEQ = ['g', 'Ж', 'W', '∞', '&', 'ß', 'R', '∂', '@', 'Ѫ', 'q', '¶', '8', 'Ω', '?', '₴', 'm', 'Ю', 'Q', '∫', 'a', 'Þ', '%', 'λ', 'G', '❸', 'y', '§', 'M', '√', '$', 'Ф', '☺', 'ð', '∑', 'Ø', '#', 'Я', '₪', 'Щ'];
-const N = 24, K = 4, MX = 1.2, MY = 1.2; // usable area: N − 2·MX wide, N − 2·MY tall
-const browser = await chromium.launch({ executablePath: '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge', headless: true, args: ['--guest', '--disable-features=msImplicitSignin'] });
+const COLS = 64, ROWS = 114, R = 12, LINES = 6, STATES = 4, GAP = 1;
+// Line widths in cells, centred in the 64 columns: STAGE (x 35 to 1045) holds 60.
+const WIDTHS = [60, 52, 58, 48, 60, 54];
+const TOP = Math.round((855 - 2.4) / 16.8 - (LINES * R) / 2); // first row of the block, centred on STAGE's y 855
+const K = 4, P = 4; // fine samples per cell, canvas px per fine sample
+
+const args = process.argv.slice(2);
+const SEED = Number(args.includes('--seed') ? args[args.indexOf('--seed') + 1] : 11);
+const root = resolve(import.meta.dirname, '..');
+const browsers = [process.env.CHROME_PATH, '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].filter(Boolean);
+const server = await createServer({ root, configFile: resolve(root, 'vite.config.js'), server: { port: 5800 + Math.floor(Math.random() * 100), strictPort: false }, logLevel: 'error' });
+await server.listen();
+const browser = await chromium.launch({ executablePath: browsers.find((p) => existsSync(p)), headless: true, args: ['--guest', '--disable-features=msImplicitSignin'] });
 const page = await browser.newPage();
-await page.goto(`${process.argv[2] ?? 'http://localhost:5190'}/e/grid-glyphs/?thumb`, { waitUntil: 'networkidle' });
-const out = await page.evaluate(async ({ SEQ, N, K, MX, MY }) => {
+await page.goto(server.resolvedUrls.local[0], { waitUntil: 'load' });
+
+// 1. Measure: one scale for both weights, from the Extrabold set.
+const m = await page.evaluate(async ({ SEQ, R }) => {
   const { loadGlyphFont, trialFiles } = await import('/src/glyphs.js');
-  const gf = await loadGlyphFont(trialFiles().find((f) => /^Geist-Variable/.test(f.name)).url);
-  const F = N * K, P = 4; // P: canvas px per fine cell
-  const id = (ch) => gf.font.glyphForCodePoint(ch.codePointAt(0)).id;
-  // One scale for both weights, from the bold set.
-  const B = SEQ.map((ch) => gf.get(id(ch), { wght: 800 }).bbox);
-  const tall = Math.max(...B.map((b) => b.maxY - b.minY)), wide = Math.max(...B.map((b) => b.maxX - b.minX));
-  const s = Math.min((N - 2 * MX) / wide, (N - 2 * MY) / tall); // cells per font unit
-  const baseline = 0;
-  const cv = new OffscreenCanvas(F * P, F * P), x = cv.getContext('2d', { willReadFrequently: true });
-  const res = { scale: s, baseline, capCells: 710 * s };
-  for (const w of [400, 800]) {
-    res[w] = SEQ.map((ch) => {
-      const g = gf.get(id(ch), { wght: w }), b = g.bbox;
-      x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, cv.width, cv.height);
-      const u = K * P; // canvas px per coarse cell
-      x.translate((N / 2) * u, (N / 2) * u);
-      x.scale(s * u, -s * u);
-      x.translate(-(b.minX + b.maxX) / 2, -(b.minY + b.maxY) / 2);
-      x.fillStyle = '#000'; x.fill(g.path);
-      const d = x.getImageData(0, 0, cv.width, cv.height).data;
-      const fine = new Float32Array(F * F);
-      for (let fy = 0; fy < F; fy++) for (let fx = 0; fx < F; fx++) {
-        let sum = 0;
-        for (let py = fy * P; py < fy * P + P; py++) for (let px = fx * P; px < fx * P + P; px++) sum += d[(py * cv.width + px) * 4 + 3];
-        fine[fy * F + fx] = sum / (P * P * 255);
-      }
-      const c = (X, Y) => (X < 0 || Y < 0 || X >= F || Y >= F ? 0 : fine[Y * F + X]);
-      const pts = [];
-      for (let cy = 0; cy < N; cy++) for (let cx = 0; cx < N; cx++) {
-        let sum = 0;
-        for (let y = 0; y < K; y++) for (let xx = 0; xx < K; xx++) sum += c(cx * K + xx, cy * K + y);
-        const v = Math.round((sum / (K * K)) * 9);
-        if (v < 1) continue;
-        let a2 = 0, b2 = 0, ab = 0;
-        const x0 = cx * K + K / 2, y0 = cy * K + K / 2, R = K * 1.5;
-        for (let y = Math.floor(y0 - R); y < y0 + R; y++) for (let xx = Math.floor(x0 - R); xx < x0 + R; xx++) {
-          const d2 = ((xx + 0.5 - x0) ** 2 + (y + 0.5 - y0) ** 2) / (R * R);
-          if (d2 > 1) continue;
-          const wt = 1 - d2, gx = c(xx + 1, y) - c(xx - 1, y), gy = c(xx, y + 1) - c(xx, y - 1);
-          a2 += wt * gx * gx; b2 += wt * gy * gy; ab += wt * gx * gy;
+  window.gf = await loadGlyphFont(trialFiles().find((f) => /^Geist-Variable/.test(f.name)).url);
+  const B = SEQ.map((ch) => window.gf.get(window.gf.font.glyphForCodePoint(ch.codePointAt(0)).id, { wght: 800 }).bbox);
+  const top = Math.max(...B.map((b) => b.maxY)), foot = Math.min(...B.map((b) => b.minY));
+  const s = R / (top - foot); // cells per font unit
+  return { s, top, foot, widths: B.map((b) => (b.maxX - b.minX) * s) };
+}, { SEQ, R });
+
+// 2. Set the lines.
+let seed = SEED;
+const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+const pick = (a) => a[Math.floor(rnd() * a.length)];
+const byWidth = SEQ.map((ch, i) => ({ ch, w: m.widths[i] })).sort((a, b) => a.w - b.w);
+// A slot draws its glyphs from a run of five neighbours in width order, so they differ by about a
+// cell at most. The slot is the widest of them rounded to whole cells: a glyph a little wider than
+// its slot loses under half a cell of ink at each side, into the empty column.
+function slotAt(i) {
+  const run = byWidth.slice(i, i + 5);
+  const chosen = [];
+  while (chosen.length < STATES) {
+    const g = pick(run);
+    if (!chosen.includes(g)) chosen.push(g);
+  }
+  return { glyphs: chosen.map((g) => g.ch), w: Math.round(Math.max(...chosen.map((g) => g.w)) + 0.1) };
+}
+const uses = Array.from({ length: STATES }, () => new Map());
+function setLine(width) {
+  for (let tries = 0; tries < 200000; tries++) {
+    const slots = [];
+    let x = 0;
+    while (x < width) {
+      const s = slotAt(Math.floor(rnd() * (byWidth.length - 4)));
+      slots.push(s);
+      x += s.w + GAP;
+    }
+    if (x - GAP !== width || slots.length < 5) continue;
+    // Within a state, no glyph twice in a line and none more than twice in the block.
+    let ok = true;
+    for (let j = 0; j < STATES && ok; j++) {
+      const line = slots.map((s) => s.glyphs[j]);
+      if (new Set(line).size !== line.length) ok = false;
+      for (const ch of line) if ((uses[j].get(ch) ?? 0) >= 2) ok = false;
+    }
+    if (!ok) continue;
+    for (let j = 0; j < STATES; j++) for (const s of slots) uses[j].set(s.glyphs[j], (uses[j].get(s.glyphs[j]) ?? 0) + 1);
+    return slots;
+  }
+  throw new Error(`no line of width ${width}`);
+}
+const lines = WIDTHS.map(setLine);
+const slots = [];
+lines.forEach((line, li) => {
+  const width = line.reduce((a, s) => a + s.w, 0) + GAP * (line.length - 1);
+  let x = Math.floor((COLS - width) / 2);
+  for (const s of line) {
+    slots.push({ x, y: TOP + li * R, w: s.w, line: li, glyphs: s.glyphs });
+    x += s.w + GAP;
+  }
+});
+
+// 3. Sample every slot's glyphs in its own block.
+const cells = await page.evaluate(async ({ slots, R, K, P, s, top }) => {
+  const gf = window.gf;
+  const res = {};
+  for (const wght of [400, 800]) {
+    res[wght] = slots.map((slot) =>
+      slot.glyphs.map((ch) => {
+        const g = gf.get(gf.font.glyphForCodePoint(ch.codePointAt(0)).id, { wght }), b = g.bbox;
+        const N = slot.w, FX = N * K, FY = R * K, u = K * P;
+        const cv = new OffscreenCanvas(FX * P, FY * P), x = cv.getContext('2d', { willReadFrequently: true });
+        // Centred on its ink across the slot; on the common baseline down it.
+        x.translate((N / 2) * u, top * s * u);
+        x.scale(s * u, -s * u);
+        x.translate(-(b.minX + b.maxX) / 2, 0);
+        x.fillStyle = '#000';
+        x.fill(g.path);
+        const d = x.getImageData(0, 0, cv.width, cv.height).data;
+        const fine = new Float32Array(FX * FY);
+        for (let fy = 0; fy < FY; fy++) for (let fx = 0; fx < FX; fx++) {
+          let sum = 0;
+          for (let py = fy * P; py < fy * P + P; py++) for (let px = fx * P; px < fx * P + P; px++) sum += d[(py * cv.width + px) * 4 + 3];
+          fine[fy * FX + fx] = sum / (P * P * 255);
         }
-        const tr = a2 + b2, coh = tr > 1e-6 ? Math.sqrt((a2 - b2) ** 2 + 4 * ab * ab) / tr : 0;
-        let ang = 0.5 * Math.atan2(2 * ab, a2 - b2) + Math.PI / 2;
-        ang = ((ang % Math.PI) + Math.PI) % Math.PI;
-        pts.push(cx, cy, v, Math.round(ang / (Math.PI / 36)) % 36, Math.round(coh * Math.min(1, tr / 0.6) * 9));
-      }
-      return pts;
-    });
+        const c = (X, Y) => (X < 0 || Y < 0 || X >= FX || Y >= FY ? 0 : fine[Y * FX + X]);
+        const pts = [];
+        for (let cy = 0; cy < R; cy++) for (let cx = 0; cx < N; cx++) {
+          let sum = 0;
+          for (let y = 0; y < K; y++) for (let xx = 0; xx < K; xx++) sum += c(cx * K + xx, cy * K + y);
+          const v = Math.round((sum / (K * K)) * 9);
+          if (v < 1) continue;
+          // Stroke direction from the structure tensor of the ink around the cell.
+          let a2 = 0, b2 = 0, ab = 0;
+          const x0 = cx * K + K / 2, y0 = cy * K + K / 2, RR = K * 1.5;
+          for (let y = Math.floor(y0 - RR); y < y0 + RR; y++) for (let xx = Math.floor(x0 - RR); xx < x0 + RR; xx++) {
+            const d2 = ((xx + 0.5 - x0) ** 2 + (y + 0.5 - y0) ** 2) / (RR * RR);
+            if (d2 > 1) continue;
+            const wt = 1 - d2, gx = c(xx + 1, y) - c(xx - 1, y), gy = c(xx, y + 1) - c(xx, y - 1);
+            a2 += wt * gx * gx; b2 += wt * gy * gy; ab += wt * gx * gy;
+          }
+          const tr = a2 + b2, coh = tr > 1e-6 ? Math.sqrt((a2 - b2) ** 2 + 4 * ab * ab) / tr : 0;
+          let ang = 0.5 * Math.atan2(2 * ab, a2 - b2) + Math.PI / 2;
+          ang = ((ang % Math.PI) + Math.PI) % Math.PI;
+          pts.push(cx, cy, v, Math.round(ang / (Math.PI / 36)) % 36, Math.round(coh * Math.min(1, tr / 0.6) * 9));
+        }
+        return pts;
+      }),
+    );
   }
   return res;
-}, { SEQ, N, K, MX, MY });
+}, { slots, R, K, P, s: m.s, top: m.top });
 await browser.close();
-const data = { N, seq: SEQ, light: out[400], bold: out[800] };
-writeFileSync(resolve(import.meta.dirname, '../e/oval-morph/cells.json'), JSON.stringify(data));
-console.log('scale', out.scale.toFixed(4), 'cap height cells', out.capCells.toFixed(1));
+await server.close();
+
+const data = { cols: COLS, rows: ROWS, R, states: STATES, seq: SEQ, slots, light: cells[400], bold: cells[800] };
+writeFileSync(resolve(root, 'e/oval-morph/cells.json'), JSON.stringify(data));
+console.log(`scale ${m.s.toFixed(5)} cells per unit; cap height ${(710 * m.s).toFixed(1)} rows; block rows ${TOP} to ${TOP + LINES * R - 1}`);
+for (let j = 0; j < STATES; j++) console.log(`state ${j + 1}:`, lines.map((l) => l.map((s) => s.glyphs[j]).join('')).join(' / '));
+console.log('slot widths:', lines.map((l) => l.map((s) => s.w).join(',')).join(' / '));

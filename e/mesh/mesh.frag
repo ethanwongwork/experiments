@@ -1,6 +1,9 @@
 precision highp float;
 
+// uTime is an angle: the field runs once around a closed path in noise space every 2π.
 uniform float uTime;
+uniform float uSeed;
+uniform float uPull;
 uniform vec2 uRes;
 uniform vec2 uPointer;
 uniform float uWarp;
@@ -79,18 +82,25 @@ void main() {
 
   // The pointer pulls the field toward itself.
   float d = length(p - m);
-  p += (m - p) * 0.35 * exp(-d * d * 2.0);
+  p += (m - p) * uPull * exp(-d * d * 2.0);
 
-  float t = uTime;
-  vec2 q = vec2(fbm(vec3(p, t)), fbm(vec3(p + 5.2, t * 0.9)));
-  vec2 r = vec2(fbm(vec3(p + uWarp * q + vec2(1.7, 9.2), t * 1.1)), fbm(vec3(p + uWarp * q + vec2(8.3, 2.8), t * 0.8)));
-  float f = fbm(vec3(p + uWarp * r, t * 0.5));
+  // Each fbm walks its own circle through 3D noise (half in-plane, half in depth), so the
+  // field at uTime + 2π is the field at uTime: a seamless loop.
+  float a = uTime;
+  vec3 c1 = vec3(0.22 * sin(a), 0.0, 0.22 * cos(a));
+  vec3 c2 = vec3(0.0, 0.2 * sin(a + 1.3), 0.2 * cos(a + 1.3));
+  vec3 c3 = vec3(-0.24 * sin(a + 2.1), 0.0, 0.24 * cos(a + 2.1));
+  vec3 c4 = vec3(0.0, -0.18 * sin(a + 4.0), 0.18 * cos(a + 4.0));
+  vec3 c5 = vec3(0.12 * sin(a + 0.7), 0.12 * cos(a + 0.7), 0.12 * sin(a + 0.7));
+  vec2 q = vec2(fbm(vec3(p, 3.0) + c1), fbm(vec3(p + 5.2, 5.7) + c2));
+  vec2 r = vec2(fbm(vec3(p + uWarp * q + vec2(1.7, 9.2), 1.9) + c3), fbm(vec3(p + uWarp * q + vec2(8.3, 2.8), 7.4) + c4));
+  float f = fbm(vec3(p + uWarp * r, 2.6) + c5);
 
   float v = 0.5 + 0.9 * f + 0.15 * r.y;
   vec3 col = ramp(v);
 
-  // Film grain, stronger in the darks.
-  float g = hash(gl_FragCoord.xy + fract(uTime * 37.0) * 100.0) - 0.5;
+  // Film grain, stronger in the darks; seeded by frame index, so the loop closes.
+  float g = hash(gl_FragCoord.xy + fract(uSeed * 0.6180339) * 100.0) - 0.5;
   col += g * uGrain * (1.2 - dot(col, vec3(0.299, 0.587, 0.114)));
 
   gl_FragColor = vec4(col, 1.0);

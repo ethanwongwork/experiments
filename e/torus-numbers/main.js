@@ -7,6 +7,7 @@ import flexUrl from '@fontsource-variable/roboto-flex/files/roboto-flex-latin-fu
 import { shell } from '../../src/shell.js';
 import { trialFiles } from '../../src/glyphs.js';
 import { exportable } from '../../src/export.js';
+import { W, H, STAGE, reelCanvas, reelHeight, guidesOn, drawGuides } from '../../src/frame.js';
 
 const { thumb, panel, reduced } = shell('torus-numbers', { viewer: true });
 
@@ -77,7 +78,7 @@ const warm = (n) => {
 };
 
 // ── The piece ──
-const SIDE = 1080, MARGIN = SIDE * 0.01, D = 9; // logical size, 1% margin, camera distance
+const D = 9; // camera distance
 // At rest the torus sits at the isometric angle: its axis upright, seen from 35.26° above.
 const ROWS = 10, R = 1, r = 1, TILT = Math.atan(1 / Math.SQRT2);
 const COLS = Math.round(ROWS * (R + 0.55 * r) / r);
@@ -93,8 +94,13 @@ const TURN = 44, BOTH_YAW = 44, BOTH_PITCH = 66;
 const SPIN = 32 / 132; // squares a second round the torus's own axis while turning 360
 const SETTLE = 1.1; // seconds to ease back to rest
 
-// One size for every orientation: fit the bounding sphere, so the torus never pumps as it turns.
-const RHO = R + r, K = ((SIDE / 2 - MARGIN) * Math.sqrt(D * D - RHO * RHO)) / RHO, CX = SIDE / 2, CY = SIDE / 2;
+// One size for every orientation: fit the bounding sphere, so the torus never pumps as it turns. The
+// sphere's outline is a circle of radius FIT round the centre of STAGE, and the torus touches it at
+// its widest in every pose, so FIT is as large as STAGE's width allows (505), less a hair for the
+// outline strokes. The torus sits in the reel frame; the white ground runs edge to edge.
+const FIT = STAGE.w / 2 - 5;
+const RHO = R + r, K = (FIT * Math.sqrt(D * D - RHO * RHO)) / RHO, CX = STAGE.cx, CY = STAGE.cy;
+const GUIDES = guidesOn();
 
 // The open choices, read from the URL (?digits=wave&turn=over&turnSpeed=2&rowSpeed=3) and written back.
 const DEFAULTS = { digits: 'odometer', turn: 'sideways', turnSpeed: '1', rowSpeed: '1' };
@@ -163,7 +169,7 @@ function render(ctx, s) {
   const spin = s.spin;
   const n = Math.floor(s.beat), roll = n + quint(clamp01((s.beat - n) / ROLL_MOVE));
   ctx.fillStyle = GROUND;
-  ctx.fillRect(0, 0, SIDE, SIDE);
+  ctx.fillRect(0, 0, W, H);
 
   cells.length = 0;
   for (let j = 0; j < ROWS; j++) for (let i = 0; i < COLS; i++) {
@@ -310,14 +316,14 @@ canvas.setAttribute('aria-label', 'Squares on a turning torus, one warm colour a
 stage.append(canvas);
 const ctx = canvas.getContext('2d');
 function fit() {
-  const W = canvas.clientWidth;
-  if (!W) return false;
-  const dpr = Math.min(devicePixelRatio || 1, 2), px = Math.round(W * dpr);
-  if (canvas.width !== px) canvas.width = canvas.height = px;
-  ctx.setTransform(px / SIDE, 0, 0, px / SIDE, 0, 0);
+  const cw = canvas.clientWidth;
+  if (!cw) return false;
+  const dpr = Math.min(devicePixelRatio || 1, 2), px = Math.round(cw * dpr);
+  if (canvas.width !== px) { canvas.width = px; canvas.height = reelHeight(px); }
+  ctx.setTransform(px / W, 0, 0, px / W, 0, 0);
   return true;
 }
-const draw = () => GLYPH && fit() && render(ctx, st);
+const draw = () => { if (GLYPH && fit()) { render(ctx, st); if (GUIDES) drawGuides(ctx); } };
 
 let playing = !reduced && !thumb, last = performance.now();
 function loop(now) {
@@ -336,10 +342,9 @@ exportable({
   get loop() { return loopSeconds(); },
   fps: 60,
   render(t, size) {
-    const c = document.createElement('canvas');
-    c.width = c.height = size;
+    const c = reelCanvas(size);
     const x = c.getContext('2d');
-    x.setTransform(size / SIDE, 0, 0, size / SIDE, 0, 0);
+    x.setTransform(size / W, 0, 0, size / W, 0, 0);
     render(x, pose(t));
     return c;
   },
@@ -355,12 +360,11 @@ addEventListener('keydown', (e) => {
 });
 
 // ── Share ──
-const EXPORT = 2160;
+const EXPORT = 2160; // 2160 x 3840
 function still() {
-  const c = document.createElement('canvas');
-  c.width = c.height = EXPORT;
+  const c = reelCanvas(EXPORT);
   const x = c.getContext('2d');
-  x.setTransform(EXPORT / SIDE, 0, 0, EXPORT / SIDE, 0, 0);
+  x.setTransform(EXPORT / W, 0, 0, EXPORT / W, 0, 0);
   render(x, st);
   return new Promise((res) => c.toBlob(res, 'image/png'));
 }
@@ -373,7 +377,7 @@ panel.share({
     GLYPH.name.startsWith('PP') ? 'Type: PP Neue Corp by @pangrampangram' : 'Type: Roboto Flex by @googlefonts',
     'Made with: fontkit, Canvas 2D',
   ].join('\n'),
-  note: `${EXPORT} px png, the frame on screen`,
+  note: `${EXPORT} x ${reelHeight(EXPORT)} px png, the frame on screen`,
   exportImage: async () => ({ blob: await still(), name: `torus-numbers-${state.digits}.png` }),
 });
 

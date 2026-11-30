@@ -11,14 +11,14 @@ body {
   background: var(--ui-bg);
 }
 
-/* Three columns of thumbnails, 4px apart every way; names stay for screen readers only. */
+/* Three columns of 3:4 tiles edge to edge, as a profile grid; names stay for screen readers only. */
 .grid {
   list-style: none;
   margin: 0;
-  padding: 0 4px 4px;
+  padding: 0;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 4px;
+  gap: 0;
   align-items: start;
 }
 
@@ -41,14 +41,68 @@ body {
   white-space: nowrap;
 }
 
+/* Each piece is a 9:16 reel; the grid shows its middle 3:4, as a profile grid does. */
 .grid img,
+.grid video,
 .grid .blank {
   display: block;
   width: 100%;
   height: auto;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  object-position: center;
   background: #f2f2f2;
 }
 
-.grid a:hover img {
+.grid a:hover :is(img, video) {
   opacity: 0.85;
+}
+
+.ui-head {
+  display: flex;
+  gap: var(--ui-space);
+  justify-content: space-between;
+}
+
+.x-profile {
+  color: var(--ui-link);
+}
+
+/* Drafts: the same 3:4 tiles, each with its name and status over its foot. */
+.drafts {
+  margin-top: calc(var(--ui-space) * 4);
+}
+
+.drafts-head {
+  margin: 0;
+  padding: var(--ui-space);
+  font: inherit;
+}
+
+.drafts-grid li {
+  position: relative;
+}
+
+.draft-name,
+.draft-note {
+  position: absolute;
+  left: 0;
+  right: 0;
+  padding: 0 8px;
+  color: #fff;
+  background: rgb(0 0 0 / 0.62);
+}
+
+.draft-name {
+  bottom: calc(1lh + 6px);
+  padding-top: 6px;
+}
+
+.draft-note {
+  bottom: 0;
+  padding-bottom: 6px;
+  color: rgb(255 255 255 / 0.72);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }

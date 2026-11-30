@@ -175,7 +175,8 @@ export const flow = {
     const now = on('drift') && t ? buildMap([rad * Math.sin(th), rad * (1 - Math.cos(th)), th]) : base;
     const { lab: lab0, area, cent } = base;
     const lab = now.lab;
-    const cellAt = (x, y) => lab[Math.min(rh - 1, Math.max(0, Math.floor(y / cs))) * rw + Math.min(rw - 1, Math.max(0, Math.floor(x / cs)))];
+    let labNow = lab; // the dry pass that measures the block sets on the map at rest
+    const cellAt = (x, y) => labNow[Math.min(rh - 1, Math.max(0, Math.floor(y / cs))) * rw + Math.min(rw - 1, Math.max(0, Math.floor(x / cs)))];
 
     // ── What each shape holds ──
     const styles = gf.styles ?? [gf];
@@ -354,7 +355,7 @@ export const flow = {
       return ((h ^ (h >>> 15)) >>> 0) / 4294967296 - 0.5;
     };
 
-    // ── Colour: a soft field across the square, blended through the light inks ──
+    // ── Colour: a soft field across the frame, blended through the light inks ──
     const rgb = INKS.map((c) => [1, 3, 5].map((o) => parseInt(c.slice(o, o + 2), 16)));
     const colorAt = (x, y) => {
       const v = fbm(noise, (x / W) * p.hue + 11.3, (y / W) * p.hue - 7.1, 2) * 1.6 + 0.5 + 0.35 * ((x + y) / (W + H));
@@ -415,8 +416,22 @@ export const flow = {
     // Glyphs are collected per line, then the line is justified to the right margin.
     let line = [];
     const put = (F, id, x, y, R) => line.push({ F, id, x, R, w: F.adv(id) * s });
+    let ink = null; // during the dry pass: the ink top and bottom of each row, in px
     const flush = (y) => {
       if (!line.length) return;
+      if (ink) {
+        let top = 0;
+        let bottom = 0;
+        for (const g of line) {
+          const b = g.F.get(g.id, {}).bbox;
+          if (!Number.isFinite(b.maxY)) continue;
+          top = Math.max(top, b.maxY * s);
+          bottom = Math.max(bottom, -b.minY * s);
+        }
+        ink.push([top, bottom]);
+        line = [];
+        return;
+      }
       const last = line[line.length - 1];
       const extra = right - (last.x + last.w);
       const step = line.length > 1 && extra > 0 && extra < size * 2 ? extra / (line.length - 1) : 0;
@@ -440,14 +455,36 @@ export const flow = {
 
     const right = W - m;
     const probe = size * 0.3; // sample the map at the glyph's middle
-    // Lines from the cap height at the top margin to the descender at the bottom margin,
-    // the leading eased so both margins come out equal.
-    const capTop = gf.capHeight * s;
-    const desc = size * 0.22;
-    const span = H - 2 * m - capTop - desc;
-    const rows = Math.max(1, Math.floor(span / lead) + 1);
-    const step = rows > 1 ? span / (rows - 1) : 0;
-    for (let r = 0, y = m + capTop; r < rows; r++, y = m + capTop + r * step) {
+    // Lines from the top of the first line's ink at the top margin to the bottom of the last
+    // line's ink at the bottom margin, the leading eased so all four margins come out equal.
+    // The block is set once dry, on the map at rest, to measure how high the first line's
+    // glyphs (kana, accented capitals) reach and how low the last line's go; so the lines
+    // sit still while the map drifts.
+    let capTop = gf.capHeight * s;
+    let desc = size * 0.22;
+    const rows = Math.max(1, Math.floor((H - 2 * m - capTop - desc) / lead) + 1);
+    let step = 0;
+    const setAll = () => {
+      ti = 0;
+      gi = 0;
+      line = [];
+      step = rows > 1 ? (H - 2 * m - capTop - desc) / (rows - 1) : 0;
+      for (let r = 0; r < rows; r++) setRow(r, m + capTop + r * step);
+    };
+    ink = [];
+    labNow = lab0;
+    for (let pass = 0; pass < 2; pass++) {
+      ink = [];
+      setAll();
+      if (ink.length) [capTop, desc] = [ink[0][0] || capTop, ink[ink.length - 1][1] || desc];
+    }
+    ink = null;
+    labNow = lab;
+    setAll();
+    globalThis.__flow = { drawn };
+    return { glyphs: drawn, shapes: ids.length };
+
+    function setRow(r, y) {
       let x = m;
       let cur = null;
       let k = 0;
@@ -531,7 +568,5 @@ export const flow = {
       }
       flush(y);
     }
-    globalThis.__flow = { drawn };
-    return { glyphs: drawn, shapes: ids.length };
   },
 };

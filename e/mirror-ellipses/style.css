@@ -2,7 +2,7 @@ body {
   background: #ffffff;
 }
 
-/* The piece as large as the stage allows, square. */
+/* The piece as large as the stage allows, a 9:16 reel, letterboxed. */
 #stage {
   display: grid;
   place-items: center;
@@ -10,8 +10,8 @@ body {
 
 .poster {
   display: block;
-  width: min(100cqw, 100cqh);
-  aspect-ratio: 1;
+  width: min(100cqw, 100cqh * 9 / 16);
+  aspect-ratio: 9 / 16;
 }
 
 .is-thumb #stage {
@@ -20,7 +20,17 @@ body {
 }
 
 .is-thumb .poster {
-  width: 100vw;
-  height: 100vh;
-  aspect-ratio: auto;
+  width: min(100vw, 100vh * 9 / 16);
+  height: auto;
+  aspect-ratio: 9 / 16;
+}
+
+/* ?format=post: a 4:5 carousel slide. */
+[data-format='post'] .poster {
+  width: min(100cqw, 100cqh * 4 / 5);
+  aspect-ratio: 4 / 5;
+}
+[data-format='post'].is-thumb .poster {
+  width: min(100vw, 100vh * 4 / 5);
+  aspect-ratio: 4 / 5;
 }

@@ -2,7 +2,7 @@ body {
   background: #ffffff;
 }
 
-/* The torus as large as the stage allows, square. */
+/* The reel frame, 9:16, as large as the stage allows, letterboxed. */
 #stage {
   display: grid;
   place-items: center;
@@ -10,8 +10,8 @@ body {
 
 .poster {
   display: block;
-  width: min(100cqw, 100cqh);
-  aspect-ratio: 1;
+  width: min(100cqw, calc(100cqh * 9 / 16));
+  aspect-ratio: 9 / 16;
 }
 
 .is-thumb #stage {
@@ -20,7 +20,5 @@ body {
 }
 
 .is-thumb .poster {
-  width: 100vw;
-  height: 100vh;
-  aspect-ratio: auto;
+  width: min(100vw, calc(100vh * 9 / 16));
 }

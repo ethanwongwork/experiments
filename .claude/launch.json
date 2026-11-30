@@ -14,6 +14,58 @@
       ],
       "port": 5190,
       "autoPort": false
+    },
+    {
+      "name": "lanes-draft",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "5205",
+        "--directory",
+        "drafts/arc-lanes-src"
+      ],
+      "port": 5205
+    },
+    {
+      "name": "gallery-main",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "/Users/ethanwong/Desktop/experiments",
+        "run",
+        "dev",
+        "--",
+        "--port",
+        "5192",
+        "--strictPort"
+      ],
+      "port": 5192,
+      "autoPort": false
+    },
+    {
+      "name": "profile",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "5207",
+        "--directory",
+        "profile/dist"
+      ],
+      "port": 5207
+    },
+    {
+      "name": "curve-type-draft",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "5206",
+        "-d",
+        "drafts/curve-type"
+      ],
+      "port": 5206
     }
   ]
 }

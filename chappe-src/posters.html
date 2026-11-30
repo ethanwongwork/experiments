@@ -1,0 +1,329 @@
+<meta charset="utf-8">
+<title>Chappe Telegraph Posters</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Schibsted+Grotesk:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500&display=swap">
+<style>
+/* A1 poster, 1684 x 2384 px (594 x 841 mm at 72 ppi), fixed size, scaled as a picture.
+   12 columns of 136 px, 4 px between everything. Body in two justified columns, each with a
+   one-column gutter for section labels; large lines across the full width between bands. */
+:root {
+  --paper: #ffffff;
+  --ink: #000000;
+  --page: #ececec;
+  --mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --g: 4px;
+  --col: 136px;
+  /* the face, switchable: grotesque (default), serif, mono. Body lines stay on the grid row of 148.75 */
+  --face: "Schibsted Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --bs: 15px; --blh: 16.528px;      /* nine lines to a grid row */
+  --tL: -0.03em; --tXL: -0.04em;
+  color-scheme: light;
+}
+body[data-face="serif"] { --face: "Source Serif 4", Georgia, "Times New Roman", serif; --bs: 15.5px; --blh: 16.528px; --tL: -0.02em; --tXL: -0.03em; }
+body[data-face="mono"]  { --face: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace; --bs: 14px; --blh: 14.875px; --tL: -0.04em; --tXL: -0.05em; }
+html, body { background: var(--page); color: var(--ink); }
+body { margin: 0; font-family: var(--mono); }
+
+/* index page */
+.index { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; padding: 16px; }
+.card { display: grid; gap: 6px; cursor: zoom-in; background: none; border: 0; padding: 0; text-align: left; font: 12px/1.3 var(--mono); color: var(--ink); }
+.card:focus-visible { outline: 2px solid #1f3dff; outline-offset: 2px; }
+.frame { position: relative; width: 100%; aspect-ratio: 1684 / 2384; overflow: hidden; background: var(--paper); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+.frame > .poster { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.cap b { font-weight: 500; }
+.cap span { color: #666; }
+.flag { color: #c00; }
+.single { position: fixed; inset: 0; background: var(--page); display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 8px; padding: 8px 16px 16px; }
+.single[hidden] { display: none; }
+.bar { display: flex; gap: 16px; align-items: baseline; font: 12px/1.3 var(--mono); flex-wrap: wrap; }
+.bar button[aria-pressed="true"] { color: var(--ink); text-decoration: underline; }
+.bar button { font: inherit; color: #1f3dff; background: none; border: 0; padding: 0; cursor: pointer; }
+.stage { display: grid; place-items: center; min-height: 0; overflow: auto; }
+.stage .frame { height: 100%; width: auto; max-width: 100%; }
+.stage.actual { place-items: start center; }
+.stage.actual .frame { height: 2384px; width: 1684px; max-width: none; }
+
+/* the poster */
+.poster {
+  width: 1684px; height: 2384px; box-sizing: border-box; position: relative;
+  padding: var(--g); background: var(--paper);
+  display: flex; flex-direction: column; gap: var(--g);
+  overflow: hidden;
+}
+.band { flex: none; min-height: 0; overflow: hidden; }
+/* large type: its descenders may hang a few px below the tight line box, so it is never clipped */
+.band.row12:not([style]), .band.L, .band.XL { overflow: visible; }
+.band.fill { flex: 1 1 0; }
+.row12 { display: grid; grid-template-columns: repeat(12, var(--col)); gap: var(--g); }
+.row12 > * { min-width: 0; }
+.row12.fill { grid-template-rows: minmax(0, 1fr); }
+
+/* type: XL 140 on 148.75, L 70 on 74.375, S 14 on 14.875 (ten lines to a grid row of 148.75) */
+.XL { font-family: var(--face); font-size: 140px; line-height: 148.75px; letter-spacing: var(--tXL); margin: 0; font-weight: 400; }
+.L  { font-family: var(--face); font-size: 70px; line-height: 74.375px; letter-spacing: var(--tL); margin: 0; font-weight: 400; }
+.S  { font-family: var(--face); font-size: var(--bs); line-height: var(--blh); font-weight: 400; }
+.S b { font-weight: 500; }
+
+/* body copy: justified, hyphenated, a label gutter of one column */
+.body { font-family: var(--face); column-gap: var(--g); column-fill: balance; font-size: var(--bs); line-height: var(--blh); hyphens: auto; -webkit-hyphens: auto; text-align: justify; }
+.body.c2 { column-count: 2; }
+.body.c1 { column-count: 1; }
+.band.fill .body { column-fill: auto; height: 100%; }
+.body p { margin: 0 0 0 calc(var(--col) + var(--g)); text-indent: 3ch; }
+.body p.first { text-indent: 0; }
+.body .sec { break-inside: avoid-column; }
+.body .lab { float: left; width: var(--col); margin-left: calc(-1 * (var(--col) + var(--g))); text-align: left; font-weight: 500; text-indent: 0; }
+.body .tl p { text-indent: 0; text-align: left; }
+.body .tl span { display: inline-block; width: 4.2em; }
+.body h3 { font: inherit; font-weight: 500; margin: 0 0 0 calc(var(--col) + var(--g)); }
+
+/* pictures: plain black and white, captions in the gutter beside them */
+.pic { position: relative; display: grid; grid-template-columns: var(--col) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: var(--g); min-height: 0; height: 100%; margin: 0; }
+.pic img { grid-column: 2; grid-row: 1; width: 100%; height: 100%; object-fit: cover; display: block; filter: grayscale(1) contrast(1.05); }
+.pic figcaption { grid-column: 1; grid-row: 1; font-family: var(--face); font-size: var(--bs); line-height: var(--blh); align-self: start; }
+/* large lines inside a half start on its text measure too */
+.colstack > .band.L, .colstack > .band.XL { padding-left: calc(var(--col) + var(--g)); }
+.pic.cap-none figcaption { display: none; }
+
+/* a split band: two independent columns of six */
+.split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--g); height: 100%; }
+.split > .colstack { display: flex; flex-direction: column; gap: var(--g); min-height: 0; overflow: hidden; }
+.colstack .row6 { display: grid; grid-template-columns: repeat(6, var(--col)); gap: var(--g); }
+</style>
+
+<div class="bar" style="padding:12px 16px 0"><span>Face</span><span id="faces"></span></div>
+<main class="index" id="index" aria-label="Poster layouts"></main>
+<section class="single" id="single" hidden aria-label="One layout">
+  <div class="bar"><button id="back" type="button">All layouts</button><button id="prev" type="button">Previous</button><button id="next" type="button">Next</button><button id="size" type="button">Actual size</button><span id="faces2"></span><span id="label"></span></div>
+  <div class="stage" id="stage"></div>
+</section>
+
+<script>
+const IMAGES = __IMAGES__;
+
+// ---------- copy: summarised in our own words from Wikipedia, "Chappe telegraph" and "Optical telegraph" ----------
+const TITLE = 'The Chappe telegraph—France’s optical signal network, 1794–1854';
+const TITLE_SHORT = 'The Chappe telegraph, 1794–1854';
+const PULLS = {
+  lille: 'Paris to Lille: 230 km, 15 towers, a signal in about nine minutes.',
+  code: '92 pages of 92 entries: 8,464 words and phrases, each sent as two signals.',
+  horse: 'Strasbourg to Paris: two hours by telegraph, four days by horse.',
+  peak: 'At its peak, more than 530 towers linked 29 cities across 5,000 km.',
+  arms: 'One beam, two wings, 98 positions.',
+  years: '1794–1854',
+};
+const SECTIONS = [
+  ['01', 'Origins', [
+    'Claude Chappe, born in 1765, worked out an optical telegraph with his four brothers in the first years of the Revolution. Before settling on sight he tried sound, smoke and even electricity, and found none of them would carry a message far enough or reliably enough.',
+    'The first public trial took place on 2 March 1791 between the towns of Brûlon and Parcé, some 16 km apart in the Sarthe. Sources disagree on the apparatus: one describes two synchronised pendulum clocks whose dials showed ten numerals, another black-and-white panels turned at agreed moments. In either form a reader with a telescope could note which numeral was showing and look it up in a list.',
+    'Chappe moved to Paris that June and kept testing from the heights of Ménilmontant. Crowds wrecked his early masts more than once, suspecting signals to royalists. He petitioned the Legislative Assembly in March 1792 and showed it a model that April; his brother Ignace, elected to the Assembly, helped the case along.',
+  ]],
+  ['02', 'The first line', [
+    'After a 26 km test near Écouen on 12 July 1793, the National Convention voted on 4 August to build a line from Paris to Lille, the city nearest the northern front. Claude Chappe was made the state’s telegraph engineer; the sources date the title to 1792 or to July 1793.',
+    'The line ran some 230 km through fifteen towers set on hills, steeples and purpose-built masonry. A short message took about nine minutes from end to end; one estimate gives about half an hour for a full message of 36 symbols.',
+    'Its first famous message reported the recapture of Le Quesnoy in August 1794, and soon after that of Condé-sur-l’Escaut, which the Convention heard of within the hour. The deputies took it as proof that a centralised republic could hear from its frontiers on the same day. Lines to Strasbourg (1798) and Brest (1799) followed.',
+  ]],
+  ['03', 'The machine', [
+    'Each station was a tower or a house with a mast about seven metres tall rising through the roof, painted the colour of the sky so that the black arms stood out against it. At the top a long beam, the regulator, about 4.6 by 0.35 m, could turn about its middle; at each end a shorter arm, the indicator, about 2 m by 0.3 m, could turn about its pivot, balanced by a grey counterweight.',
+    'The operator worked the arms from the room at the foot of the mast through cables and pulleys, watching a miniature copy of the arms to know exactly what he had set. Two telescopes, magnifying 30 to 65 times, were fixed on the next tower up and down the line.',
+    'With the regulator either level or upright and each indicator in one of seven positions, the arms could form 98 distinct figures. Six were kept for service signals—start, stop, error, out of order—leaving 92 for messages. One source counts the regulator in four positions and so arrives at 196 symbols. Towers stood between about 5 and 15 km apart, closer in hilly country.',
+  ]],
+  ['04', 'The code', [
+    'A message was not spelled out letter by letter. The code book had 92 pages, each listing 92 words, phrases or place names, so that two signals—first the page, then the line—stood for one of 8,464 entries. The word ignorance, for instance, was the pair 50 and 87.',
+    'Only the stations at either end held the book. Operators in between copied each figure faithfully without knowing what it meant, which kept messages secret and made the work fast to learn. A protocol of 1795 added a regular cycle of steps and movements in which every station repeated and confirmed each figure before the next was sent.',
+    'Two or three figures a minute was a good working speed, so the raw rate was well under one word a minute; the phrase book made each pair of figures carry far more. Even so, a message from Strasbourg reached Paris in about two hours, where a rider took four days.',
+  ]],
+  ['05', 'The network', [
+    'Paris sat at the centre of every line. Under Napoleon the network grew to follow the armies, with branches to Amsterdam, Mainz and Venice, a mobile version for the field from 1812, and an oversized station on the Channel coast built for a planned invasion of England. The Strasbourg line alone ran some 488 km over 50 stations; the Brest line had 58.',
+    'It was never cheap: running the system in 1799–1800 cost about 434,000 francs, and budget cuts closed the Paris–Lyon line for a time. By 1844 the network had reached its greatest extent, given as 534 towers linking 29 cities over more than 5,000 km, or as 556 stations over 4,800 km. In North Africa lines joined Algiers to Oran and Constantine in 1853.',
+  ]],
+  ['06', 'Uses and limits', [
+    'The telegraph belonged to the state. Chappe proposed opening it to merchants, bankers and newspapers, but the only public traffic ever allowed was the result of the national lottery. Everything else was government and military business.',
+    'It could not work at night—experiments with lamps failed—and fog, rain, haze and low winter light stopped it for hours or days. It could not easily cross water, and towers on exposed hills were damaged in storms and riots alike. Operators, who made up more than nine in ten of the staff, kept watch every day of the year.',
+  ]],
+  ['07', 'The Bordeaux affair', [
+    'Between 1834 and 1836 two Bordeaux financiers, the brothers François and Louis-Joseph Blanc, used the government line to learn the movements of the Paris Bourse before anyone else in the city. They bribed operators near Tours to slip a deliberate, agreed error into ordinary messages; the error was cancelled further down the line, but by then it had been read by their agent.',
+    'When the scheme came to light the brothers were tried but could not be convicted of misusing the telegraph, since no law forbade it; they were fined only for bribery. The case is often cited as the first fraud on a data network.',
+  ]],
+  ['08', 'The end', [
+    'The electric telegraph worked in the dark and in fog, and could not be read by anyone with a telescope. France opened its first electric line in 1845, and in 1846 chose the Foy–Breguet instrument, whose needles deliberately imitated the Chappe arms so that operators could read them at once. Samuel Morse had failed to sell his own system to the French government.',
+    'The optical lines were closed over the following decade. The last Chappe signal is dated 1854, though one of the final messages is said to have reported the fall of Sevastopol in 1855.',
+  ]],
+  ['09', 'What remains', [
+    'About twenty towers survive in varying condition, several restored with working arms, among them the tower at Marly-le-Roi. A Chappe apparatus is shown at the Musée de La Poste in Paris, a painting of one hangs at the Musée des Arts et Métiers, and the signal charts are kept at Saint-Marcan.',
+  ]],
+];
+const TIMELINE = [
+  ['1791', 'First public trial, Brûlon to Parcé, 16 km.'],
+  ['1792', 'Model shown to the Legislative Assembly.'],
+  ['1793', 'Convention votes the Paris–Lille line.'],
+  ['1794', 'Lille line opens; Le Quesnoy and Condé recaptured.'],
+  ['1795', 'Protocol of steps and movements.'],
+  ['1798', 'Paris–Strasbourg, 50 stations.'],
+  ['1799', 'Paris–Brest, 58 stations.'],
+  ['1801', 'Channel station; Chappe coins “sémaphore”.'],
+  ['1812', 'Mobile field telegraph.'],
+  ['1830', 'Run by a military hierarchy.'],
+  ['1834', 'Bordeaux affair begins.'],
+  ['1844', 'Network at its peak.'],
+  ['1845', 'First electric line in France.'],
+  ['1853', 'Lines in Algeria.'],
+  ['1854', 'Last Chappe signal.'],
+];
+const CREDITS = 'Sources: Wikipedia, “Chappe telegraph” and “Optical telegraph”, CC BY-SA 4.0, summarised. Figures that the two disagree on are given as ranges or both values. Images: Wikimedia Commons. Agence Meurisse, 1913, Bibliothèque nationale de France, public domain. Louis Figuier, Les merveilles de la science, 1868, public domain. Musée de La Poste, 2024, CC0. Set in Geist Mono.';
+const CAPS = {
+  p1: 'Fig. 1  A Chappe apparatus photographed for the Agence Meurisse, 1913.',
+  p2: 'Fig. 2  Telegraph instruments on a bench, Agence Meurisse, 1913.',
+  p3: 'Fig. 3  The regulator and indicators mounted on a wall, 1913.',
+  fig: 'Fig. 4  The station in section, from Figuier, 1868.',
+  mus: 'Fig. 5  The apparatus at the Musée de La Poste, Paris.',
+};
+
+// ---------- blocks ----------
+const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+function bodyHTML(ids, extras = []) {
+  let h = '';
+  for (const id of ids) {
+    if (id === 'timeline') {
+      h += `<div class="tl"><p class="first"><span class="lab">10</span><b>Timeline</b></p>` + TIMELINE.map(t => `<p><span>${t[0]}</span>${esc(t[1])}</p>`).join('') + '</div>';
+      continue;
+    }
+    if (id === 'credits') { h += `<p class="first"><span class="lab">11</span><b>Sources</b> ${esc(CREDITS.replace(/^Sources: /, ''))}</p>`; continue; }
+    const [n, head, ps] = SECTIONS.find(s => s[0] === id);
+    h += ps.map((p, i) => i === 0 ? `<p class="first"><span class="lab">${n}</span><b>${head}.</b> ${esc(p)}</p>` : `<p>${esc(p)}</p>`).join('');
+  }
+  return h;
+}
+// a year range never breaks at its en dash
+const keep = s => s.replace(/(\d{4}–\d{4})/g, '<span style="white-space:nowrap">$1</span>');
+const span = (c, w) => `grid-column:${c}/span ${w}`;
+// bands
+const BAND = {
+  // large type placed on the 12 columns
+  type: (b) => `<div class="band row12">${b.items.map(i => `<div class="${i.size || 'L'}" style="${span(i.c, i.w)}">${keep(esc(i.title ? (i.short ? TITLE_SHORT : TITLE) : PULLS[i.q] || i.text))}</div>`).join('')}</div>`,
+  text: (b) => `<div class="band${b.fill ? ' fill' : ''}"><div class="body ${b.cols === 1 ? 'c1' : 'c2'}" lang="en">${bodyHTML(b.ids)}</div></div>`,
+  // a figure takes a whole half (its picture on the text measure, its caption in the gutter) or both halves
+  pics: (b) => `<div class="band row12${b.fill ? ' fill' : ''}" style="${b.h ? `height:${b.h}px` : ''}">${b.items.map(i => `<figure class="pic" style="${i.at === 'R' ? span(7, 6) : i.at === 'both' ? span(1, 12) : span(1, 6)}"><img src="${IMAGES[i.k]}" alt="" style="object-position:${i.pos || '50% 50%'}"><figcaption>${esc(CAPS[i.k])}</figcaption></figure>`).join('')}</div>`,
+  split: (b) => `<div class="band${b.fill ? ' fill' : ''}"><div class="split">${[b.left, b.right].map(col => `<div class="colstack">${col.map(sub => SUB[sub.t](sub)).join('')}</div>`).join('')}</div></div>`,
+};
+// bands inside one half of a split
+const SUB = {
+  text: (b) => `<div class="band${b.fill ? ' fill' : ''}"><div class="body c1" lang="en">${bodyHTML(b.ids)}</div></div>`,
+  type: (b) => `<div class="band ${b.size || 'L'}">${keep(esc(b.title ? (b.short ? TITLE_SHORT : TITLE) : PULLS[b.q]))}</div>`,
+  pic: (b) => `<div class="band${b.fill ? ' fill' : ''}" style="${b.h ? `height:${b.h}px` : ''}"><figure class="pic"><img src="${IMAGES[b.k]}" alt="" style="object-position:${b.pos || '50% 50%'}"><figcaption>${esc(CAPS[b.k])}</figcaption></figure></div>`,
+};
+
+// ---------- layouts ----------
+const LAYOUTS = [
+  { name: 'Broadsheet', grid: 'Title across; two justified columns; a row of three figures; two more columns', bands: [
+    { t: 'type', items: [{ title: true, size: 'XL', c: 1, w: 12 }] },
+    { t: 'text', ids: ['01', '02', '03'] },
+    { t: 'type', items: [{ q: 'arms', c: 2, w: 11 }] },
+    { t: 'pics', fill: true, items: [{ k: 'p1', at: 'L', pos: '50% 40%' }, { k: 'p3', at: 'R', pos: '50% 30%' }] },
+    { t: 'text', ids: ['04', '05', '06', '07', '08', '09', 'timeline', 'credits'] },
+  ] },
+  { name: 'Running column', grid: 'Left: the whole text in one justified column. Right: title, figures and large lines', bands: [
+    { t: 'split', fill: true,
+      left: [{ t: 'text', ids: ['01', '02', '03', '04', '05', '06', '07', '08', '09', 'timeline', 'credits'] }, { t: 'pic', k: 'p3', fill: true, pos: '50% 30%' }],
+      right: [
+        { t: 'type', title: true, size: 'L' },
+        { t: 'pic', k: 'fig', h: 900, pos: '50% 15%' },
+        { t: 'type', q: 'lille' },
+        { t: 'pic', k: 'p2', h: 420 },
+        { t: 'type', q: 'code' },
+        { t: 'pic', k: 'p1', fill: true, pos: '50% 30%' },
+      ] },
+  ] },
+  { name: 'Stepped headlines', grid: 'Large lines indented by one column, each opening a band of two columns', bands: [
+    { t: 'type', items: [{ title: true, short: true, size: 'XL', c: 1, w: 12 }] },
+    { t: 'type', items: [{ q: 'lille', c: 2, w: 11 }] },
+    { t: 'text', ids: ['01', '02'] },
+    { t: 'type', items: [{ q: 'code', c: 2, w: 11 }] },
+    { t: 'text', ids: ['03', '04'] },
+    { t: 'pics', fill: true, items: [{ k: 'p2', at: 'both', pos: '50% 60%' }] },
+    { t: 'type', items: [{ q: 'horse', c: 2, w: 11 }] },
+    { t: 'text', ids: ['05', '06', '07', '08', '09', 'timeline', 'credits'] },
+  ] },
+  { name: 'Figures right', grid: 'Two columns of text over most of the sheet; one tall figure column on the right half lower down', bands: [
+    { t: 'type', items: [{ text: 'The Chappe telegraph—France’s optical signal network', size: 'L', c: 1, w: 9 }, { q: 'years', size: 'L', c: 10, w: 3 }] },
+    { t: 'text', ids: ['01', '02', '03', '04'] },
+    { t: 'split', fill: true,
+      left: [
+        { t: 'type', q: 'peak' },
+        { t: 'text', ids: ['05', '06', '07', '08', '09', 'timeline', 'credits'] },
+        { t: 'pic', k: 'p2', fill: true },
+      ],
+      right: [
+        { t: 'pic', k: 'p3', h: 640, pos: '50% 25%' },
+        { t: 'type', q: 'horse' },
+        { t: 'pic', k: 'mus', fill: true, pos: '50% 35%' },
+      ] },
+  ] },
+];
+
+function posterHTML(L) { return '<div class="poster">' + L.bands.map(b => BAND[b.t](b)).join('') + '</div>'; }
+
+// ---------- page ----------
+const index = document.getElementById('index'), single = document.getElementById('single'), stage = document.getElementById('stage');
+function check(poster) {
+  // text that runs out of its band, or bands that run off the sheet
+  const bad = [];
+  poster.querySelectorAll('.body').forEach(b => { const box = b.closest('.band'); if (b.scrollHeight > box.clientHeight + 3 || b.scrollWidth > b.clientWidth + 1) bad.push('text'); /* up to 3px is descender ink, not lost text */ });
+  poster.querySelectorAll('.band.L, .row12 > .L, .row12 > .XL').forEach(t => { if (t.scrollWidth > t.clientWidth + 1) bad.push('type'); });
+  if (poster.scrollHeight > poster.clientHeight + 1) bad.push('sheet');
+  return bad;
+}
+function mount(frame, L) {
+  frame.innerHTML = posterHTML(L);
+  const poster = frame.firstChild;
+  const fit = () => { poster.style.transform = frame.closest('.actual') ? 'none' : `scale(${frame.clientWidth / 1684})`; };
+  fit(); new ResizeObserver(fit).observe(frame);
+  return poster;
+}
+let cur = 0;
+function build() {
+  index.innerHTML = '';
+  LAYOUTS.forEach((L, i) => {
+    const card = document.createElement('button');
+    card.type = 'button'; card.className = 'card';
+    card.innerHTML = `<div class="frame"></div><div class="cap"><b>${i + 1} ${L.name}</b><br><span>${L.grid}</span></div>`;
+    index.appendChild(card);
+    const bad = check(mount(card.querySelector('.frame'), L));
+    if (bad.length) card.querySelector('.cap').insertAdjacentHTML('beforeend', `<br><span class="flag">Does not fit: ${bad.join(', ')}</span>`);
+    card.onclick = () => open(i);
+  });
+}
+function open(i) {
+  cur = (i + LAYOUTS.length) % LAYOUTS.length;
+  single.hidden = false; index.hidden = true;
+  stage.innerHTML = '<div class="frame"></div>';
+  mount(stage.firstChild, LAYOUTS[cur]);
+  document.getElementById('label').textContent = `${cur + 1} ${LAYOUTS[cur].name}: ${LAYOUTS[cur].grid}`;
+}
+document.getElementById('back').onclick = () => { single.hidden = true; index.hidden = false; };
+document.getElementById('prev').onclick = () => open(cur - 1);
+document.getElementById('next').onclick = () => open(cur + 1);
+document.getElementById('size').onclick = (e) => { const on = stage.classList.toggle('actual'); e.target.textContent = on ? 'Fit to screen' : 'Actual size'; open(cur); };
+addEventListener('keydown', e => {
+  if (single.hidden) return;
+  if (e.key === 'Escape') { single.hidden = true; index.hidden = false; }
+  if (e.key === 'ArrowRight') open(cur + 1);
+  if (e.key === 'ArrowLeft') open(cur - 1);
+});
+const FACES = [['grotesk', 'Schibsted Grotesk'], ['serif', 'Source Serif 4'], ['mono', 'Geist Mono']];
+let face = 'grotesk';
+function faceButtons(box) {
+  box.innerHTML = FACES.map(([k, n]) => `<button type="button" data-face="${k}" aria-pressed="${k === face}">${n}</button>`).join(' ');
+  box.querySelectorAll('button').forEach(b => b.onclick = () => setFace(b.dataset.face));
+}
+function setFace(k) {
+  face = k; document.body.dataset.face = k;
+  ['faces', 'faces2'].forEach(id => faceButtons(document.getElementById(id)));
+  build(); if (!single.hidden) open(cur);
+}
+document.body.dataset.face = face;
+['faces', 'faces2'].forEach(id => faceButtons(document.getElementById(id)));
+// load every face up front, so switching never measures with a fallback
+const loads = ['"Schibsted Grotesk"', '"Source Serif 4"', '"Geist Mono"'].flatMap(f => [`400 70px ${f}`, `500 15px ${f}`].map(spec => document.fonts.load(spec).catch(() => {})));
+Promise.race([Promise.all(loads), new Promise(r => setTimeout(r, 2500))]).then(build);
+</script>

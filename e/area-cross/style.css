@@ -2,7 +2,7 @@ body {
   background: #ffffff;
 }
 
-/* The piece as large as the stage allows, square. */
+/* The 9:16 reel frame, letterboxed into the stage (sized in main.js with fitReel). */
 #stage {
   display: grid;
   place-items: center;
@@ -10,17 +10,9 @@ body {
 
 .poster {
   display: block;
-  width: min(100cqw, 100cqh);
-  aspect-ratio: 1;
 }
 
 .is-thumb #stage {
   position: fixed;
   inset: 0;
-}
-
-.is-thumb .poster {
-  width: 100vw;
-  height: 100vh;
-  aspect-ratio: auto;
 }

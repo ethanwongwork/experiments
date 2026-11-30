@@ -1,20 +1,24 @@
-// 7 Variable Kanji. 龍 over 驚, each drawn as one line through the centre of Noto Sans JP,
-// with every point, handle and coordinate shown while four axes move on their own: weight,
-// width, corners and slant. The axes are readouts on the canvas, not controls. The line's
-// geometry is in ./curves.js; the skeletons come from scripts/noto-skeleton.mjs.
-import '@fontsource-variable/inter-tight';
+// 4 Variable Kanji. Two kanji (龍 over 驚 by default, ?pair= for others), each drawn as one
+// custom single line, with every point, handle and coordinate shown while four axes move on
+// their own: weight, width, corners and slant. The axes are readouts on the canvas, not
+// controls. The line's geometry is in ./curves.js; the strokes are in ./noto-complex.json.
 import '@fontsource-variable/jetbrains-mono';
 import { shell, fontsReady } from '../../src/shell.js';
 import { exportable } from '../../src/export.js';
-import DATA from '../kanji-lines/noto-complex.json';
+import { W as FW, H as FH, SAFE, GRID, STAGE, reelCanvas, guidesOn } from '../../src/frame.js';
+import DATA from './noto-complex.json';
 import { parse, fillet, mergeCorners, segLen, trimStart, trimEnd, dot, endTan, startTan } from './curves.js';
 
 const { thumb, panel, reduced } = shell('variable-kanji', { viewer: true });
 
-const PAIR = ['龍', '驚'];
+// The kanji the strokes are drawn for, with what each means (for the caption).
+const MEANING = { 龍: 'dragon', 鶴: 'crane', 霧: 'fog', 麗: 'lovely', 響: 'echo', 藍: 'indigo', 鑑: 'mirror', 驚: 'surprise' };
+// Pairs offered in the panel; ?pair= takes any two of the eight.
+const PAIRS = ['龍驚', '霧響', '鶴麗', '藍鑑', '龍鶴'];
+const pairOf = (v) => { const a = [...(v ?? '')]; return a.length === 2 && a.every((ch) => ch in DATA) ? a.join('') : null; };
 const AXES = [
   { key: 'weight', label: 'Weight', min: 8, max: 110, show: (v) => `${Math.round(v)}` },
-  { key: 'width', label: 'Width', min: 75, max: 200, show: (v) => `${Math.round(v)}%` },
+  { key: 'width', label: 'Width', min: 70, max: 180, show: (v) => `${Math.round(v)}%` },
   { key: 'corners', label: 'Corners', min: 0, max: 130, show: (v) => `${Math.round(v)}` },
   { key: 'slant', label: 'Slant', min: 0, max: 26, show: (v) => `${v.toFixed(1)}°` },
 ];
@@ -22,7 +26,7 @@ const GROUNDS = {
   chartreuse: { ground: '#dcfa00', ink: '#1c1c1c', body: '#f6f4ea', blue: '#0030ff' },
   black: { ground: '#0c0c0c', ink: '#efece2', body: '#efece2', blue: '#2f5bff' },
 };
-const state = { weight: 46, width: 100, corners: 40, slant: 0, ground: 'chartreuse' };
+const state = { weight: 46, width: 100, corners: 40, slant: 0, ground: 'chartreuse', pair: '龍驚' };
 
 // Mergers don't depend on the axes, so each kanji's paths are merged once.
 const merged = {};
@@ -35,23 +39,35 @@ function strokesAt(ch) {
   return mergedOf(ch).map((st) => fillet({ ...st, segs: st.segs.map((s) => ({ c: s.c, p: s.p.map(map) })) }, state.corners));
 }
 
-// ── The canvas, in units of the square ──
-const G = 270; // each kanji's em (was 385: the pair filled the square edge to edge)
-const CX = 392; // the column's centre; over the whole animation the ink stays within x 24 to 760
+// ── The frame: 1080 x 1920, the reel's logical pixels ──
+// The piece sits in the frame: the pair, its tags and the readouts stay inside STAGE
+// (x 35 to 1045, y 240 to 1470); only the ground runs edge to edge. The two kanji stand one
+// over the other as tall as STAGE allows above one row of four readouts. Their ink runs
+// from -6 to 1004 in the em's 1000 units, so with a gap of 2% between them the stack is
+// 2.03 em: an em of 560 px, ink from y 241 to 1378. Width 70 to 180% (slant giving way as the
+// letters widen) keeps every one of the eight kanji within x 49 to 1022 over the whole loop.
+const G = 560; // each kanji's em in px
+const PITCH = 1.02 * G; // from the top kanji's em to the bottom one's
+const CX = STAGE.cx;
 const OX = CX - G / 2;
-const OY = (1000 - 2 * G) / 2;
+const OY = STAGE.y + 4;
 const S = G / 1000;
-const px = (q, k) => [OX + q[0] * S, OY + k * G + q[1] * S];
+const U = G / 270; // marks, tags and hairlines grow with the em (they were drawn for an em of 270)
+const TAG_BOX = { x0: STAGE.x + 4, x1: STAGE.x + STAGE.w - 4, y0: STAGE.y + 2, y1: 1390 }; // above the readouts
+// Four readouts under the pair, two by two: the name at the left and the value at the right
+// of a hairline track, in one small size of mono. The second row runs a little into the
+// Reels caption band (the owner's call, 2026-11-21): it is a gauge, not copy to read.
+const RO = { rows: [{ base: 1414, track: 1430 }, { base: 1466, track: 1482 }], x0: 49, x1: 1031, gap: 56, size: 22, mark: 12 };
+const px = (q, k) => [OX + q[0] * S, OY + k * PITCH + q[1] * S];
 const P = (q, k) => { const p = px(q, k); return `${p[0].toFixed(1)} ${p[1].toFixed(1)}`; };
 const MONO = 'JetBrains Mono Variable, ui-monospace, SF Mono, Menlo, monospace';
-const SANS = 'Inter Tight Variable, system-ui, -apple-system, sans-serif';
 
 const stage = document.getElementById('stage');
 const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
 svg.setAttribute('class', 'poster');
-svg.setAttribute('viewBox', '0 0 1000 1000');
+svg.setAttribute('viewBox', `0 0 ${FW} ${FH}`);
 svg.setAttribute('role', 'img');
-svg.setAttribute('aria-label', 'Two kanji, 龍 and 驚, drawn as single lines with their points and coordinates, while weight, width, corners and slant change');
+const ariaLabel = () => `Two kanji, ${[...state.pair].join(' and ')}, drawn as single lines with their points and coordinates, while weight, width, corners and slant change`;
 stage.append(svg);
 
 let shown = new Map(); // tag key → side, kept from frame to frame so tags hold still
@@ -63,11 +79,11 @@ let shown = new Map(); // tag key → side, kept from frame to frame so tags hol
  */
 function scene(prior) {
   const c = GROUNDS[state.ground];
-  const W = state.weight * S, e = 1.1;
+  const W = state.weight * S, e = 1.1 * U;
   const body = [], inner = [], offs = [], ons = [];
   let centre = '', handles = '';
   const tags = []; // { key, x, y, q, pri }
-  PAIR.forEach((ch, k) => {
+  [...state.pair].forEach((ch, k) => {
     strokesAt(ch).forEach((st, si) => {
       const segs = st.segs;
       const d = (list, closed) => {
@@ -113,42 +129,47 @@ function scene(prior) {
 }
 
 const f1 = (v) => v.toFixed(1);
-const TAG_H = 12.5;
+const TAG_H = 12.5 * U, TAG_F = 9.3 * U, HAIR = 0.9 * U, R_OFF = 2.4 * U, R_ON = 3 * U, SQ = 2.8 * U;
 
 function toSVG(sc) {
   const { c, W, e } = sc;
   const attrs = 'fill="none" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4"';
-  const offs = sc.offs.map((p) => `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="2.4"/>`).join('');
+  const offs = sc.offs.map((p) => `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${f1(R_OFF)}"/>`).join('');
   const ons = sc.ons.map(({ p, smooth }) => (smooth
-    ? `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="3"/>`
-    : `<rect x="${f1(p[0] - 2.8)}" y="${f1(p[1] - 2.8)}" width="5.6" height="5.6"/>`)).join('');
+    ? `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${f1(R_ON)}"/>`
+    : `<rect x="${f1(p[0] - SQ)}" y="${f1(p[1] - SQ)}" width="${f1(2 * SQ)}" height="${f1(2 * SQ)}"/>`)).join('');
   const tags = sc.placed.map(({ sx, sy, tw, text }) =>
-    `<g transform="translate(${f1(sx)} ${f1(sy)})"><rect width="${f1(tw)}" height="${TAG_H}" fill="#ffffff"/><text x="2.5" y="9.3" fill="#1c1c1c" font-family="${MONO}" font-size="9.3">${text}</text></g>`).join('');
+    `<g transform="translate(${f1(sx)} ${f1(sy)})"><rect width="${f1(tw)}" height="${f1(TAG_H)}" fill="#ffffff"/><text x="${f1(2.5 * U)}" y="${f1(TAG_F)}" fill="#1c1c1c" font-family="${MONO}" font-size="${f1(TAG_F)}">${text}</text></g>`).join('');
   const readout = readouts(sc.values).map((r) =>
-    `<text x="${r.x0}" y="${r.y - 16}" fill="${c.ink}" font-family="${SANS}" font-size="15">${r.label}</text>` +
-    `<text x="${r.x1}" y="${r.y - 16}" fill="${c.ink}" font-family="${MONO}" font-size="13" text-anchor="end">${r.value}</text>` +
-    `<line x1="${r.x0}" x2="${r.x1}" y1="${r.y}" y2="${r.y}" stroke="${c.ink}" stroke-width="1"/>` +
-    `<rect x="${f1(r.mx - 5)}" y="${r.y - 5}" width="10" height="10" fill="${c.ink}"/>`).join('');
+    `<text x="${f1(r.x0)}" y="${r.base}" fill="${c.ink}" font-family="${MONO}" font-size="${RO.size}">${r.label}</text>` +
+    `<text x="${f1(r.x1)}" y="${r.base}" fill="${c.ink}" font-family="${MONO}" font-size="${RO.size}" text-anchor="end">${r.value}</text>` +
+    `<rect x="${f1(r.x0)}" y="${r.track - 1}" width="${f1(r.x1 - r.x0)}" height="2" fill="${c.ink}"/>` +
+    `<rect x="${f1(r.mx - RO.mark / 2)}" y="${r.track - RO.mark / 2}" width="${RO.mark}" height="${RO.mark}" fill="${c.ink}"/>`).join('');
+  const guides = !guidesOn() ? '' :
+    `<g fill="rgba(255,0,80,0.18)"><rect width="${FW}" height="${SAFE.top}"/><rect y="${FH - SAFE.bottom}" width="${FW}" height="${SAFE.bottom}"/>` +
+    `<rect y="${SAFE.top}" width="${SAFE.left}" height="${FH - SAFE.top - SAFE.bottom}"/><rect x="${FW - SAFE.right}" y="${SAFE.top}" width="${SAFE.right}" height="${FH - SAFE.top - SAFE.bottom}"/></g>` +
+    `<g fill="none" stroke-width="3" stroke-dasharray="12 10"><rect x="${GRID.x + 1.5}" y="${GRID.y}" width="${GRID.w - 3}" height="${GRID.h}" stroke="rgba(0,120,255,0.9)"/>` +
+    `<rect x="${STAGE.x}" y="${STAGE.y}" width="${STAGE.w}" height="${STAGE.h}" stroke="rgba(0,170,90,0.9)"/></g>`;
+  svg.setAttribute('aria-label', ariaLabel());
   svg.innerHTML =
-    `<rect width="1000" height="1000" fill="${c.ground}"/>` +
+    `<rect width="${FW}" height="${FH}" fill="${c.ground}"/>` +
     `<g ${attrs} stroke="${c.blue}" stroke-width="${W.toFixed(2)}">${sc.body.map((d) => `<path d="${d}"/>`).join('')}</g>` +
     `<g ${attrs} stroke="${c.body}" stroke-width="${Math.max(0, W - 2 * e).toFixed(2)}">${sc.inner.map((d) => `<path d="${d}"/>`).join('')}</g>` +
-    `<path d="${sc.centre}" fill="none" stroke="${c.blue}" stroke-width="0.9"/>` +
-    `<path d="${sc.handles}" fill="none" stroke="${c.blue}" stroke-width="0.9"/>` +
+    `<path d="${sc.centre}" fill="none" stroke="${c.blue}" stroke-width="${f1(HAIR)}"/>` +
+    `<path d="${sc.handles}" fill="none" stroke="${c.blue}" stroke-width="${f1(HAIR)}"/>` +
     `<g fill="${c.blue}">${offs}</g>` +
-    `<g fill="#ffffff" stroke="${c.blue}" stroke-width="0.9">${ons}</g>` +
-    tags + readout;
+    `<g fill="#ffffff" stroke="${c.blue}" stroke-width="${f1(HAIR)}">${ons}</g>` +
+    tags + readout + guides;
 }
 
-/** The same frame on a canvas, `size` px square: the SVG's drawing, element by element. */
+/** The same frame on a canvas `size` px wide and 9:16: the SVG's drawing, element by element. */
 function toCanvas(sc, size) {
   const { c, W, e } = sc;
-  const cv = document.createElement('canvas');
-  cv.width = cv.height = size;
+  const cv = reelCanvas(size);
   const g = cv.getContext('2d');
-  g.scale(size / 1000, size / 1000);
+  g.scale(size / FW, size / FW);
   g.fillStyle = c.ground;
-  g.fillRect(0, 0, 1000, 1000);
+  g.fillRect(0, 0, FW, FH);
   g.lineCap = 'butt';
   g.lineJoin = 'miter';
   g.miterLimit = 4;
@@ -160,40 +181,40 @@ function toCanvas(sc, size) {
   };
   strokeAll(sc.body, c.blue, +W.toFixed(2));
   strokeAll(sc.inner, c.body, +Math.max(0, W - 2 * e).toFixed(2));
-  strokeAll([sc.centre, sc.handles].filter(Boolean), c.blue, 0.9);
+  strokeAll([sc.centre, sc.handles].filter(Boolean), c.blue, +f1(HAIR));
   const r1 = (v) => +f1(v);
   g.fillStyle = c.blue;
-  for (const p of sc.offs) { g.beginPath(); g.arc(r1(p[0]), r1(p[1]), 2.4, 0, Math.PI * 2); g.fill(); }
+  for (const p of sc.offs) { g.beginPath(); g.arc(r1(p[0]), r1(p[1]), r1(R_OFF), 0, Math.PI * 2); g.fill(); }
   g.strokeStyle = c.blue;
-  g.lineWidth = 0.9;
+  g.lineWidth = +f1(HAIR);
   for (const { p, smooth } of sc.ons) {
     g.beginPath();
-    if (smooth) g.arc(r1(p[0]), r1(p[1]), 3, 0, Math.PI * 2);
-    else g.rect(r1(p[0] - 2.8), r1(p[1] - 2.8), 5.6, 5.6);
+    if (smooth) g.arc(r1(p[0]), r1(p[1]), r1(R_ON), 0, Math.PI * 2);
+    else g.rect(r1(p[0] - SQ), r1(p[1] - SQ), r1(2 * SQ), r1(2 * SQ));
     g.fillStyle = '#ffffff';
     g.fill();
     g.stroke();
   }
   g.textBaseline = 'alphabetic';
-  g.font = `9.3px ${MONO}`;
+  g.font = `${f1(TAG_F)}px ${MONO}`;
   for (const { sx, sy, tw, text } of sc.placed) {
     const x = r1(sx), y = r1(sy);
     g.fillStyle = '#ffffff';
-    g.fillRect(x, y, r1(tw), TAG_H);
+    g.fillRect(x, y, r1(tw), r1(TAG_H));
     g.fillStyle = '#1c1c1c';
-    g.fillText(text, x + 2.5, y + 9.3);
+    g.fillText(text, x + r1(2.5 * U), y + r1(TAG_F));
   }
+  g.fillStyle = c.ink;
+  g.font = `${RO.size}px ${MONO}`;
   for (const r of readouts(sc.values)) {
-    g.fillStyle = c.ink;
-    g.font = `15px ${SANS}`;
     g.textAlign = 'left';
-    g.fillText(r.label, r.x0, r.y - 16);
-    g.font = `13px ${MONO}`;
+    g.fillText(r.label, r1(r.x0), r.base);
     g.textAlign = 'right';
-    g.fillText(r.value, r.x1, r.y - 16);
-    g.fillRect(r.x0, r.y - 0.5, r.x1 - r.x0, 1);
-    g.fillRect(r1(r.mx - 5), r.y - 5, 10, 10);
+    g.fillText(r.value, r1(r.x1), r.base);
+    g.fillRect(r1(r.x0), r.track - 1, r1(r.x1 - r.x0), 2);
+    g.fillRect(r1(r.mx - RO.mark / 2), r.track - RO.mark / 2, RO.mark, RO.mark);
   }
+  g.textAlign = 'left';
   return cv;
 }
 
@@ -209,14 +230,16 @@ function render() {
  * stays clear; then points before handles; a tag that would cover another is left out.
  */
 function labels(tags, prior) {
-  const CH = 5.6, TH = TAG_H, placed = [], boxes = [], next = new Map();
-  const clear = (sx, sy, tw) => sx > 4 && sy > 4 && sx + tw < 775 && sy + TH < 996 &&
-    !boxes.some(([x, y, w]) => sx < x + w + 1.5 && sx + tw + 1.5 > x && sy < y + TH + 1.5 && sy + TH + 1.5 > y);
+  const CH = 5.6 * U, TH = TAG_H, pad = 1.5 * U, placed = [], boxes = [], next = new Map();
+  const B = TAG_BOX;
+  const clear = (sx, sy, tw) => sx > B.x0 && sy > B.y0 && sx + tw < B.x1 && sy + TH < B.y1 &&
+    !boxes.some(([x, y, w]) => sx < x + w + pad && sx + tw + pad > x && sy < y + TH + pad && sy + TH + pad > y);
   tags.sort((a, b) => (prior.has(b.key) - prior.has(a.key)) || a.pri - b.pri);
   for (const t of tags) {
     const text = `${Math.round(t.q[0])}.${Math.round(880 - t.q[1])}`;
     const tw = text.length * CH + 5;
-    const sides = [[5, -TH - 3], [5, 3], [-tw - 5, -TH - 3], [-tw - 5, 3]];
+    const a = 5 * U, b = 3 * U;
+    const sides = [[a, -TH - b], [a, b], [-tw - a, -TH - b], [-tw - a, b]];
     const prev = prior.get(t.key);
     const order = prev != null ? [prev, 0, 1, 2, 3].filter((v, i, a) => a.indexOf(v) === i) : [0, 1, 2, 3];
     const side = order.find((i) => clear(t.x + sides[i][0], t.y + sides[i][1], tw));
@@ -229,13 +252,15 @@ function labels(tags, prior) {
   return { placed, next };
 }
 
-/** The axes as readouts: name and value over a hairline track with a square marker. No plate. */
+/**
+ * The axes as readouts, two by two under the pair: the name at the left end and the value at
+ * the right end of a hairline track with a square marker, in one size of mono. No plate.
+ */
 function readouts(values) {
-  const x0 = 795, x1 = 960, gap = 92;
-  const y0 = 500 - ((AXES.length - 1) * gap) / 2;
+  const w = (RO.x1 - RO.x0 - RO.gap) / 2;
   return AXES.map((a, i) => {
-    const y = y0 + i * gap, v = values[i];
-    return { x0, x1, y, label: a.label, value: a.show(v), mx: x0 + ((v - a.min) / (a.max - a.min)) * (x1 - x0) };
+    const x0 = RO.x0 + (i % 2) * (w + RO.gap), x1 = x0 + w, v = values[i], row = RO.rows[i >> 1];
+    return { x0, x1, ...row, label: a.label, value: a.show(v), mx: x0 + ((v - a.min) / (a.max - a.min)) * (x1 - x0) };
   });
 }
 
@@ -247,25 +272,29 @@ const wave = (t, period, phase) => 0.5 - 0.5 * Math.cos((2 * Math.PI * t) / peri
 function at(t) {
   const u = wave(t, LOOP / 4, 2.4);
   state.weight = 8 + 102 * wave(t, LOOP / 6, 0.9);
-  state.width = 75 + 125 * u;
+  state.width = 70 + 110 * u;
   state.corners = 130 * wave(t, LOOP / 5, 1.3);
-  // Slant gives way as the letters widen, so the widest never runs into the readouts.
+  // Slant gives way as the letters widen, so the widest stays inside the frame's stage.
   state.slant = 26 * wave(t, LOOP / 3, 0) * Math.min(1, (1 - u) * 1.6);
 }
 
-// ?ground=black and ?at=<seconds> (opens paused at that moment) come from the URL.
+// ?ground=black, ?pair=霧響 (any two of the eight kanji) and ?at=<seconds> (opens paused at
+// that moment) come from the URL.
 const q = new URLSearchParams(location.search);
 if (q.get('ground') in GROUNDS) state.ground = q.get('ground');
+state.pair = pairOf(q.get('pair')) ?? state.pair;
 const atParam = q.has('at') && Number.isFinite(+q.get('at')) ? +q.get('at') : null;
 function remember() {
   if (thumb) return;
   const url = new URL(location.href);
   url.searchParams.delete('ground');
+  url.searchParams.delete('pair');
   if (state.ground !== 'chartreuse') url.searchParams.set('ground', state.ground);
+  if (state.pair !== '龍驚') url.searchParams.set('pair', state.pair);
   history.replaceState(null, '', url);
 }
 
-const HERO = 23.4; // the gallery still: weight 61, width 125%, corners 48, slant 9°
+const HERO = 23.4; // the gallery still: weight 61, width 115%, corners 48, slant 9°
 let playing = !reduced && !thumb && atParam == null, base = atParam ?? 3.2, mark = performance.now();
 const clock = () => (playing ? base + (performance.now() - mark) / 1000 : base);
 const setPlaying = (p) => { base = clock(); mark = performance.now(); playing = p; };
@@ -288,11 +317,13 @@ addEventListener('keydown', (e) => {
 
 panel.controls(
   [
+    { key: 'pair', label: 'Kanji', value: state.pair, options: [...new Set([...PAIRS, state.pair])].map((p) => ({ value: p, label: [...p].join(' ') })) },
     { key: 'ground', label: 'Ground', value: state.ground, options: Object.entries(GROUNDS).map(([k, v]) => ({ value: k, swatch: [v.ground] })) },
     { label: 'Play or pause (space)', action: () => setPlaying(!playing) },
   ],
   (key, value) => {
     state[key] = value;
+    if (key === 'pair') { shown = new Map(); sides = null; } // new points: tags start afresh, exports settle again
     remember();
     render(); // at once, without waiting for the next frame
   },
@@ -331,20 +362,24 @@ function frameAt(t, size) {
 }
 
 panel.share({
-  caption: () => [
-    'Two kanji drawn as one line, with every point and coordinate as four axes move.',
-    '',
-    '龍 (dragon) over 驚 (surprise), each a single line through the centre of Noto Sans JP, with the fewest points that keep every curve smooth. Weight, width, corners and slant each swing on their own period while every point, handle and coordinate stays on show; the set holds still at the axes’ extremes, on a black ground and close up.',
-    '',
-    'Type: Noto Sans JP and Inter Tight by @googlefonts, JetBrains Mono by @jetbrains',
-    'Made with: SVG',
-  ].join('\n'),
-  note: '2160 px png',
+  caption: () => {
+    const [a, b] = [...state.pair];
+    return [
+      'Two kanji drawn as one line, with every point and coordinate as four axes move.',
+      '',
+      `${a} (${MEANING[a]}) over ${b} (${MEANING[b]}), each a custom single line with the fewest points that keep every curve smooth. Weight, width, corners and slant each swing on their own period while every point, handle and coordinate stays on show; the set holds still at the axes’ extremes, on a black ground, close up and with other pairs.`,
+      '',
+      'Kanji: custom single-line strokes',
+      'Type: JetBrains Mono by @jetbrains',
+      'Made with: SVG',
+    ].join('\n');
+  },
+  note: '2160 x 3840 png',
   exportImage: async () => {
     const cv = frameAt(clock(), 2160);
-    return { blob: await new Promise((r) => cv.toBlob(r, 'image/png')), name: `variable-kanji-${state.ground}.png` };
+    return { blob: await new Promise((r) => cv.toBlob(r, 'image/png')), name: `variable-kanji-${state.pair}-${state.ground}.png` };
   },
 });
 
-await fontsReady(`15px ${SANS}`, `13px ${MONO}`, `9.3px ${MONO}`).catch(() => {});
+await fontsReady(`${RO.size}px ${MONO}`, `${f1(TAG_F)}px ${MONO}`).catch(() => {});
 exportable({ loop: LOOP, fps: FPS, render: frameAt });

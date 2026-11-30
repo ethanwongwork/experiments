@@ -8,6 +8,7 @@ import serifUrl from '@fontsource/instrument-serif/files/instrument-serif-latin-
 import { shell } from '../../src/shell.js';
 import { trialFiles } from '../../src/glyphs.js';
 import { exportable } from '../../src/export.js';
+import { W as RW, H as RH, STAGE, reelCanvas, fitReel, guidesOn, drawGuides } from '../../src/frame.js';
 
 const { thumb, panel, reduced } = shell('area-cross', { viewer: true });
 const q = new URLSearchParams(location.search);
@@ -110,11 +111,19 @@ const VIEWS = {
 };
 
 // ── The piece ──
-const SIDE = 1080, FPS = 12;
+const FPS = 12;
+// Two frames: the reel (1080 x 1920, the cross as large as fits in STAGE, centred on it) and the
+// square profile picture (1080 x 1080, the cross filling the square as it always did).
+const REEL = { w: RW, h: RH, cx: STAGE.cx, cy: STAGE.cy, box: Math.min(STAGE.w, STAGE.h) };
+const SQUARE = { w: 1080, h: 1080, cx: 540, cy: 540, box: 1080 };
+// Size huge: the cross as tall as the 3:4 post (the profile grid's crop), centred in the reel,
+// so the arms across run off both sides.
+const HUGE = { w: RW, h: RH, cx: RW / 2, cy: RH / 2, box: 1440 };
+const reelFrame = () => (state.size === 'huge' ? HUGE : REEL);
 const GAP = 70; // Kyoto's own spacing in aerea: 65-78 units of ink between letters
 // Every open choice reads from the URL, so a view can be linked (and exported) by its params.
-const DEFAULTS = { view: 'turn', chars: '5', ground: 'white', padding: 'off', grid: 'off' };
-const OPTIONS = { view: Object.keys(VIEWS), chars: ['5', '3'], ground: ['white', 'black'], padding: ['off', 'on'], grid: ['off', 'on'] };
+const DEFAULTS = { view: 'turn', chars: '5', size: 'fit', ground: 'white', padding: 'off', grid: 'off' };
+const OPTIONS = { view: Object.keys(VIEWS), chars: ['5', '3'], size: ['fit', 'huge'], ground: ['white', 'black'], padding: ['off', 'on'], grid: ['off', 'on'] };
 const state = Object.fromEntries(Object.entries(DEFAULTS).map(([k, d]) => [k, OPTIONS[k].includes(q.get(k)) ? q.get(k) : d]));
 if (VIEWS[state.view].five && state.chars !== '5') state.view = 'cross';
 function remember() {
@@ -133,10 +142,10 @@ function pitch() {
   const { a, e, r } = G.g;
   return (a.w + e.w + r.w + a.h + e.h + r.h) / 6 + GAP;
 }
-// The r sits at the exact centre of the frame and every view at one letter count shares one scale,
+// The r sits at the centre of the stage (of the square, for the profile picture) and every view at one letter count shares one scale,
 // set by the ink furthest from the r in any pose of any view, so switching views moves nothing.
 // Padding off: half a gap of white beyond that ink. On: half a grid cell.
-function scale() {
+function scale(box) {
   const P = pitch();
   let ext = 0;
   for (const V of Object.values(VIEWS)) {
@@ -146,15 +155,16 @@ function scale() {
       ext = Math.max(ext, Math.abs(c.x * P) + g.w / 2, Math.abs(c.y * P + g.dy) + g.h / 2);
     }
   }
-  return SIDE / (2 * ext + (state.padding === 'on' ? P : GAP));
+  return box / (2 * ext + (state.padding === 'on' ? P : GAP));
 }
-function render(ctx, W, f) {
-  const list = poses(), P = pitch(), sc = scale(), k = W / SIDE, half = (chars() - 1) / 2;
+// `W` px wide, in frame F (REEL or SQUARE); the ground runs edge to edge.
+function render(ctx, W, f, F = reelFrame()) {
+  const list = poses(), P = pitch(), sc = scale(F.box), k = W / F.w, half = (chars() - 1) / 2;
   const dark = state.ground === 'black';
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.fillStyle = dark ? '#000000' : '#ffffff';
-  ctx.fillRect(0, 0, W, W);
-  ctx.setTransform(k * sc, 0, 0, k * sc, W / 2, W / 2);
+  ctx.fillRect(0, 0, W, Math.round(W * F.h / F.w));
+  ctx.setTransform(k * sc, 0, 0, k * sc, k * F.cx, k * F.cy);
   if (state.grid === 'on') {
     ctx.strokeStyle = dark ? '#2a2a2a' : '#e2e2e2';
     ctx.lineWidth = 1 / (k * sc);
@@ -182,13 +192,21 @@ canvas.setAttribute('aria-label', 'The letters of aerea set as spokes round one 
 stage.append(canvas);
 const ctx = canvas.getContext('2d');
 function fit() {
-  const W = canvas.clientWidth;
-  if (!W) return false;
-  const px = Math.round(W * Math.min(devicePixelRatio || 1, 2));
-  if (canvas.width !== px) canvas.width = canvas.height = px;
+  // The 9:16 frame letterboxed into the stage.
+  const box = fitReel(stage.clientWidth, stage.clientHeight);
+  if (!box.w) return false;
+  canvas.style.width = `${box.w}px`;
+  canvas.style.height = `${box.h}px`;
+  const px = Math.round(box.w * Math.min(devicePixelRatio || 1, 2));
+  if (canvas.width !== px) { canvas.width = px; canvas.height = Math.round((px * RH) / RW); }
   return true;
 }
-const draw = () => G && fit() && render(ctx, canvas.width, frame);
+const guides = guidesOn();
+function draw() {
+  if (!G || !fit()) return;
+  render(ctx, canvas.width, frame);
+  if (guides) { ctx.setTransform(canvas.width / RW, 0, 0, canvas.width / RW, 0, 0); drawGuides(ctx); }
+}
 
 // Frames are paced by counting screen refreshes, not elapsed time, so every frame is held for exactly
 // the same number of refreshes (5 at 60 Hz, 10 at 120 Hz). The refresh period is the median of recent
@@ -225,8 +243,7 @@ exportable({
   },
   fps: FPS,
   render(t, size) {
-    const c = document.createElement('canvas');
-    c.width = c.height = size;
+    const c = reelCanvas(size);
     render(c.getContext('2d'), size, Math.floor(t * FPS + 1e-6));
     return c;
   },
@@ -241,13 +258,13 @@ addEventListener('keydown', (e) => {
 });
 
 // ── Share ──
-function still(size) {
-  const c = document.createElement('canvas');
-  c.width = c.height = size;
-  render(c.getContext('2d'), size, frame);
+// A reel still `size` px wide (9:16), or with `square` the 1:1 profile picture.
+function still(size, square = false) {
+  const c = square ? Object.assign(document.createElement('canvas'), { width: size, height: size }) : reelCanvas(size);
+  render(c.getContext('2d'), size, frame, square ? SQUARE : reelFrame());
   return new Promise((res) => c.toBlob(res, 'image/png'));
 }
-const fileName = (size) => `area-cross-${state.view}-${state.chars}-letters-${size}.png`;
+const fileName = (size, square) => `area-cross-${state.view}-${state.chars}-letters-${square ? `${size}-square` : `${size}x${Math.round((size * RH) / RW)}`}.png`;
 function save(blob, name) {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
@@ -264,18 +281,31 @@ panel.share({
     G.name.startsWith('PP') ? 'Type: PP Kyoto by @pangrampangram' : 'Type: Instrument Serif by Instrument',
     'Made with: fontkit, Canvas 2D',
   ].join('\n'),
-  note: '2160 px png, the frame on screen',
+  note: '2160 x 3840 png, the frame on screen',
   exportImage: async () => ({ blob: await still(2160), name: fileName(2160) }),
   extra: [
-    { label: 'Export profile picture, 1080 px', run: async () => save(await still(1080), fileName(1080)) },
-    { label: 'Export 4K, 3840 px', run: async () => save(await still(3840), fileName(3840)) },
+    { label: 'Export profile picture, 1080 px square', run: async () => save(await still(1080, true), fileName(1080, true)) },
   ],
 });
+
+// The profile picture for scripts/profile.mjs: the three-letter cross (are across, era down) on
+// its 3 x 3 grid of nine squares, the grid drawn, as a JPEG data URL. The grid's side is 0.7 of
+// the square, so its corners just clear the circle Instagram cuts it to.
+const AVATAR = { ...SQUARE, box: 1080 * 0.7 * 0.9 / 0.7 };
+window.__avatar = (size = 540) => {
+  const c = Object.assign(document.createElement('canvas'), { width: size, height: size });
+  const keep = { ...state };
+  Object.assign(state, { chars: '3', view: 'cross', grid: 'on', padding: 'on', ground: 'white', size: 'fit' });
+  render(c.getContext('2d'), size, 0, AVATAR);
+  Object.assign(state, keep);
+  return c.toDataURL('image/jpeg', 0.92);
+};
 
 const controls = panel.controls(
   [
     { key: 'view', label: 'View', value: state.view, options: Object.entries(VIEWS).map(([value, V]) => ({ value, label: V.label })) },
     { key: 'chars', label: 'Letters', value: state.chars, options: ['5', '3'] },
+    { key: 'size', label: 'Size', value: state.size, options: [{ value: 'fit', label: 'Fit' }, { value: 'huge', label: 'Huge' }] },
     { key: 'padding', label: 'Padding', value: state.padding, options: ['off', 'on'] },
     { key: 'ground', label: 'Ground', value: state.ground, options: ['white', 'black'] },
     { key: 'grid', label: 'Grid', value: state.grid, options: ['off', 'on'] },

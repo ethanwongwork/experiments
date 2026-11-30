@@ -19,8 +19,39 @@ export default defineConfig({
     chunkSizeWarningLimit: 800, // three.js is ~540 kB on its own
     rollupOptions: { input: { index: resolve(root, 'index.html'), ...pages } },
   },
-  plugins: [trialFonts()],
+  plugins: [trialFonts(), profilePreview()],
 });
+
+/**
+ * Serves the profile preview (scripts/profile.mjs builds it into profile/dist) at /profile/,
+ * exactly as built: it is a finished page, so the dev server must not rewrite it.
+ */
+function profilePreview() {
+  const dir = resolve(root, 'profile/dist');
+  const types = { '.html': 'text/html; charset=utf-8', '.jpg': 'image/jpeg', '.png': 'image/png', '.mp4': 'video/mp4', '.json': 'application/json', '.js': 'text/javascript' };
+  return {
+    name: 'profile-preview',
+    configureServer(server) {
+      server.middlewares.use('/profile/', (req, res, next) => {
+        let file = decodeURIComponent(req.url.split('?')[0]).replace(/^\/+/, '') || 'index.html';
+        const path = resolve(dir, file);
+        if (!path.startsWith(dir) || !existsSync(path)) return next();
+        const body = readFileSync(path);
+        res.setHeader('Content-Type', types[extname(path).toLowerCase()] ?? 'application/octet-stream');
+        // Videos are asked for in ranges.
+        const range = /bytes=(\d+)-(\d*)/.exec(req.headers.range ?? '');
+        if (range) {
+          const start = +range[1], end = range[2] ? +range[2] : body.length - 1;
+          res.statusCode = 206;
+          res.setHeader('Content-Range', `bytes ${start}-${end}/${body.length}`);
+          res.setHeader('Accept-Ranges', 'bytes');
+          return res.end(body.subarray(start, end + 1));
+        }
+        res.end(body);
+      });
+    },
+  };
+}
 
 /**
  * Registers every file in fonts/trial as an @font-face on every page.

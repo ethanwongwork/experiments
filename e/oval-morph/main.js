@@ -1,14 +1,23 @@
-// 6 Oval Morph. Forty Geist glyphs on a 24 × 24 grid of white dots. Every oval is a grid dot
-// grown: between glyphs each one that changes pulls back into its dot, then springs out to
-// its new size and angle along the stroke, and the next glyph starts the moment the last
-// oval lands. Cells come pre-sampled from scripts/oval-morph-cells.mjs.
+// 5 Oval Morph. Geist glyphs set in six centred lines on one grid of white dots, 64 across and
+// 114 down to fill the 9:16 reel. Each glyph is sampled onto its own block of the grid, as wide
+// as its ink, one empty column from the next and the lines set solid, so the block reads as
+// tight-set type. Every oval is a grid dot grown: on each beat every glyph changes in place to
+// another of about its width, each oval pulling back into its dot and springing out as the new
+// glyph. The change spreads from the centre of each glyph outward, and the glyphs start a little
+// after one another, out from the middle of the block. Cells and the layout come from
+// scripts/oval-morph-cells.mjs.
 import { shell } from '../../src/shell.js';
 import { exportable } from '../../src/export.js';
+import { reelCanvas, drawGuides, guidesOn } from '../../src/frame.js';
 import G from './cells.json';
 
 const { gui, thumb, panel, reduced } = shell('oval-morph', { viewer: true });
 
-const N = G.N, M = 0.12, TAU = Math.PI * 2, C = N * N;
+// The grid fills the reel edge to edge: N columns and ROWS rows of square cells with one equal
+// margin on all four sides, N·s + 2o = 1080 and ROWS·s + 2o = 1920: cell 16.8 px, margin 2.4 px.
+// The six lines take rows 15 to 86 (y 254 to 1464), inside STAGE, centred on its y 855.
+const N = G.cols, ROWS = G.rows, TAU = Math.PI * 2, C = N * ROWS, STATES = G.states, SLOTS = G.slots;
+const GUIDES = guidesOn();
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 
@@ -17,19 +26,43 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const FULL = 0.48, GHOST = 0.09, DIP = GHOST * 0.55, DIP_T = 0.08;
 // Overshoot past full size is eased off, so neighbours only kiss at the top of a bounce.
 const cap = (r) => (r < 0.47 ? r : 0.47 + (r - 0.47) * 0.55);
+
+// Which slot each cell belongs to (-1: a ghost dot of the ground), and where it sits in it.
+const slotOf = new Int16Array(C).fill(-1), sx = new Float32Array(C), sy = new Float32Array(C);
+SLOTS.forEach((s, i) => {
+  for (let y = 0; y < G.R; y++) for (let x = 0; x < s.w; x++) {
+    const k = (s.y + y) * N + s.x + x;
+    slotOf[k] = i;
+    sx[k] = (x + 0.5) / s.w; // 0 to 1 across the slot
+    sy[k] = (y + 0.5) / G.R;
+  }
+});
+// Where each slot sits in the block, for the stagger between glyphs: its distance from the
+// block's centre (0 to 1) and its place in the reading order (0 to 1).
+const BX = N / 2, BY = SLOTS[0].y + (3 * G.R);
+const dist = SLOTS.map((s) => Math.hypot((s.x + s.w / 2 - BX) / N, (s.y + G.R / 2 - BY) / (6 * G.R)));
+const far = Math.max(...dist), rank = SLOTS.map((_, i) => i / (SLOTS.length - 1));
+const reach = dist.map((d) => d / far);
+
+// One full-grid shape per weight and state of the loop.
 const SHAPES = {};
 for (const w of ['bold', 'light']) {
-  SHAPES[w] = G[w].map((flat) => {
+  SHAPES[w] = Array.from({ length: STATES }, (_, j) => {
     const s = { on: new Uint8Array(C), R: new Float32Array(C).fill(GHOST), m: new Float32Array(C).fill(GHOST), a: new Float32Array(C) };
-    for (let i = 0; i < flat.length; i += 5) {
-      const [x, y, v, a, c] = flat.slice(i, i + 5), k = y * N + x;
-      if (v < 3) continue;
-      const r = FULL * (0.5 + 0.5 * clamp((v - 3) / 5)), e = c / 9;
-      s.on[k] = 1; s.R[k] = r; s.m[k] = r * (1 - 0.34 * e); s.a[k] = a * (Math.PI / 36);
-    }
+    SLOTS.forEach((slot, i) => {
+      const flat = G[w][i][j];
+      for (let n = 0; n < flat.length; n += 5) {
+        const [x, y, v, a, c] = flat.slice(n, n + 5), k = (slot.y + y) * N + slot.x + x;
+        if (v < 3) continue;
+        const r = FULL * (0.5 + 0.5 * clamp((v - 3) / 5)), e = c / 9;
+        s.on[k] = 1; s.R[k] = r; s.m[k] = r * (1 - 0.34 * e); s.a[k] = a * (Math.PI / 36);
+      }
+    });
     return s;
   });
 }
+const LINES = [...new Set(SLOTS.map((s) => s.line))];
+const linesOf = (j) => LINES.map((l) => SLOTS.filter((s) => s.line === l).map((s) => s.glyphs[j]).join(''));
 
 // Grounds at the edge of the display's gamut: blue at full chroma, from slightly green to pure.
 const GROUNDS = { blue: [0, 0.36, 1], deep: [0, 0.2, 1], pure: [0, 0, 1] };
@@ -42,23 +75,23 @@ const context = (canvas) => canvas.getContext('2d', p3 ? { colorSpace: 'display-
 const SPRINGS = { springy: { z: 0.44, w: 25 }, firm: { z: 0.8, w: 30 } };
 // How long a spring takes to come within 4% of rest.
 const settle = ({ z, w }) => Math.log(25 / Math.sqrt(1 - z * z)) / (z * w);
+// How a change travels. Inside a glyph (seconds from its first oval to its last) and between
+// glyphs (from the first glyph to start to the last).
+const INNER = 0.14, STAGGER = 0.55;
 
-// The view comes from the URL (?motion=sweep&change=flip&weight=light&ground=pure&from=14);
-// the panel writes its choices back. `from` is the glyph the loop starts on, 1 to 40.
+// The view comes from the URL (?motion=sweep&change=flip&weight=light&ground=pure);
+// the panel writes its choices back.
 const q = new URLSearchParams(location.search);
 const CHOICES = { motion: ['ripple', 'sweep', 'together'], change: ['grow', 'flip', 'turn'], weight: ['bold', 'light'], ground: Object.keys(GROUNDS) };
 const DEFAULTS = { motion: 'ripple', change: 'grow', weight: 'bold', ground: 'blue' };
 const state = { ...DEFAULTS, bounce: 'springy' };
 for (const k in CHOICES) if (CHOICES[k].includes(q.get(k))) state[k] = q.get(k);
-const FROM = Math.max(0, Math.min(G.seq.length - 1, (Number.parseInt(q.get('from'), 10) || 1) - 1));
 function remember() {
   const url = new URL(location.href);
   url.search = '';
   for (const k in DEFAULTS) if (state[k] !== DEFAULTS[k]) url.searchParams.set(k, state[k]);
-  if (FROM) url.searchParams.set('from', FROM + 1);
   history.replaceState(null, '', url);
 }
-const glyphName = (ch) => `U+${ch.codePointAt(0).toString(16).toUpperCase().padStart(4, '0')}`;
 
 /**
  * One morph: every cell's from and to shapes and its delay. Time is passed in, so the live
@@ -68,8 +101,8 @@ function morph(st) {
   const F = () => new Float32Array(C);
   const fOn = F(), fR = F().fill(GHOST), fm = F().fill(GHOST), fa = F(), tOn = F(), tR = F().fill(GHOST), tm = F().fill(GHOST), ta = F(), dl = F(), ph0 = F(), axis = F();
   const moving = new Uint8Array(C);
-  // The small jitter in each cell's start is seeded by the glyph it changes to, so a change to a
-  // glyph is the same every time it plays (and a loop of glyphs repeats exactly).
+  // The small jitter in each cell's start is seeded by the state it changes to, so a change is
+  // the same every time it plays (and the loop repeats exactly).
   let rnd;
   let spring = SPRINGS.springy, mode = 'grow';
   const m = { tStart: -10, tEnd: -10, current: -1 };
@@ -117,14 +150,13 @@ function morph(st) {
   }
 
   m.go = (g, t) => {
-    const n = G.seq.length;
-    g = ((g % n) + n) % n;
+    g = ((g % STATES) + STATES) % STATES;
     const S = SHAPES[st.weight][g], was = mode;
     rnd = (() => { let s = 11 + g * 7919; return () => ((s = (s * 16807) % 2147483647) / 2147483647); })();
     spring = SPRINGS[st.bounce];
     let maxD = 0;
     for (let k = 0; k < C; k++) {
-      const o = at(k, t), x = (k % N) / (N - 1), y = Math.floor(k / N) / (N - 1);
+      const o = at(k, t), i = slotOf[k];
       // Pick up from whatever the cell shows now, so an interrupted change carries on smoothly.
       let phi = was === 'flip' && moving[k] ? o.phi : 0;
       if (phi > Math.PI / 2) phi -= Math.PI; // already showing its new side: that side is now the front
@@ -136,10 +168,15 @@ function morph(st) {
       const same = fOn[k] === tOn[k] && Math.abs(fR[k] - tR[k]) < 0.01 && Math.abs(fm[k] - tm[k]) < 0.01 && Math.abs(ta[k] - fa[k]) < 0.05;
       moving[k] = same && Math.abs(phi) < 0.01 ? 0 : 1;
       ph0[k] = phi;
-      const dx = x - 0.5, dy = y - 0.5;
+      if (i < 0) { dl[k] = 0; axis[k] = 0; continue; } // ground dots never change
+      // Inside the glyph: out from its centre (ripple), left to right (sweep) or all at once.
+      // Between glyphs: out from the middle of the block (ripple), in reading order (sweep), or
+      // every glyph together.
+      const dx = sx[k] - 0.5, dy = (sy[k] - 0.5) * (G.R / SLOTS[i].w);
       axis[k] = st.motion === 'ripple' ? Math.atan2(dy, dx) : 0;
-      const spread = st.motion === 'ripple' ? 0.2 * Math.min(1, Math.hypot(dx, dy) / 0.7) : st.motion === 'sweep' ? 0.2 * x : 0;
-      dl[k] = reduced ? 0 : spread + rnd() * 0.015;
+      const inner = st.motion === 'ripple' ? INNER * Math.min(1, Math.hypot(dx, dy) / 0.7) : st.motion === 'sweep' ? INNER * sx[k] : 0;
+      const outer = st.motion === 'ripple' ? STAGGER * reach[i] : st.motion === 'sweep' ? STAGGER * rank[i] : 0;
+      dl[k] = reduced ? 0 : outer + inner + rnd() * 0.015;
       if (moving[k]) maxD = Math.max(maxD, dl[k]);
     }
     mode = st.change;
@@ -149,12 +186,14 @@ function morph(st) {
     return g;
   };
 
-  /** Draws the poster at side W (logical px) at time t. */
+  /** Draws the reel W logical px wide (W x W·16/9) at time t. */
   m.draw = (c, W, t, scale = 1) => {
+    const H = (W * 16) / 9;
     c.setTransform(scale, 0, 0, scale, 0, 0);
     c.fillStyle = groundCss(st.ground);
-    c.fillRect(0, 0, W, W);
-    const s = W / (N + 2 * M), o = M * s;
+    c.fillRect(0, 0, W, H);
+    // Square cells, one margin all round: N·s + 2o = W and ROWS·s + 2o = H.
+    const s = (H - W) / (ROWS - N), o = (W - N * s) / 2;
     c.fillStyle = '#fff'; // grid dots and ovals are one white: every oval is a grid dot grown
     for (let k = 0; k < C; k++) {
       const p = at(k, t);
@@ -167,25 +206,29 @@ function morph(st) {
       c.ellipse(0, 0, cap(p.R) * s, cap(p.m) * s, p.a, 0, TAU);
       c.fill();
     }
+    c.setTransform(1, 0, 0, 1, 0, 0);
   };
   return m;
 }
 
 // ── The loop ──
-// Thirteen glyphs on an even beat of 8/13 s, from the view's first glyph; the thirteenth change
-// lands back on the first glyph, so the piece at 8 s is the piece at 0. Each frame replays the
+// Four sets of the six lines on an even beat of 2 s: the change to the next set starts on each
+// beat and is over in about a second, so every set holds for the rest of it; the fourth change
+// lands back on the first set, so the piece at 8 s is the piece at 0. Each frame replays the
 // changes from one whole loop before it, so the springs still ringing from the last change carry
 // across the seam as they do everywhere else.
-const LOOP = 8, COUNT = 13, BEAT = LOOP / COUNT;
+const LOOP = 8, COUNT = STATES, BEAT = LOOP / COUNT;
 function loopAt(m, t) {
   const tau = ((t % LOOP) + LOOP) % LOOP, last = Math.floor(tau / BEAT + 1e-9);
-  const glyph = (j) => FROM + ((((j % COUNT) + COUNT) % COUNT));
-  m.go(glyph(0), -LOOP - 10); // the first glyph, settled
-  for (let j = -COUNT; j <= Math.min(last, COUNT - 1); j++) m.go(glyph(j + 1), j * BEAT);
+  m.go(0, -LOOP - 10); // the first set, settled
+  for (let j = -COUNT; j <= Math.min(last, COUNT - 1); j++) m.go(j + 1, j * BEAT);
   return tau;
 }
+// The set showing (or being changed from) at time t.
+const setAt = (t) => Math.floor((((t % LOOP) + LOOP) % LOOP) / BEAT + 1e-9) % STATES;
 
 // ── The live piece ──
+// Runs on the same loop as the export, so what plays is what is posted.
 const stage = document.getElementById('stage');
 const canvas = document.createElement('canvas');
 canvas.className = 'poster';
@@ -193,47 +236,52 @@ canvas.setAttribute('role', 'img');
 stage.append(canvas);
 let ctx = null;
 
-const live = morph(state);
 let playing = !reduced && !thumb, base = 0, mark = performance.now();
 const clock = () => (playing ? base + (performance.now() - mark) / 1000 : base);
 const setPlaying = (p) => { base = clock(); mark = performance.now(); playing = p; };
+const setClock = (t) => { base = t; mark = performance.now(); };
 
-function show(g) {
-  const i = live.go(g, clock());
-  const ch = G.seq[i];
-  canvas.setAttribute('aria-label', `The glyph ${ch} drawn in white ovals on a blue grid of dots`);
-  if (!thumb) panel.details([['Glyph', `${ch}  ${glyphName(ch)}, ${i + 1} of ${G.seq.length}`]]);
+let shown = -1;
+function label(j) {
+  if (j === shown) return;
+  shown = j;
+  const lines = linesOf(j);
+  canvas.setAttribute('aria-label', `Six centred lines of glyphs, ${lines.join(', ')}, drawn in white ovals on a blue grid of dots`);
+  if (!thumb) panel.details([['Set', `${j + 1} of ${STATES}`], ['Lines', lines.join(' ')]]);
 }
 
 function draw() {
   const W = canvas.clientWidth;
   if (!W) return;
   const dpr = Math.min(devicePixelRatio || 1, 2);
-  if (canvas.width !== Math.round(W * dpr)) canvas.width = canvas.height = Math.round(W * dpr);
+  if (canvas.width !== Math.round(W * dpr)) { canvas.width = Math.round(W * dpr); canvas.height = Math.round((W * dpr * 16) / 9); }
   ctx ??= context(canvas);
-  live.draw(ctx, W, clock(), dpr);
+  const t = clock(), m = morph(state);
+  loopAt(m, t);
+  m.draw(ctx, W, t, dpr);
+  label(setAt(t));
+  if (GUIDES) { ctx.setTransform((W * dpr) / 1080, 0, 0, (W * dpr) / 1080, 0, 0); drawGuides(ctx); ctx.setTransform(1, 0, 0, 1, 0, 0); }
 }
 
 function loop() {
   requestAnimationFrame(loop);
-  if (playing && clock() > live.tEnd + 0.03) show(live.current + 1);
-  draw();
+  if (playing) draw();
 }
 
-// The hero at rest: the view's first glyph, settled.
-show(FROM);
+// The hero at t = 0: the first set, settled, the moment before its change begins.
+draw();
 if (thumb) {
-  base = 10;
-  draw();
   document.documentElement.dataset.rendered = String(Date.now());
 } else {
   requestAnimationFrame(loop);
 }
 
+// → starts the next change now, ← goes back to the start of the one before.
+const step = (d) => { const t = clock(); setClock((Math.floor(t / BEAT + 1e-9) + d) * BEAT); draw(); };
 addEventListener('keydown', (e) => {
   if (e.target.closest?.('input, textarea, select, [contenteditable]')) return;
-  if (e.key === 'ArrowRight') { e.preventDefault(); show(live.current + 1); }
-  if (e.key === 'ArrowLeft') { e.preventDefault(); show(live.current - 1); }
+  if (e.key === 'ArrowRight') { e.preventDefault(); step(1); }
+  if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1); }
   if (e.key === ' ') { e.preventDefault(); togglePlay(); }
 });
 const togglePlay = () => setPlaying(!playing);
@@ -248,22 +296,20 @@ const download = (blob, name) => {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 };
-const fileName = (g, ext) => `oval-morph-${String(g + 1).padStart(2, '0')}-${glyphName(G.seq[g]).slice(2).toLowerCase()}.${ext}`;
+const fileName = (j, ext) => `oval-morph-set-${j + 1}.${ext}`;
 
-/** One glyph at rest, at 2160 px. */
-function still(g) {
+/** One set at rest, 2160 x 3840. */
+function still(j) {
   const m = morph({ ...state });
-  m.go(g, 0);
-  const c = document.createElement('canvas');
-  c.width = c.height = EXPORT;
+  m.go(j, 0);
+  const c = reelCanvas(EXPORT);
   m.draw(context(c), 1080, 10, EXPORT / 1080);
   return new Promise((r) => c.toBlob(r, 'image/png'));
 }
 
-/** The 8 second loop at 1080 px (see The loop). */
+/** The 8 second loop at 1080 x 1920 (see The loop). */
 async function exportVideo() {
-  const c = document.createElement('canvas');
-  c.width = c.height = 1080;
+  const c = reelCanvas(1080);
   const x = context(c);
   const types = ['video/mp4;codecs=avc1.640028', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
   const mimeType = types.find((t) => MediaRecorder.isTypeSupported(t));
@@ -290,9 +336,9 @@ async function exportVideo() {
 
 const caption = () =>
   [
-    'Forty glyphs drawn in ovals that grow from a grid of dots.',
+    'Glyphs set in six centred lines on a grid of dots, each one an oval.',
     '',
-    'Each glyph is sampled onto a 24 by 24 grid; every cell is one white oval, sized by how much ink it covers and turned along the stroke. Between glyphs each oval pulls back into its dot and springs out as the next one. The set varies how the change travels and how each oval changes, the weight, the blue and the glyphs.',
+    `Forty Geist glyphs, Latin, Cyrillic, Greek, figures and signs, are set tight on one grid of ${N} by ${ROWS} dots, each glyph in its own block of ${G.R} rows. Every cell is one white oval, sized by how much ink it covers and turned along the stroke. On each beat every glyph changes in place to another, spreading out from its centre, the glyphs a moment apart. The set varies how the change travels and how each oval changes, the weight and the blue.`,
     '',
     'Type: Geist by @vercel',
     'Made with: fontkit, Canvas 2D',
@@ -300,9 +346,12 @@ const caption = () =>
 
 panel.share({
   caption,
-  note: `${EXPORT} px png`,
-  exportImage: async () => ({ blob: await still(live.current), name: fileName(live.current, 'png') }),
-  extra: [{ label: 'Export video, 8 s at 1080 px', run: exportVideo }],
+  note: `${EXPORT} x ${(EXPORT * 16) / 9} px png`,
+  exportImage: async () => {
+    const j = setAt(clock());
+    return { blob: await still(j), name: fileName(j, 'png') };
+  },
+  extra: [{ label: 'Export video, 8 s at 1080 x 1920', run: exportVideo }],
 });
 
 panel.controls(
@@ -314,28 +363,26 @@ panel.controls(
       key: 'ground', label: 'Ground', value: state.ground,
       options: Object.keys(GROUNDS).map((k) => ({ value: k, swatch: [groundCss(k)] })),
     },
-    { label: 'Next glyph', action: () => show(live.current + 1) },
+    { label: 'Next set', action: () => step(1) },
     { label: 'Play or pause (space)', action: togglePlay },
   ],
   (key, value) => {
     state[key] = value;
     remember();
-    if (key === 'weight') show(live.current); // the ovals reshape to the other weight in place
     if (!playing) draw();
   },
 );
 
-gui.add(state, 'bounce', Object.keys(SPRINGS)).name('Bounce');
+gui.add(state, 'bounce', Object.keys(SPRINGS)).name('Bounce').onChange(() => !playing && draw());
 
-// For scripts/export-set.mjs: the 8 second loop of thirteen glyphs, drawn fresh for every frame.
+// For scripts/export-set.mjs: the 8 second loop of four sets, drawn fresh for every frame.
 exportable({
   loop: LOOP,
   fps: 30,
   render(t, size) {
-    const c = document.createElement('canvas');
-    c.width = c.height = size;
+    const c = reelCanvas(size);
     const m = morph({ ...state });
-    m.draw(context(c), size, loopAt(m, t));
+    m.draw(context(c), 1080, loopAt(m, t), size / 1080);
     return c;
   },
 });

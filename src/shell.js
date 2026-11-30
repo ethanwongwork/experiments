@@ -2,6 +2,7 @@ import GUI from 'lil-gui';
 import registry from '../experiments.json';
 import { tweaks } from './tweaks.js';
 import { esc, filtersHTML, kindsPresent, nameHTML } from './ui.js';
+import { buildViews, currentExport } from './views.js';
 import './ui.css';
 import './shell.css';
 
@@ -88,7 +89,7 @@ function buildViewer(entry, number, slug) {
   main.className = 'x-main';
   main.append(stage);
   view.append(head, main);
-  buildViews(main, slug);
+  buildViews(main, slug, entry);
 
   const aside = document.createElement('aside');
   aside.className = 'x-panel';
@@ -99,7 +100,7 @@ function buildViewer(entry, number, slug) {
     <section class="x-p-block x-p-controls" aria-label="Controls" hidden></section>
     <section class="x-p-block x-p-share" aria-label="Share" hidden>
       <div class="x-tw-row"><span class="x-tw-label">Caption</span><p class="x-p-caption"></p></div>
-      <div class="x-tw-row"><span class="x-tw-label">Share</span><div class="x-p-actions"><button type="button" class="x-p-export">Export image</button><button type="button" class="x-p-copy">Copy caption</button></div></div>
+      <div class="x-tw-row"><span class="x-tw-label">Share</span><div class="x-p-actions"><button type="button" class="x-p-copy">Copy caption</button></div></div>
     </section>
     <div class="x-p-block">
       <dl class="x-p-colophon">
@@ -160,47 +161,19 @@ function buildViewer(entry, number, slug) {
       live.innerHTML = rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('');
     },
     /**
-     * The share block: `caption()` returns the text to post, `exportImage()` resolves to
-     * { blob, name } for the download.
+     * The share block: `caption()` returns the text to post; Export makes the view on screen
+     * into an Instagram post (src/views.js). Older arguments (exportImage, extra) are ignored.
      */
-    share({ caption, exportImage, note = '', extra = [] }) {
+    share({ caption }) {
       const block = aside.querySelector('.x-p-share');
       const text = block.querySelector('.x-p-caption');
-      const exp = block.querySelector('.x-p-export');
       const copy = block.querySelector('.x-p-copy');
       block.hidden = false;
-      window.__caption = caption; // for scripts/export-set.mjs
+      window.__caption = caption; // for Export all and scripts/export-set.mjs
       const refresh = () => (text.textContent = caption());
       refresh();
-      exp.textContent = `Export image${note ? `, ${note}` : ''}`;
-      exp.onclick = async () => {
-        exp.textContent = 'Exporting…';
-        const { blob, name } = await exportImage();
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = name;
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-        exp.textContent = 'Exported';
-        setTimeout(() => (exp.textContent = `Export image${note ? `, ${note}` : ''}`), 1600);
-      };
-      const actions = block.querySelector('.x-p-actions');
-      for (const x of extra) {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.textContent = x.label;
-        b.onclick = async () => {
-          b.textContent = 'Exporting…';
-          try {
-            await x.run();
-            b.textContent = 'Exported';
-          } catch (e) {
-            b.textContent = `Couldn’t export: ${e.message}`;
-          }
-          setTimeout(() => (b.textContent = x.label), 2000);
-        };
-        actions.insertBefore(b, copy);
-      }
+      // The view on screen as an Instagram post: a still, or motion when it moves.
+      block.querySelector('.x-p-actions').prepend(currentExport(slug));
       copy.onclick = async () => {
         try {
           await navigator.clipboard.writeText(caption());
@@ -218,136 +191,6 @@ function buildViewer(entry, number, slug) {
       view.style.setProperty('--x-ground', color);
     },
   };
-}
-
-/**
- * The piece's views, below it: public/views/<slug>/views.json lists them (made by
- * scripts/export-set.mjs with a still of each). A card opens its view live; a close-up,
- * which the page can't show live, opens its still full size.
- */
-async function buildViews(main, slug) {
-  let set;
-  try {
-    const r = await fetch(`../../views/${slug}/views.json`);
-    if (!r.ok) return;
-    set = await r.json();
-  } catch {
-    return;
-  }
-  if (!set.views?.length) return;
-  const here = new URLSearchParams(location.search);
-  const isHere = (v) => {
-    const p = v.params ?? {};
-    const keys = new Set([...Object.keys(p), ...[...here.keys()].filter((k) => k !== 'thumb')]);
-    return !v.zoom && [...keys].every((k) => String(p[k] ?? '') === (here.get(k) ?? ''));
-  };
-  const sec = document.createElement('section');
-  sec.className = 'x-views';
-  sec.setAttribute('aria-label', 'Views');
-  sec.innerHTML = `<h2 class="x-views-head">Views</h2>
-    <div class="x-views-export" role="group" aria-label="Export settings">
-      <span class="x-views-k">Export size</span><span class="x-views-opts" data-k="size"></span>
-      <span class="x-views-k">Quality</span><span class="x-views-opts" data-k="quality"></span>
-      <span class="x-views-note"></span>
-    </div>
-    <ol class="x-views-grid"></ol>`;
-  const grid = sec.querySelector('ol');
-  // Export settings, kept per browser: the size and the quality (the video's bit rate).
-  const SIZES = [1080, 1440, 2160];
-  const QUALITY = { standard: ['Standard', 0.6], high: ['High', 1], max: ['Max', 2] };
-  const pref = { size: 1080, quality: 'high' };
-  try {
-    Object.assign(pref, JSON.parse(localStorage.getItem('x-export') ?? '{}'));
-  } catch {}
-  const note = sec.querySelector('.x-views-note');
-  const bitrate = () => Math.round((pref.size / 1080) ** 2 * 20e6 * QUALITY[pref.quality][1]);
-  const showNote = () => (note.textContent = `H.264, ${pref.size} × ${pref.size}, ${Math.round(bitrate() / 1e6)} Mbit/s; images are PNG at the same size.`);
-  const opts = (k, list) => {
-    const el = sec.querySelector(`[data-k="${k}"]`);
-    for (const [value, label] of list) {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.textContent = label;
-      b.setAttribute('aria-pressed', String(pref[k] === value));
-      b.onclick = () => {
-        pref[k] = value;
-        for (const o of el.children) o.setAttribute('aria-pressed', String(o === b));
-        try {
-          localStorage.setItem('x-export', JSON.stringify(pref));
-        } catch {}
-        showNote();
-      };
-      el.append(b);
-    }
-  };
-  opts('size', SIZES.map((n) => [n, String(n)]));
-  opts('quality', Object.entries(QUALITY).map(([k, [label]]) => [k, label]));
-  showNote();
-  // A view is drawn in a hidden copy of the page opened at its own URL, frame by frame.
-  const exportView = async (v, kind, button) => {
-    const label = button.textContent;
-    button.disabled = true;
-    const frameEl = document.createElement('iframe');
-    frameEl.style.cssText = 'position:fixed;left:-9999px;top:0;width:800px;height:800px;border:0;';
-    frameEl.src = `?${new URLSearchParams({ thumb: '', ...(v.params ?? {}) })}`;
-    document.body.append(frameEl);
-    try {
-      button.textContent = 'Preparing…';
-      for (let i = 0; i < 600 && !frameEl.contentWindow?.__export?.ready; i++) await new Promise((r) => setTimeout(r, 100));
-      const ex = frameEl.contentWindow.__export;
-      if (!ex?.ready) throw new Error('the view did not load');
-      await frameEl.contentWindow.document.fonts.ready;
-      const rec = await import('./record.js');
-      const name = `${slug}-${v.id}-${pref.size}`;
-      const opts = { ex, size: pref.size, zoom: v.zoom, focus: v.focus };
-      if (kind === 'image') await rec.still({ ...opts, t: v.t ?? 0, name: `${name}.png` });
-      else {
-        const loops = ex.loop > 0 ? Math.max(1, Math.ceil(8 / ex.loop - 1e-6)) : 1;
-        await rec.video({ ...opts, loops, t0: v.t ?? 0, bitrate: bitrate(), name: `${name}-${pref.quality}.mp4`, onProgress: (p) => (button.textContent = `Exporting ${Math.round(p * 100)}%`) });
-      }
-      button.textContent = 'Saved';
-    } catch (e) {
-      button.textContent = `Couldn’t export: ${e.message}`;
-    } finally {
-      frameEl.remove();
-      setTimeout(() => ((button.textContent = label), (button.disabled = false)), 2000);
-    }
-  };
-  for (const v of set.views) {
-    const li = document.createElement('li');
-    const href = `?${new URLSearchParams(v.params ?? {})}`;
-    li.innerHTML = `<a class="x-view-card" href="${v.zoom ? `../../views/${slug}/${v.id}-large.jpg` : href}">
-        <img src="../../views/${slug}/${v.id}.jpg" alt="" loading="lazy" width="720" height="720">
-        <span class="x-view-name"></span><span class="x-view-note"></span></a>`;
-    li.querySelector('.x-view-name').textContent = v.label + (v.video ? ', moving' : '');
-    li.querySelector('.x-view-note').textContent = v.note ?? '';
-    const actions = document.createElement('span');
-    actions.className = 'x-view-actions';
-    for (const [kind, text] of [['video', 'Video'], ['image', 'Image']]) {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.textContent = text;
-      b.onclick = () => exportView(v, kind, b);
-      actions.append(b);
-    }
-    li.append(actions);
-    const a = li.querySelector('a');
-    if (isHere(v)) a.setAttribute('aria-current', 'true');
-    if (v.zoom)
-      a.addEventListener('click', (e) => {
-        e.preventDefault();
-        const box = document.createElement('dialog');
-        box.className = 'x-view-box';
-        box.innerHTML = `<img src="${a.href}" alt="${v.label}"><button type="button">Close</button>`;
-        box.querySelector('button').onclick = () => box.close();
-        box.addEventListener('close', () => box.remove());
-        box.addEventListener('click', (ev) => ev.target === box && box.close());
-        document.body.append(box);
-        box.showModal();
-      });
-    grid.append(li);
-  }
-  main.append(sec);
 }
 
 /** Resolves once the fonts the page asks for are ready (canvas text needs this). */

@@ -1,21 +1,21 @@
-// Exports every piece's set for posting, and the stills for the views gallery.
+// Exports every piece's set for posting, each file made for an Instagram post (src/record.js).
 //
 //   node scripts/export-set.mjs                 every published piece that lists its views
 //   node scripts/export-set.mjs word-web eddy   only these
 //   node scripts/export-set.mjs --no-video      stills only (fast)
 //
-// For each piece, from public/views/<slug>/views.json:
-//   exports/<NN slug>/<NN id>.png             every view, 2160 px (the carousel, in order)
-//   exports/<NN slug>/<NN id>-1080.mp4        moving views: whole loops, ≥ 8 s, H.264
-//   exports/<NN slug>/<NN id>-2160.mp4        the same at 2160 px (masters)
-//   exports/<NN slug>/all-views.png           every view in one grid, 2160 px
-//   exports/<NN slug>/caption.txt             the caption to post
-//   exports/<NN slug>/credits.txt             colophon, licences, what blocks posting
-//   public/views/<slug>/<id>.jpg              720 px stills for the views gallery
+// For each piece, from public/views/<slug>/views.json, into exports/experiments/<number>/:
+//   NN <id>.png        every view as a 3:4 post, 1080 × 1440 PNG in sRGB (the carousel, in order)
+//   NN <id> reel.mp4   every view that moves as a 9:16 reel: 1080 × 1920 H.264, 25 Mbit/s,
+//                      whole loops ≥ 8 s
+//   all-views.png      every view in one grid
+//   caption.txt        the caption to post
+//   credits.txt        colophon, licences, what blocks posting
+// The galleries' cards and moving previews come from scripts/previews.mjs.
 //
 // Each view is drawn by the piece's own render(t, size) (src/export.js), frame by frame, so
 // loops close exactly. Uses an installed Chromium browser (Edge or Chrome), headless, as a
-// guest. Prints what it is doing as it goes; a full run takes about ten minutes.
+// guest. Prints what it is doing as it goes.
 import { createServer } from 'vite';
 import { chromium } from 'playwright-core';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync, rmSync } from 'node:fs';
@@ -31,13 +31,17 @@ const viewsOf = (slug) => {
   const p = resolve(root, 'public/views', slug, 'views.json');
   return existsSync(p) ? JSON.parse(readFileSync(p, 'utf8')).views : null;
 };
+const cropCy = (slug) => {
+  const p = resolve(root, 'public/views', slug, 'views.json');
+  return existsSync(p) ? JSON.parse(readFileSync(p, 'utf8')).cy : undefined;
+};
 const pieces = registry
   .filter((e) => !e.draft && Number.isInteger(e.number) && viewsOf(e.slug))
   .filter((e) => !only.length || only.includes(e.slug))
   .sort((a, b) => a.number - b.number);
 // exports/experiments/<number>/: one folder per
 // piece named by its number alone (as in the gallery), each with its whole set: every view's PNG,
-// every moving view's 1080 and 2160 videos, the caption and the credits.
+// every moving view's video, the caption and the credits.
 const out = resolve(root, 'exports', 'experiments');
 const nn = (n) => String(n).padStart(2, '0');
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
@@ -82,36 +86,23 @@ for (const e of pieces) {
   for (const [i, v] of views.entries()) {
     await open(v.params ?? {});
     const name = `${nn(i + 1)} ${v.id}`;
-    const opts = { t: v.t ?? 0, zoom: v.zoom, focus: v.focus };
-    await page.evaluate(
-      async ({ name, opts, id, large }) => {
-        const r = await import('/src/record.js');
-        await r.still({ ...opts, size: 2160, name: `${name}.png`, thumb: 720, thumbName: `pub--${id}.jpg` });
-        if (large) await r.still({ ...opts, size: 1440, name: `pub--${id}-large.jpg` });
-      },
-      { name, opts, id: v.id, large: !!v.zoom },
-    );
+    const opts = { t: v.t ?? 0, cy: cropCy(e.slug) };
+    await page.evaluate(({ name, opts }) => import('/src/record.js').then((r) => r.still({ ...opts, name: `${name}.png` })), { name, opts });
     await waitFor(`${name}.png`);
-    await waitFor(`pub--${v.id}.jpg`);
-    if (v.zoom) {
-      await waitFor(`pub--${v.id}-large.jpg`);
-    }
     const info = await page.evaluate(async () => {
       const r = await import('/src/record.js');
       return { loop: window.__export.loop, fps: window.__export.fps, gap: r.loopGap() };
     });
     const row = { id: v.id, label: v.label, loop: info.loop, fps: info.fps, gap: +info.gap.toFixed(2), moving: info.loop > 0 };
-    // Every view gets its videos: a moving view loops whole cycles; a still one gets an 8 s push-in.
-    if (!flag('--no-video')) {
-      const loops = v.loops ?? (info.loop > 0 ? Math.max(1, Math.ceil((v.seconds ?? 8) / info.loop - 1e-6)) : 1);
-      for (const size of [1080, 2160]) {
-        const file = `${name}-${size}.mp4`;
-        const t0 = Date.now();
-        const r = await page.evaluate(({ size, file, loops, opts }) => import('/src/record.js').then((m) => m.video({ size, loops, name: file, zoom: opts.zoom, focus: opts.focus, t0: opts.t })), { size, file, loops, opts });
-        await waitFor(file);
-        log(`  ${file}: ${r.frames} frames, ${r.seconds.toFixed(2)} s (${((Date.now() - t0) / 1000).toFixed(0)} s to make)`);
-        row.video = info.loop > 0 ? `${r.seconds.toFixed(2)} s, ${loops} loop${loops > 1 ? 's' : ''} at ${info.fps} fps` : `${r.seconds.toFixed(0)} s slow push-in, loops`;
-      }
+    // A view that moves gets its video: whole loops, at least 8 s.
+    if (!flag('--no-video') && row.moving) {
+      const loops = v.loops ?? Math.max(1, Math.ceil((v.seconds ?? 8) / info.loop - 1e-6));
+      const file = `${name} reel.mp4`;
+      const t0 = Date.now();
+      const r = await page.evaluate(({ file, loops, opts }) => import('/src/record.js').then((m) => m.video({ loops, name: file, shape: 'reel', t0: opts.t }).then(({ frames, seconds }) => ({ frames, seconds }))), { file, loops, opts });
+      await waitFor(file);
+      log(`  ${file}: ${r.frames} frames, ${r.seconds.toFixed(2)} s (${((Date.now() - t0) / 1000).toFixed(0)} s to make)`);
+      row.video = `${r.seconds.toFixed(2)} s, ${loops} loop${loops > 1 ? 's' : ''} at ${Math.min(60, info.fps)} fps`;
     }
     piece.views.push(row);
     log(`  ${name}: still${row.video ? ', video' : ''}${info.loop ? `, loop ${info.loop.toFixed(2)} s, end-to-start gap ${row.gap}` : ''}`);
@@ -124,11 +115,12 @@ for (const e of pieces) {
   // Every view in one grid.
   await page.evaluate(
     async ({ slug, ids }) => {
-      const n = ids.length, cols = Math.ceil(Math.sqrt(n)), rows = Math.ceil(n / cols), S = 2160, gap = 24;
-      const cell = Math.floor((S - gap * (cols + 1)) / cols);
+      // 3:4 tiles edge to edge, three across, as the profile grid shows them.
+      const n = ids.length, cols = 3, rows = Math.ceil(n / cols), S = 2160;
+      const cell = S / cols, ch = (cell * 4) / 3;
       const c = document.createElement('canvas');
       c.width = S;
-      c.height = gap + rows * (cell + gap);
+      c.height = rows * ch;
       const g = c.getContext('2d');
       g.fillStyle = '#fff';
       g.fillRect(0, 0, c.width, c.height);
@@ -136,7 +128,7 @@ for (const e of pieces) {
         const img = new Image();
         img.src = `/views/${slug}/${id}.jpg?${Date.now()}`;
         await img.decode();
-        g.drawImage(img, gap + (i % cols) * (cell + gap), gap + Math.floor(i / cols) * (cell + gap), cell, cell);
+        g.drawImage(img, (i % cols) * cell, Math.floor(i / cols) * ch, cell, ch);
       }
       const a = document.createElement('a');
       a.href = URL.createObjectURL(await new Promise((r) => c.toBlob(r, 'image/png')));
@@ -178,7 +170,7 @@ function credits(e, views, piece) {
   lines.push('', 'Files, in carousel order:');
   for (const [i, v] of views.entries()) {
     const row = piece.views[i];
-    lines.push(`${nn(i + 1)} ${v.id}.png  ${v.label}. ${v.note ?? ''}${row?.video ? `\n   ${nn(i + 1)} ${v.id}-1080.mp4 / -2160.mp4  moving: ${row.video}` : ''}`);
+    lines.push(`${nn(i + 1)} ${v.id}.png  ${v.label}. ${v.note ?? ''}${row?.video ? `\n   ${nn(i + 1)} ${v.id}.mp4  moving: ${row.video}` : ''}`);
   }
   lines.push('all-views.png  every view in one grid.');
   return lines.join('\n') + '\n';
@@ -189,10 +181,8 @@ function readme(report) {
     'Experiments, ready to post',
     '',
     'One folder per piece, named by its number in the gallery. In each:',
-    '- NN <view>.png: every view at 2160 x 2160 px, in carousel order (01 is the hero).',
-    '- NN <view>-1080.mp4: a video of EVERY view, H.264 at 1080 x 1080 (what Instagram shows). Moving views are whole loops;',
-    '  a view that holds still is an 8 s slow push-in that eases out and back. All loop exactly; set the post to loop.',
-    '- NN <view>-2160.mp4: the same at 2160 x 2160, for masters and other platforms.',
+    '- NN <view>.png: every view as a 3:4 Instagram post, 1080 x 1440 PNG in sRGB (the profile grid shows it whole), in carousel order (01 is the hero).',
+    '- NN <view> reel.mp4: every view that moves as a 9:16 reel, 1080 x 1920 H.264 at 25 Mbit/s, whole loops of at least 8 s.',
     '- all-views.png: the set in one grid.',
     '- caption.txt: the caption to paste.',
     '- credits.txt: typefaces, copy and tools, and what must be licensed before posting.',
@@ -203,6 +193,6 @@ function readme(report) {
   const blocked = report.filter((p) => blocking(e(p.slug)).length);
   L.push(...(blocked.length ? blocked.map((p) => `- ${p.number} (${p.slug}): ${blocking(e(p.slug)).join(' ')}`) : ['- none']));
   L.push('', 'Pieces:');
-  for (const p of report) L.push(`- ${p.number} (${p.slug}): ${p.views.length} views, each with its video (${p.views.filter((v) => v.moving).length} moving)`);
+  for (const p of report) L.push(`- ${p.number} (${p.slug}): ${p.views.length} views, ${p.views.filter((v) => v.moving).length} with motion`);
   return L.join('\n') + '\n';
 }

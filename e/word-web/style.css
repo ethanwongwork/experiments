@@ -2,7 +2,7 @@ body {
   background: #000;
 }
 
-/* The poster as large as the stage allows, square. */
+/* The 9:16 reel as large as the stage allows, letterboxed. */
 #stage {
   display: grid;
   place-items: center;
@@ -21,7 +21,10 @@ body {
 }
 
 .is-thumb .poster {
-  width: 100vw;
-  height: 100vh;
-  aspect-ratio: auto;
+  width: min(100vw, calc(100vh * var(--ratio, 1)));
+}
+
+/* ?format=post: a 4:5 carousel slide. */
+[data-format='post'] .poster {
+  aspect-ratio: 4 / 5;
 }

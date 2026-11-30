@@ -16,7 +16,9 @@ npm run dev          # http://localhost:5190
 npm run new -- "Title" Type          # scaffold e/title/ as the next number (DOM)
 npm run new -- "Title" 3D three      # scaffold with a three.js canvas
 npm run thumbs                       # capture public/thumbs/*.jpg (all)
-node scripts/export-set.mjs           # every piece's views at once: 2160 png, looping mp4s, captions, credits
+node scripts/export-set.mjs           # every piece's views for Instagram: 3:4 posts (png), 9:16 reels (mp4), captions, credits
+node scripts/previews.mjs             # the galleries' cards and moving previews (public/views)
+node scripts/draft-thumbs.mjs         # the home page's stills of the active drafts
 npm run thumbs 003 005               # only these
 npm run build                        # static site in dist/ (relative paths, host anywhere)
 ```
@@ -29,7 +31,7 @@ the panel with `panel.controls(...)` and `panel.details(...)`; its description a
 in `experiments.json`.
 
 Numbering: pieces carry a `number` in the registry (1, 2, 3…); `draft: true` keeps one out of
-the gallery. The six first sketches are drafts.
+the gallery; `archived: true` marks one set aside (Eddy) whose source is kept.
 
 ## Layout
 
@@ -77,14 +79,47 @@ Pour (8) reads PP Right Serif Mono and PP Kyoto from the fonts installed on the 
 ## Views and exports
 
 Each piece lists its views in `public/views/<slug>/views.json` (carousel order, hero first):
-`{ id, label, note, params, video?, t?, zoom?, focus? }`. The viewer shows them as a gallery
-below the piece; a card opens its view live (its `params` are the page's URL), and a close-up
-(`zoom`, applied by the exporter) opens its still. A piece makes itself exportable with
-`exportable({ loop, fps, render(t, size) })` from `src/export.js`: `render` draws any moment
-at any size, the same every time, and `loop` is a seamless loop (the piece at `loop` is the
-piece at 0). `scripts/export-set.mjs` draws every view frame by frame (`src/record.js`): a
-2160 px PNG, and for moving views H.264 MP4s at 1080 and 2160 of whole loops, at least 8 s.
-It checks each loop's end against its start (the gap must be 0), writes each piece's caption
-and credits (flagging typefaces that may not be posted), an all-views grid and the gallery
-stills, into `exports/` (git-ignored), for a batch; any single view can also be exported from the viewer (Video or Image under its card, at the size and quality chosen above the views).
+`{ id, label, note, params, video?, t? }`, with an optional top-level `cy` (where the 3:4 crop
+centres, as a fraction of the frame's height; 0.5 by default). There are no close-ups: a view
+is the whole frame, and a piece that wants its figure larger offers that as one of its own
+choices (Area Cross's Size: Huge). A piece makes itself exportable with
+`exportable({ loop, fps, render(t, size), seamless? })` from `src/export.js`: `render` draws
+any moment at any size, the same every time, and `loop` is a seamless loop (the piece at
+`loop` is the piece at 0; `seamless: false` when the piece never repeats).
 
+Every export is made for Instagram at its best (`src/record.js`, `SHAPES`), 1080 wide (the
+widest it keeps), sRGB:
+- a still is a 3:4 post, 1080 × 1440 PNG: the tallest shape the feed shows and exactly the
+  profile grid's tile (the reel's middle, or the piece composed for it with `?format=post`);
+- motion is a 9:16 reel, 1080 × 1920, or a 3:4 post as video: H.264 at 25 Mbit/s, whole
+  loops of at least 8 s at the piece's own frame rate (60 at most).
+
+In the viewer, every view's tile has Export (a still, and for a view that moves a reel or a
+moving post), the panel has Export for the view on screen, and Export all at the top zips the
+set with its caption. `scripts/export-set.mjs` makes the same files for every piece into
+`exports/` (git-ignored), with each piece's caption, credits (flagging typefaces that may not
+be posted) and an all-views sheet; it checks each loop's end against its start (the gap must
+be 0).
+
+The galleries always move and show 3:4 tiles edge to edge, as the profile grid does:
+`scripts/previews.mjs` makes each view's card (`<id>.jpg`, 720 × 960, committed) and, when it
+moves, its preview (`<id>.mp4`, 720 × 960 at 4 Mbit/s, whole loops up to 12 s, else 12 s that
+dissolve into the start; git-ignored, so run it after a fresh clone or a change to a piece).
+The home page plays each piece's hero preview, then lists the active drafts
+(`profile/drafts.json`; stills from `scripts/draft-thumbs.mjs`).
+
+## Reels and the profile preview
+
+Every piece is a full-screen reel, 9:16 at 1080 × 1920 (`src/frame.js`). Pieces that fill the
+frame edge to edge ignore the Reels no-go bands; pieces that sit in the frame keep everything
+inside `STAGE` (inside the bands and the profile grid's 3:4 crop). `?guides` draws both;
+`node scripts/check-reel.mjs <slug>` checks size, loop and placement and saves stills.
+
+`node scripts/profile.mjs` records each piece's hero as a 720 × 1280 reel preview and a cover,
+and writes `profile/dist/index.html` (from `profile/template.html`): the gallery as a profile
+grid, with a reel viewer that shows the app's UI, the no-go bands and the grid crop. It is
+published as a claude.ai artifact; republish the same file to update it.
+
+### Gallery view and carousels
+
+`profile/posts.json` sets how each piece is posted: a reel of its hero by default, a carousel of chosen views cut to 3:4 (or composed for it), `post: false` to keep it off the grid (Area Cross is the profile picture), and `alts` for other ways to post it (Word Web's words joined into one reel). `node scripts/profile-sets.mjs [slug…]` renders every view as a still for the artifact's Gallery view, the carousel slides (videos where the view moves) and the profile picture; then `node scripts/profile.mjs --html-only` rebuilds the page.

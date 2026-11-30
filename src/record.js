@@ -1,9 +1,20 @@
-// Frame-exact exports, run inside a piece's page by scripts/export-set.mjs. Every frame is drawn
-// at its own moment by the piece's render(t, size) and encoded in order, so a loop closes
-// exactly and nothing depends on how fast the machine is.
+// Frame-exact exports. Every frame is drawn at its own moment by the piece's render(t, size)
+// and encoded in order, so a loop closes exactly and nothing depends on how fast the machine is.
+//
+// Every piece is drawn as a full-screen reel, 9:16 (src/frame.js). Exports come in the two
+// shapes Instagram shows at their best (SHAPES), both 1080 wide, the widest it keeps:
+//   reel  1080 x 1920 (9:16), the whole frame: motion is posted as a reel.
+//   post  1080 x 1440 (3:4), the tallest feed post and exactly the profile grid's tile: the
+//         middle of the reel (the grid's own crop, y 240 to 1680), or the piece composed for it
+//         when the view asks for ?format=post.
+// Stills are sRGB PNG; motion is H.264 at 25 Mbit/s, whole loops of at least 8 s, at the
+// piece's own frame rate (60 at most).
 import { Muxer, ArrayBufferTarget } from 'mp4-muxer';
 
-const save = (blob, name) => {
+export const SHAPES = { reel: { w: 1080, h: 1920, label: '9:16 reel' }, post: { w: 1080, h: 1440, label: '3:4 post' } };
+export const ENCODE = { bitrate: 25e6, maxFps: 60 };
+
+export const save = (blob, name) => {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = name;
@@ -12,44 +23,69 @@ const save = (blob, name) => {
   setTimeout(() => (URL.revokeObjectURL(a.href), a.remove()), 4000);
 };
 
-/** The piece at `t`, `size` px square; with `zoom` and `focus` a crop of it drawn larger. */
+const canvas = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
+const blobOf = (c, type = 'image/png', q) => (c.convertToBlob ? c.convertToBlob({ type, quality: q }) : new Promise((r) => c.toBlob(r, type, q)));
+
+/**
+ * The piece at `t`, `size` px wide and 9:16 (a reel); with `zoom` and `focus` a crop of it
+ * drawn larger. `focus` is the centre of the crop, as fractions of the width and height.
+ */
 export function frame(t, size, { zoom = 1, focus = [0.5, 0.5], ex = window.__export } = {}) {
-  if (zoom <= 1) return ex.render(t, size);
+  if (!zoom || zoom <= 1) return ex.render(t, size);
   const big = ex.render(t, Math.round(size * zoom));
-  const c = document.createElement('canvas');
-  c.width = c.height = size;
-  const g = c.getContext('2d', { colorSpace: 'display-p3' });
-  const B = big.width, s = size;
-  const x = Math.min(B - s, Math.max(0, focus[0] * B - s / 2)), y = Math.min(B - s, Math.max(0, focus[1] * B - s / 2));
-  g.drawImage(big, x, y, s, s, 0, 0, s, s);
+  const c = canvas(size, Math.round((big.height / big.width) * size));
+  const BW = big.width, BH = big.height, w = c.width, h = c.height;
+  const x = Math.min(BW - w, Math.max(0, focus[0] * BW - w / 2)), y = Math.min(BH - h, Math.max(0, focus[1] * BH - h / 2));
+  c.getContext('2d', { colorSpace: 'display-p3' }).drawImage(big, x, y, w, h, 0, 0, w, h);
   return c;
 }
 
-const blobOf = (canvas, type = 'image/png', q) =>
-  canvas.convertToBlob ? canvas.convertToBlob({ type, quality: q }) : new Promise((r) => canvas.toBlob(r, type, q));
+/**
+ * The middle of a frame cut to another shape: `ratio` is height over width (4/3 for 3:4),
+ * `cy` the crop's centre as a fraction of the frame's height (0.5, the profile grid's own crop).
+ */
+export function cropTo(c, ratio, cy = 0.5) {
+  const w = c.width, h = Math.round((ratio * w) / 2) * 2;
+  if (Math.abs(h - c.height) < 2) return c;
+  const out = canvas(w, h);
+  const y = Math.min(c.height - h, Math.max(0, cy * c.height - h / 2));
+  out.getContext('2d').drawImage(c, 0, y, w, h, 0, 0, w, h);
+  return out;
+}
 
-/** Saves a PNG of the piece at `t`, and a JPEG of it at `thumb` px for the views gallery. */
-export async function still({ t = 0, size = 2160, name, thumb = 0, thumbName, zoom, focus, ex }) {
-  const c = frame(t, size, { zoom, focus, ex });
-  save(await (name.endsWith('.jpg') ? blobOf(c, 'image/jpeg', 0.9) : blobOf(c)), name);
-  if (thumb) {
-    const s = document.createElement('canvas');
-    s.width = s.height = thumb;
-    s.getContext('2d').drawImage(c, 0, 0, thumb, thumb);
-    save(await blobOf(s, 'image/jpeg', 0.88), thumbName);
-  }
+/** The piece at `t` in `shape` ('reel' or 'post'), `w` px wide (1080 by default). */
+export function shaped(t, shape = 'post', { w = SHAPES[shape].w, cy, ex = window.__export } = {}) {
+  const S = SHAPES[shape], h = Math.round((S.h / S.w) * w / 2) * 2;
+  let c = ex.render(t, w);
+  if (shape === 'post') c = cropTo(c, S.h / S.w, cy);
+  if (c.width === w && c.height === h) return c;
+  const out = canvas(w, h);
+  const g = out.getContext('2d');
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(c, 0, 0, w, h);
+  return out;
+}
+
+/** A still as a PNG, 1080 wide in `shape`. Resolves to { blob, name }; saves it unless `download` is false. */
+export async function still({ t = 0, name = 'still.png', shape = 'post', cy, ex = window.__export, download = true }) {
+  const blob = await blobOf(shaped(t, shape, { cy, ex }));
+  if (download) save(blob, name);
+  return { blob, name };
+}
+
+/** A 3:4 JPEG of the view, `size` px wide, for the galleries' cards (the profile grid's tile). */
+export async function card({ t = 0, size = 720, cy, ex = window.__export, quality = 0.9 }) {
+  return blobOf(shaped(t, 'post', { w: size, cy, ex }), 'image/jpeg', quality);
 }
 
 /** How far the loop's end is from its start: mean difference per channel, 0–255. */
-export function loopGap(size = 360) {
-  const ex = window.__export;
+export function loopGap(size = 360, ex = window.__export) {
   if (!ex.loop) return 0;
   const read = (t) => {
-    const c = document.createElement('canvas');
-    c.width = c.height = size;
-    const g = c.getContext('2d', { willReadFrequently: true });
-    g.drawImage(ex.render(t, size), 0, 0);
-    return g.getImageData(0, 0, size, size).data;
+    const f = ex.render(t, size);
+    const g = canvas(f.width, f.height).getContext('2d', { willReadFrequently: true });
+    g.drawImage(f, 0, 0);
+    return g.getImageData(0, 0, f.width, f.height).data;
   };
   const a = read(0), b = read(ex.loop);
   let d = 0;
@@ -57,49 +93,137 @@ export function loopGap(size = 360) {
   return d / ((a.length / 4) * 3);
 }
 
-/**
- * Saves an MP4 (H.264, high profile) of `loops` whole loops at `size` px and `fps`, drawn
- * frame by frame. The last frame is one frame short of the loop, so played on repeat it
- * runs on without a stutter.
- */
-export async function video({ size = 1080, fps, loops = 1, seconds, bitrate, name, zoom, focus, t0 = 0, ex = window.__export, onProgress }) {
-  // A view that doesn't move gets an 8 s slow push-in that eases out and back, so its video
-  // loops too; the piece is drawn once, larger, and cropped each frame.
-  const still = !ex.loop;
-  fps ??= still ? 30 : ex.fps;
-  const total = still ? 8 : (seconds ?? ex.loop * loops);
-  const z0 = zoom ?? 1, PUSH = 0.08;
-  const base = still ? ex.render(t0, Math.ceil(size * z0 * (1 + PUSH))) : null;
-  const crop = (i) => {
-    const e = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (total * fps));
-    const side = (size * (1 + PUSH)) / (1 + PUSH * e), B = base.width, f = focus ?? [0.5, 0.5];
-    const c = document.createElement('canvas');
-    c.width = c.height = size;
-    const x = Math.min(B - side, Math.max(0, f[0] * B - side / 2)), y = Math.min(B - side, Math.max(0, f[1] * B - side / 2));
-    const g = c.getContext('2d', { colorSpace: 'display-p3' });
-    g.imageSmoothingQuality = 'high';
-    g.drawImage(base, x, y, side, side, 0, 0, size, size);
-    return c;
-  };
-  const n = Math.round(total * fps);
-  const muxer = new Muxer({ target: new ArrayBufferTarget(), video: { codec: 'avc', width: size, height: size, frameRate: fps }, fastStart: 'in-memory' });
+/** Whole loops, at least `min` seconds of them. */
+export const loopsFor = (ex, min = 8) => (ex.loop > 0 ? Math.max(1, Math.ceil(min / ex.loop - 1e-6)) : 1);
+
+const even = (n) => Math.round(n / 2) * 2;
+
+async function encode({ w, h, fps, n, bitrate, draw, onProgress }) {
+  const muxer = new Muxer({ target: new ArrayBufferTarget(), video: { codec: 'avc', width: w, height: h, frameRate: fps }, fastStart: 'in-memory' });
   let failed = null;
   const enc = new VideoEncoder({ output: (chunk, meta) => muxer.addVideoChunk(chunk, meta), error: (e) => (failed = e) });
-  enc.configure({ codec: size > 1920 ? 'avc1.640033' : 'avc1.640032', width: size, height: size, bitrate: bitrate ?? (size > 1920 ? 60e6 : 20e6), framerate: fps, latencyMode: 'quality', avc: { format: 'avc' } });
+  // High profile; level 5.1 above 1080 wide, else 5.0 (1080 x 1920 at up to 60 fps).
+  enc.configure({ codec: w > 1080 ? 'avc1.640033' : 'avc1.640032', width: w, height: h, bitrate, framerate: fps, latencyMode: 'quality', avc: { format: 'avc' } });
   for (let i = 0; i < n; i++) {
-    const c = still ? crop(i) : frame(i / fps, size, { zoom, focus, ex });
-    const vf = new VideoFrame(c, { timestamp: Math.round((i * 1e6) / fps), duration: Math.round(1e6 / fps) });
-    enc.encode(vf, { keyFrame: i % (fps * 2) === 0 });
+    const vf = new VideoFrame(draw(i), { timestamp: Math.round((i * 1e6) / fps), duration: Math.round(1e6 / fps) });
+    enc.encode(vf, { keyFrame: i % Math.round(fps * 2) === 0 });
     vf.close();
     if (enc.encodeQueueSize > 8) await new Promise((r) => setTimeout(r, 0));
     if (failed) throw failed;
-    if (onProgress && i % 15 === 0) {
+    if (onProgress && i % 10 === 0) {
       onProgress(i / n);
       await new Promise((r) => setTimeout(r, 0));
     }
   }
   await enc.flush();
   muxer.finalize();
-  save(new Blob([muxer.target.buffer], { type: 'video/mp4' }), name);
-  return { frames: n, seconds: n / fps };
+  return new Blob([muxer.target.buffer], { type: 'video/mp4' });
+}
+
+/** Draws `c` into a w x h canvas when it isn't that size already. */
+const fit = (c, w, h) => {
+  if (c.width === w && c.height === h) return c;
+  const d = canvas(w, h);
+  d.getContext('2d').drawImage(c, 0, 0, w, h);
+  return d;
+};
+
+/**
+ * An MP4 (H.264, high profile) of `loops` whole loops (by default at least 8 s) at the piece's
+ * own frame rate (60 at most), from `t0`, `size` px wide: the whole reel, or with `shape: 'post'`
+ * (or a `ratio`, height over width) its middle cut around `cy`. The last frame is one frame short
+ * of the loop, so played on repeat it runs on without a stutter. A view that holds still gets an
+ * 8 s slow push-in that eases out and back, so its video loops too. Resolves to
+ * { blob, name, frames, seconds }; saves it too unless `download` is false.
+ */
+export async function video({ size = 1080, fps, loops, seconds, bitrate = ENCODE.bitrate * (size / 1080) ** 2, name = 'motion.mp4', zoom, focus, t0 = 0, ex = window.__export, onProgress, shape, ratio, cy, download = true }) {
+  if (shape === 'post') ratio = SHAPES.post.h / SHAPES.post.w;
+  const still = !ex.loop;
+  fps = Math.min(ENCODE.maxFps, fps ?? ex.fps ?? 30);
+  loops ??= loopsFor(ex);
+  const total = still ? 8 : (seconds ?? ex.loop * loops);
+  const probe = ex.render(t0, 64);
+  const aspect = Math.abs(probe.height / probe.width - 16 / 9) < 0.02 ? 16 / 9 : probe.height / probe.width;
+  const height = even((ratio ?? aspect) * size);
+  const z0 = zoom ?? 1, PUSH = 0.08;
+  const base = still ? ex.render(t0, Math.ceil(size * z0 * (1 + PUSH))) : null;
+  const push = (i) => {
+    const e = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (total * fps));
+    const k = (1 + PUSH) / (1 + PUSH * e), BW = base.width, BH = base.height, f = focus ?? [0.5, 0.5];
+    const fh = Math.round(aspect * size), sw = size * k, sh = (sw * fh) / size;
+    const c = canvas(size, fh);
+    const x = Math.min(BW - sw, Math.max(0, f[0] * BW - sw / 2)), y = Math.min(BH - sh, Math.max(0, f[1] * BH - sh / 2));
+    const g = c.getContext('2d', { colorSpace: 'display-p3' });
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(base, x, y, sw, sh, 0, 0, size, fh);
+    return c;
+  };
+  const n = Math.round(total * fps);
+  const blob = await encode({
+    w: size, h: height, fps, n, bitrate, onProgress,
+    draw: (i) => {
+      let c = still ? push(i) : frame(t0 + i / fps, size, { zoom, focus, ex });
+      if (ratio) c = cropTo(c, ratio, cy);
+      return fit(c, size, height);
+    },
+  });
+  if (download) save(blob, name);
+  return { blob, name, frames: n, seconds: n / fps };
+}
+
+/**
+ * Saves one MP4 of several parts back to back, each `seconds` long from its own `t0`, cut
+ * hard from one to the next: `parts` are exportables (each a piece's window.__export, from
+ * iframes on one page). Same encoding as video(); `ratio`/`cy` crop every frame as there.
+ */
+export async function sequence({ parts, size = 720, fps = 30, bitrate = 3.5e6, name, ratio, cy }) {
+  const probe = parts[0].ex.render(0, 64);
+  const aspect = Math.abs(probe.height / probe.width - 16 / 9) < 0.02 ? 16 / 9 : probe.height / probe.width;
+  const height = even((ratio ?? aspect) * size);
+  const steps = parts.flatMap((p) => Array.from({ length: Math.round(p.seconds * fps) }, (_, j) => [p, j]));
+  const blob = await encode({
+    w: size, h: height, fps, n: steps.length, bitrate,
+    draw: (i) => {
+      const [p, j] = steps[i];
+      let c = p.ex.render((p.t0 ?? 0) + j / fps, size);
+      if (ratio) c = cropTo(c, ratio, cy);
+      return fit(c, size, height);
+    },
+  });
+  save(blob, name);
+  return { frames: steps.length, seconds: steps.length / fps };
+}
+
+/**
+ * A 3:4 MP4 for the galleries' cards, `width` px wide: whole loops when one is `max` seconds or
+ * shorter, else `max` seconds whose last `fade` seconds dissolve into the moment before the
+ * start, so it loops without a jump either way.
+ */
+export async function preview({ width = 720, bitrate = 4e6, max = 12, fade = 0.75, t0 = 0, cy, ex = window.__export }) {
+  if (!(ex.loop > 0)) throw new Error('this view holds still');
+  const fps = Math.min(30, ex.fps ?? 30);
+  const whole = ex.seamless !== false && ex.loop <= max;
+  // The moment just before the start: a loop's end, or, for a piece that never repeats, earlier.
+  const before = (left) => (ex.seamless === false ? t0 - left : t0 + ex.loop - left);
+  const seconds = whole ? ex.loop * Math.max(1, Math.floor(max / 2 / ex.loop)) : max;
+  const n = Math.round(seconds * fps);
+  const h = even((SHAPES.post.h / SHAPES.post.w) * width);
+  const c = canvas(width, h);
+  const g = c.getContext('2d');
+  g.imageSmoothingQuality = 'high';
+  const at = (t) => shaped(t, 'post', { w: width, cy, ex });
+  const blob = await encode({
+    w: width, h, fps, n, bitrate,
+    draw: (i) => {
+      g.globalAlpha = 1;
+      g.drawImage(at(t0 + i / fps), 0, 0);
+      const left = seconds - i / fps;
+      if (!whole && left < fade) {
+        g.globalAlpha = 1 - left / fade;
+        g.drawImage(at(before(left)), 0, 0);
+      }
+      return c;
+    },
+  });
+  return { blob, seconds: n / fps, whole };
 }

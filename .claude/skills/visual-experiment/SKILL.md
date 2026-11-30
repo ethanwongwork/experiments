@@ -35,7 +35,7 @@ Slug          e/<slug>, short, lowercase, hyphenated
 Name          a plain description, 1 to 3 lines, sentence case, no invented title
               (“Hiragana, katakana and Latin glyphs, set as one block of type”)
 Kind          Type · Vector · Color · 3D · Interaction · Poster
-Format        1:1 square
+Format        9:16 full-screen reel, 1080 x 1920 (section 2)
 Margins       tight: see section 2
 Idea          one sentence: the system that makes the image (what decides where things go)
 References    the owner's images, and what is taken from each (a layout, a texture, a rule)
@@ -51,9 +51,19 @@ Tools         fontkit / opentype.js, Canvas 2D, SVG, three.js, GSAP … only wha
 
 ## 2. Format and margins
 
-- **Square, 1:1**, unless the owner names another ratio. Later pieces used 4:5 and 3:4 only
-  because the owner asked. The ratio goes in the registry (`"ratio": "1/1"`) and the
-  colophon (`Format: Square, 1:1`).
+- **A full-screen reel, 9:16, 1080 x 1920** (owner, 2026-11-21: every piece posts as a
+  full-screen Reel and shows in the profile grid). It replaced the 1:1 square. The registry
+  says `"ratio": "9/16"`; the colophon says `Format: Full-screen reel, 9:16 (1080 × 1920)`.
+- **Safe zones** (`src/frame.js`). The Reels app covers the top 220 px and the bottom 450 px
+  and keeps 35 px clear at each side; the profile grid shows only the middle 3:4 (1080 x 1440,
+  y 240 to 1680).
+  - A piece that **fills the frame edge to edge** (a texture, a field, a pattern, a block of
+    type) ignores the no-go bands and covers all 1080 x 1920.
+  - A piece that **sits in the frame** (an object, a diagram, anything with labels) keeps all
+    of it inside `STAGE`: x 35 to 1045, y 240 to 1470, centred on y 855, so it reads in the
+    reel and in the grid. The ground still runs edge to edge.
+  - `?guides` (or `node scripts/check-reel.mjs <slug>`) draws the bands and crops to check.
+- The margin rules below apply inside whichever area the piece uses.
 - **Tight margins.** For a type-led piece the margin on every side is **one word space at
   the piece's type size** (Glyph Flow: `m = space`). For anything else (vector, colour, 3D)
   use **1% of the side**, about 11 px at 1080 (owner, 2026-11-10). Never more than 2% unless
@@ -67,7 +77,7 @@ Tools         fontkit / opentype.js, Canvas 2D, SVG, three.js, GSAP … only wha
   owner asks for it (experiment 5, 2026-11-10: "ribbons of text that exit the frame"). Then
   the square cuts the strands on purpose, on at least two sides, and the margin rule doesn't
   apply. Say so in the brief (`Margins: bleed`). Keep at least one view inside the margins.
-- Draw at a logical 1080 and **export at 2160 px** (Instagram shows 1080).
+- Draw at a logical 1080 x 1920 (a 9:16 reel). Exports are set automatically for Instagram (owner, 2026-11-29; `src/record.js`): stills as 3:4 posts, 1080 x 1440 PNG (the profile grid's tile), motion as 9:16 reels, 1080 x 1920 H.264 at 25 Mbit/s.
 
 ## 3. Typeface
 
@@ -129,7 +139,8 @@ A finished piece is a set, not one image. **It has as many views as the idea nee
 which is also the carousel order. Glyph Flow has nine:
 
 1. **Hero**: the default, the whole sheet.
-2. **Details** at 2.5× and 6×: close enough to read the copy and see the seams.
+2. **No close-ups** (owner, 2026-11-29): every view is the whole frame. When the figure
+   should read larger, make that one of the piece's own choices (Area Cross's Size: Huge).
 3. **Variations, one change each**: type size (fine, large), script or character set,
    ground. Each changes only what its label names.
 4. **All views**: an overview grid of the set.
@@ -167,7 +178,7 @@ full screen piece and a right-hand panel. The panel has:
   play or pause. Everything else is locked and lives behind **G** (lil-gui).
 - **Colophon**: Typeface (with foundry and licence), Copy (source and credit), Made with,
   Format.
-- **Share**: export png (2160), export the set, export video (1080), and copy the caption.
+- **Share**: Export (still, or motion when the view moves) and copy the caption; every view card has its own Export, and Export all zips the set.
 
 The gallery UI itself: one serif face, regular weight, one size, two foreground colours,
 sentence case (no all caps), 8 px for every gap, margin and padding, links and buttons
@@ -220,9 +231,9 @@ layout is chosen.
    (`exportable({ loop, fps, render(t, size) })`, `src/export.js`; README, "Views and
    exports"). Every view's choices must be readable from the URL; `render` must draw the same
    frame every time; every moving view must close its loop exactly (the exporter's
-   end-to-start gap is 0). Then run `node scripts/export-set.mjs <slug>`, open the PNGs and
-   look at frames across the loop and across the seam (owner, 2026-11-17: every piece's
-   views sit below it in the viewer and ship as one zip for posting).
+   end-to-start gap is 0). Then run `node scripts/previews.mjs <slug>` (the galleries always
+   show every view in motion, owner 2026-11-29) and `node scripts/export-set.mjs <slug>`,
+   open the PNGs and look at frames across the loop and across the seam.
 5. Tell the owner which licences block posting.
 
 ## Decided with the owner, 2026-11-10

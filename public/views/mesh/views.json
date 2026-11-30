@@ -1,0 +1,9 @@
+{
+  "views": [
+    { "id": "hero", "label": "Hero", "params": {}, "video": true, "note": "The default, Dusk: blue and vermilion folding through a domain-warped noise field, once around in eight seconds.", "moving": true },
+    { "id": "lagoon", "label": "Lagoon", "params": {"palette": "lagoon"}, "video": true, "note": "The Lagoon palette: deep teal into mint.", "moving": true },
+    { "id": "acid", "label": "Acid", "params": {"palette": "acid"}, "video": true, "note": "The Acid palette: electric blue against acid green.", "moving": true },
+    { "id": "bloom", "label": "Bloom", "params": {"palette": "bloom"}, "video": true, "note": "The Bloom palette: magenta into pink.", "moving": true },
+    { "id": "ember", "label": "Ember", "params": {"palette": "ember"}, "video": true, "note": "The Ember palette: rust into orange.", "moving": true }
+  ]
+}

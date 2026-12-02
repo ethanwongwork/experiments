@@ -235,6 +235,10 @@ layout is chosen.
    show every view in motion, owner 2026-11-29) and `node scripts/export-set.mjs <slug>`,
    open the PNGs and look at frames across the loop and across the seam.
 5. Tell the owner which licences block posting.
+6. Options the owner should choose between go in the gallery's Studio, not a separate page
+   (owner, 2026-11-30): list them as `explore` in views.json (unique ids, label, one-line
+   note), run previews, and read the verdicts back from `studio/picks.json`. When a piece is
+   decided, its chosen views become `views` and its posting goes in `profile/posts.json`.
 
 ## Decided with the owner, 2026-11-10
 

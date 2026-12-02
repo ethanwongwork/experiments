@@ -1,12 +1,17 @@
 {
   "views": [
-    { "id": "hero", "label": "Hero", "params": {}, "video": true, "t": 0, "note": "Six centred lines, four sets of glyphs in turn, each glyph changing out from its centre and a moment after its neighbours: an 8 second loop.", "moving": true },
-    { "id": "change", "label": "A change", "params": {}, "t": 0.32, "note": "The first set turning into the second: the glyphs in the middle of the block have sprung out while those at its edges are still waiting.", "moving": true },
+    { "id": "hero", "label": "Hero", "params": {}, "video": true, "t": 0, "note": "Snap: six centred lines, four sets of glyphs, a change every second; each oval swells, pulls into its dot and springs out past its size. A 4 second loop.", "moving": true },
+    { "id": "change", "label": "A change", "params": {}, "t": 0.14, "note": "The first set turning into the second, mid-snap: the middle of the block has sprung out while its edges are still pulling in.", "moving": true },
     { "id": "sweep", "label": "Sweep", "params": {"motion": "sweep"}, "video": true, "t": 0.3, "note": "Each change runs in reading order, line by line, and left to right inside each glyph.", "moving": true },
     { "id": "together", "label": "All at once", "params": {"motion": "together"}, "video": true, "t": 0.12, "note": "Every oval of every glyph changes at the same moment.", "moving": true },
     { "id": "flip", "label": "Flip", "params": {"change": "flip"}, "video": true, "t": 0.3, "note": "Ovals flip over like coins, edge on halfway, instead of growing from their dots.", "moving": true },
     { "id": "turn", "label": "Turn", "params": {"change": "turn"}, "video": true, "t": 0.3, "note": "Ovals turn and resize in place, never passing through the dot.", "moving": true },
     { "id": "regular", "label": "Regular", "params": {"weight": "light"}, "t": 0, "note": "Geist Regular instead of Extrabold, in the same slots: thinner strokes, so fewer, smaller ovals.", "moving": true },
     { "id": "pure-blue", "label": "Pure blue", "params": {"ground": "pure"}, "t": 0, "note": "The ground at pure display blue instead of the slightly green one.", "moving": true }
+  ],
+  "explore": [
+    { "id": "pace-pop", "label": "Pop", "params": {"pace": "pop"}, "video": true, "t": 0, "note": "Every glyph nearly at once, a harder, quicker spring: one sharp pop a second (4 s loop).", "moving": true },
+    { "id": "pace-press", "label": "Press", "params": {"pace": "press"}, "video": true, "t": 0, "note": "Each oval flattens like a pressed key before it springs back as the new glyph, a beat every 1.25 s (5 s loop).", "moving": true },
+    { "id": "pace-calm", "label": "Calm (before)", "params": {"pace": "calm"}, "video": true, "t": 0, "note": "The previous timing for comparison: a change every 2 s, slower spread and spring (8 s loop).", "moving": true }
   ]
 }

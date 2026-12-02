@@ -58,51 +58,438 @@ body {
   opacity: 0.85;
 }
 
+
 .ui-head {
   display: flex;
   gap: var(--ui-space);
   justify-content: space-between;
+  align-items: baseline;
 }
 
-.x-profile {
+.g-tabs {
+  display: flex;
+  gap: calc(var(--ui-space) * 2);
+}
+
+.g-tabs a,
+.ui button,
+.ui a.g-link {
   color: var(--ui-link);
 }
 
-/* Drafts: the same 3:4 tiles, each with its name and status over its foot. */
-.drafts {
-  margin-top: calc(var(--ui-space) * 4);
+.g-tabs a[aria-current] {
+  color: var(--ui-ink);
 }
 
-.drafts-head {
+.g-soft {
+  color: var(--ui-soft);
+}
+
+.ui button {
+  all: unset;
+  cursor: pointer;
+  color: var(--ui-link);
+}
+
+.ui button:disabled {
+  cursor: progress;
+  color: var(--ui-soft);
+}
+
+.g-lede {
+  max-width: 64ch;
   margin: 0;
-  padding: var(--ui-space);
+  padding: 0 var(--ui-space) calc(var(--ui-space) * 2);
+  color: var(--ui-soft);
+}
+
+/* A tile: a 3:4 picture that is a button or link, with a small mark in its corner. */
+.ui .g-tile {
+  position: relative;
+  display: block;
+  width: 100%;
+  cursor: pointer;
+}
+
+.g-tile :is(img, video) {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  background: #f2f2f2;
+}
+
+.g-tile:hover :is(img, video) {
+  opacity: 0.88;
+}
+
+.g-badge,
+.g-up {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  padding: 0 5px;
+  color: #fff;
+  background: rgb(0 0 0 / 0.55);
+  border-radius: 3px;
+}
+
+.g-up {
+  right: auto;
+  left: 6px;
+}
+
+/* Feed: the profile as it will look, a phone-width column. */
+.g-feed {
+  max-width: 600px;
+  margin: 0 auto;
+}
+
+.g-profile {
+  display: flex;
+  gap: calc(var(--ui-space) * 2);
+  align-items: center;
+  padding: calc(var(--ui-space) * 2) var(--ui-space);
+}
+
+.g-profile div {
+  display: grid;
+}
+
+.g-avatar {
+  width: 77px;
+  height: 77px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: #f2f2f2;
+  outline: 1px solid #e6e6e6;
+}
+
+.g-grid {
+  gap: 2px;
+}
+
+/* To post: one row per post. */
+.g-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.g-row {
+  display: grid;
+  gap: var(--ui-space);
+  padding: calc(var(--ui-space) * 2) var(--ui-space);
+  border-top: 1px solid #e6e6e6;
+}
+
+.g-row-head {
+  display: grid;
+  grid-template-columns: 3ch 1fr auto;
+  gap: var(--ui-space);
+  align-items: baseline;
+}
+
+.g-row-title {
+  display: grid;
+}
+
+.g-num {
+  font-variant-numeric: tabular-nums;
+}
+
+.g-done {
+  display: flex;
+  gap: 4px;
+  align-items: baseline;
+}
+
+.g-slides {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 160px));
+  gap: 2px;
+}
+
+.g-row-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: calc(var(--ui-space) * 3);
+}
+
+@media (max-width: 760px) {
+  .g-row-body {
+    grid-template-columns: 1fr;
+  }
+}
+
+.g-caption {
+  margin: 0;
+  font: inherit;
+  white-space: pre-wrap;
+}
+
+.g-info {
+  margin: 0 0 var(--ui-space);
+  display: grid;
+  gap: 4px;
+}
+
+.g-info div {
+  display: grid;
+  grid-template-columns: 12ch 1fr;
+  gap: var(--ui-space);
+}
+
+.g-info dt {
+  color: var(--ui-soft);
+}
+
+.g-info dd {
+  margin: 0;
+}
+
+.g-warn dd {
+  color: #b3261e;
+}
+
+.g-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--ui-space) * 2);
+  align-items: baseline;
+}
+
+.g-actions a {
+  color: var(--ui-link);
+}
+
+/* Studio: each piece's options, with a verdict and a note under each. */
+.g-group {
+  padding: calc(var(--ui-space) * 2) var(--ui-space);
+  border-top: 1px solid #e6e6e6;
+}
+
+.g-group h2 {
+  margin: 0 0 var(--ui-space);
   font: inherit;
 }
 
-.drafts-grid li {
-  position: relative;
+.g-options {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: calc(var(--ui-space) * 2) 2px;
 }
 
-.draft-name,
-.draft-note {
+.g-option-body {
+  display: grid;
+  gap: 2px;
+  padding: 6px 2px 0;
+}
+
+.g-verdict {
+  display: flex;
+  gap: var(--ui-space);
+  margin-top: 4px;
+}
+
+.g-verdict button[aria-pressed='true'] {
+  color: #fff;
+  background: var(--ui-ink);
+  padding: 0 5px;
+  margin: 0 -5px;
+  border-radius: 3px;
+}
+
+.g-verdict button[data-v='pick'][aria-pressed='true'] {
+  background: #0a7a3a;
+}
+
+.g-verdict button[data-v='no'][aria-pressed='true'] {
+  background: #8f8f8f;
+}
+
+.g-note {
+  font: inherit;
+  border: 0;
+  border-bottom: 1px solid #e6e6e6;
+  padding: 2px 0;
+  background: none;
+}
+
+.g-note:focus {
+  outline: none;
+  border-bottom-color: var(--ui-ink);
+}
+
+/* The viewer: the live piece as large as the window allows, the post's details beside it. */
+.g-viewer {
+  width: 100vw;
+  height: 100vh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  background: #0d0d0d;
+}
+
+.g-viewer::backdrop {
+  background: #0d0d0d;
+}
+
+.g-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  padding: calc(var(--ui-space) * 3);
+}
+
+.g-frame {
+  height: 100%;
+  max-height: calc(100vh - 48px);
+  max-width: 100%;
+}
+
+.g-frame.is-reel {
+  aspect-ratio: 9 / 16;
+}
+
+.g-frame.is-post {
+  aspect-ratio: 3 / 4;
+}
+
+.g-frame iframe {
+  pointer-events: none;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #fff;
+}
+
+.ui .g-prev,
+.ui .g-next {
   position: absolute;
+  top: 50%;
+  translate: 0 -50%;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #111;
+  background: rgb(255 255 255 / 0.85);
+  font-size: 22px;
+}
+
+.ui .g-prev {
+  left: 16px;
+}
+
+.ui .g-next {
+  right: 16px;
+}
+
+.g-dots {
+  position: absolute;
+  bottom: 8px;
   left: 0;
   right: 0;
-  padding: 0 8px;
-  color: #fff;
-  background: rgb(0 0 0 / 0.62);
+  display: flex;
+  gap: 5px;
+  justify-content: center;
+  list-style: none;
+  margin: 0;
+  padding: 0;
 }
 
-.draft-name {
-  bottom: calc(1lh + 6px);
-  padding-top: 6px;
+.g-dots li {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.35);
 }
 
-.draft-note {
-  bottom: 0;
-  padding-bottom: 6px;
-  color: rgb(255 255 255 / 0.72);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.g-dots li.is-on {
+  background: #fff;
 }
+
+.g-side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space);
+  padding: calc(var(--ui-space) * 2);
+  overflow: auto;
+  background: var(--ui-bg);
+}
+
+.g-side p {
+  margin: 0;
+}
+
+.g-side-head {
+  display: flex;
+  justify-content: space-between;
+}
+
+@media (max-width: 760px) {
+  .g-viewer {
+    grid-template-columns: 1fr;
+    grid-template-rows: 70vh auto;
+  }
+}
+/* Export: a button that opens its choices just under it. */
+.x-export {
+  position: relative;
+  display: inline-block;
+}
+
+.x-export-menu {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 4px);
+  left: 0;
+  display: grid;
+  gap: 2px;
+  min-width: max-content;
+  padding: 6px 10px;
+  background: var(--ui-bg, #fff);
+  outline: 1px solid var(--ui-soft);
+}
+
+.x-export-menu[hidden] {
+  display: none;
+}
+
+.x-export button {
+  all: unset;
+  cursor: pointer;
+  color: var(--ui-link, #0a3cff);
+}
+
+.x-export button:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.x-export button:focus-visible {
+  outline: 1px solid var(--ui-link, #0a3cff);
+  outline-offset: 2px;
+}
+
+.x-export > button:disabled {
+  cursor: progress;
+  color: var(--ui-soft);
+  text-decoration: none;
+}
+

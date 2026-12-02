@@ -103,10 +103,20 @@ be 0).
 
 The galleries always move and show 3:4 tiles edge to edge, as the profile grid does:
 `scripts/previews.mjs` makes each view's card (`<id>.jpg`, 720 × 960, committed) and, when it
-moves, its preview (`<id>.mp4`, 720 × 960 at 4 Mbit/s, whole loops up to 12 s, else 12 s that
+moves, its preview (`<id>.mp4`, 720 × 960 at 4 Mbit/s, whole loops up to 45 s, else 45 s that
 dissolve into the start; git-ignored, so run it after a fresh clone or a change to a piece).
-The home page plays each piece's hero preview, then lists the active drafts
-(`profile/drafts.json`; stills from `scripts/draft-thumbs.mjs`).
+The home page has three places:
+- **Feed**: the profile as it will look, the posts newest first (how each piece posts comes
+  from `profile/posts.json`: a reel of its hero unless it is a carousel of chosen slides).
+- **To post**: every post in posting order with its slides, caption, credits, licence
+  warnings, Download all (each slide as its file, plus the caption and credits, in one zip)
+  and a Posted mark (`studio/posted.json`).
+- **Studio**: what is still being decided. A piece lists its options as `explore` in its
+  views.json (same shape as `views`, unique ids; `previews.mjs` makes their cards too); drafts
+  (`draft: true`) show their views. Pick / Maybe / No and a note are saved to
+  `studio/picks.json` through the dev server, for the next round of work.
+Selecting a post opens the viewer: the live piece at full size with its slides, caption and
+downloads (← → slides, ↑ ↓ posts).
 
 ## Reels and the profile preview
 

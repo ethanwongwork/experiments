@@ -921,8 +921,9 @@ export class LetterWeb {
    * drawn over a gap in the ground, so no line touches it.
    */
   drawLook(x, scale, L = {}) {
-    const { ground, ink } = this.colors;
-    const white = this.colors === GROUNDS.white;
+    const V = PALETTE_VARIANTS[L.ramp] ?? {};
+    const { ground, ink } = V.ground ?? this.colors;
+    const white = V.ground ? !!V.ground.light : this.colors === GROUNDS.white;
     const dim = L.dim ?? 1, letterDim = L.letterDim ?? 1;
     const pal = L.palette ?? (L.rainbow ? 'rainbow' : 'ink');
     const pulse = pal === 'ink' && !!L.pulse;
@@ -1022,7 +1023,7 @@ export class LetterWeb {
       }
       const pa = now(e.a);
       if (e.a === e.b) return tint(pa, Math.sin(Math.PI * Math.min(1, Math.max(0, p / (1 + tail)))));
-      const d = ((((now(e.b) - pa) % 1) + 1.5) % 1) - 0.5;
+      const d = V.solid ? 0 : ((((now(e.b) - pa) % 1) + 1.5) % 1) - 0.5;
       const front = Math.min(1, p), back = p - tail;
       const g = x.createLinearGradient(e.a.x, e.a.y, e.b.x, e.b.y);
       const lo = Math.max(0, back);
@@ -1349,6 +1350,25 @@ export const PALETTE_VARIANTS = {
   cool: { label: 'Cool', c: 0.85, h: -14, note: 'Turned 14° cooler: reds lean pink, golds lean lime.' },
   dusk: { label: 'Dusk', c: 0.72, l: -0.06, note: 'Less chroma and a step darker: deeper, quieter.' },
   even: { label: 'Even circle', even: { L: 0.76, C: 0.13 }, note: 'The hue circle at one lightness and chroma: an even, soft rainbow.' },
+  // Explorations (2026-11-30): new hue paths, not moves of Bloom. `keys` are the stops, blended
+  // in OKLab; `step` holds each stop and cuts hard to the next; `solid` keeps each packet in its
+  // sending letter's own color (per-letter tints); `ground` puts the web on another ground.
+  ember: { label: 'Ember and teal', keys: ['#ff6a1a', '#ffb347', '#14c8c0', '#0a7fa8'], note: 'Complementary pair: hot orange against cool teal, two of each.' },
+  ultra: { label: 'Violet and lime', keys: ['#7b2cff', '#b56bff', '#c6ff3d', '#7ee000'], note: 'Complementary and electric: violet runs into acid lime.' },
+  tide: { label: 'Tide', keys: ['#0b2fd6', '#0a7cff', '#16d4ff', '#6effd2'], note: 'Analogous cool run: ultramarine through cyan to mint.' },
+  sunset: { label: 'Sunset', keys: ['#ff2a7f', '#ff3d3d', '#ff8a1f', '#ffd23f'], note: 'Analogous warm run: magenta, red, orange, gold.' },
+  duo: { label: 'Duotone, pink and blue', keys: ['#ff4fa3', '#2f6bff'], note: 'Two colors only, blending through a soft violet between.' },
+  gilt: { label: 'Duotone, gold and violet', keys: ['#ffc21a', '#6a3dff'], note: 'Two colors only, warm gold against deep violet.' },
+  tri: { label: 'Tri-tone, stepped', keys: ['#ff5a5f', '#3ee6a8', '#7f8cff'], step: true, note: 'Three flat colors (coral, mint, periwinkle), cut hard from one to the next.' },
+  signal: { label: 'Signal, stepped', keys: ['#ff3b30', '#ffcc00', '#00c7be', '#5856ff', '#ff2d95'], step: true, note: 'Five saturated flat bands with hard steps, like signal flags.' },
+  cmy: { label: 'Luminous CMY', keys: ['#00e5ff', '#ff00d4', '#fff200'], note: 'Cyan, magenta, yellow at full strength: the brightest the screen shows.' },
+  sorbet: { label: 'Sorbet', keys: ['#ffc2a8', '#ffe39a', '#b9f2c9', '#b8d4ff', '#e3c2ff'], note: 'Pastel run of five, all light, nothing loud.' },
+  ice: { label: 'Ice, one hue', keys: ['#2a5cff', '#7fb2ff', '#e8f3ff', '#7fb2ff'], note: 'A single blue from deep to near white and back: tone, not hue.' },
+  letters: { label: 'Per letter, Bloom', solid: true, note: "Bloom's colors, but each packet keeps its sending letter's own color all the way." },
+  'letters-sorbet': { label: 'Per letter, sorbet', keys: ['#ffc2a8', '#ffe39a', '#b9f2c9', '#b8d4ff', '#e3c2ff'], solid: true, note: 'Pastel per-letter tints: every letter sends its own soft color.' },
+  paper: { label: 'On paper', keys: ['#1237d6', '#d61f4e', '#0f9d6b', '#e08a00'], ground: { ground: '#f2efe8', ink: '#1a1a1a', light: true }, shade: 1, note: 'Light ground, black web, jewel-toned packets: blue, crimson, emerald, amber.' },
+  cobalt: { label: 'On cobalt', keys: ['#ffd23f', '#ff8a5c', '#ff5fa2', '#ffd23f'], ground: { ground: '#1b2fd0', ink: '#ffffff' }, note: 'Color ground: white web on cobalt blue, warm gold-to-pink packets.' },
+  acid: { label: 'On acid', keys: ['#3b1cff', '#ff1f6b', '#3b1cff'], ground: { ground: '#d9ff3a', ink: '#111111', light: true }, shade: 1, note: 'Color ground: black web on acid lime, violet and red packets.' },
 };
 const RAMPS = {};
 {
@@ -1374,7 +1394,9 @@ const RAMPS = {};
     return [L, C * Math.cos(h), C * Math.sin(h)];
   };
   for (const [name, v] of Object.entries(PALETTE_VARIANTS)) {
-    const keys = v.even
+    const keys = v.keys
+      ? v.keys.map((hex) => [toLab(hex), 1])
+      : v.even
       ? Array.from({ length: 12 }, (_, i) => {
           const h = (2 * Math.PI * (i / 12)) + 4.6; // starts at blue, as Bloom does
           return [[v.even.L, v.even.C * Math.cos(h), v.even.C * Math.sin(h)], 1];
@@ -1389,10 +1411,10 @@ const RAMPS = {};
       let k = at.length - 1;
       while (at[k] > t) k--;
       const k1 = (k + 1) % at.length, span = (k1 ? at[k1] : 1) - at[k];
-      const f = (t - at[k]) / span, e = v.even ? f : f * f * (3 - 2 * f); // eased, so each colour holds a moment
+      const f = (t - at[k]) / span, e = v.step ? 0 : v.even ? f : f * f * (3 - 2 * f); // eased, so each colour holds a moment
       const lab = keys[k][0].map((x, j) => x + (keys[k1][0][j] - x) * e);
       const rgb = toRgb(lab);
-      for (const [w, d] of [[0, 1], [1, 0.8]]) ramp[w].push(`color(display-p3 ${rgb.map((c) => (c * d).toFixed(3)).join(' ')})`);
+      for (const [w, d] of [[0, 1], [1, v.shade ?? 0.8]]) ramp[w].push(`color(display-p3 ${rgb.map((c) => (c * d).toFixed(3)).join(' ')})`);
     }
     RAMPS[name] = ramp;
   }

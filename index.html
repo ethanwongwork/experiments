@@ -5,21 +5,20 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Experiments</title>
     <meta name="description" content="One-off visual experiments in type, motion, vector, colour and 3D." />
+    <link rel="icon" href="data:," />
     <link rel="stylesheet" href="./gallery.css" />
   </head>
   <body class="ui">
     <header class="ui-head">
-      <nav class="ui-filters" aria-label="Filter by kind"></nav>
-      <a class="x-profile" href="./profile/">Profile preview</a>
+      <nav class="g-tabs" aria-label="Gallery">
+        <a href="#feed" data-tab="feed">Feed</a>
+        <a href="#post" data-tab="post">To post</a>
+        <a href="#studio" data-tab="studio">Studio</a>
+      </nav>
+      <a class="g-soft" href="./profile/">Profile preview, published version</a>
     </header>
 
-    <main>
-      <ol class="grid"></ol>
-      <section class="drafts" aria-labelledby="drafts-head">
-        <h2 id="drafts-head" class="drafts-head">Drafts</h2>
-        <ol class="grid drafts-grid"></ol>
-      </section>
-    </main>
+    <main></main>
 
     <script type="module" src="./gallery.js"></script>
   </body>

@@ -1,7 +1,8 @@
 // 1 Glyph Flow. The poster sits in the viewer beside its panel. Most choices are locked
-// (riso inks, PP Kyoto, the copy); what's open is which view of the piece you look at
-// and how it moves. The views are a small set made to post together: the hero, then
-// variations of ground, scale, type size and script, and an overview of all of them.
+// (riso inks, PP Kyoto); what's open is which view of the piece you look at and how it
+// moves. The hero is the reel: one long loop that travels through the variations (script,
+// language, type size, turbulence), each change easing in shape by shape. The other views
+// hold one variation each.
 import { createNoise2D } from 'simplex-noise';
 import { shell } from '../../src/shell.js';
 import { random } from '../../src/glyphs.js';
@@ -18,10 +19,37 @@ const fontName = Object.keys(fonts).find((n) => /PP Kyoto/.test(n)) ?? Object.ke
 
 // The locked design. Views change only what they name.
 const base = { ...flow.params, cells: 12, bands: 12, palette: 'riso', copy: 'moxon', characters: 'kana', boil: 'on', fps: 8, hold: 2 };
+// The journey's stops, in order; the loop runs from the last back to the first. `ja` is how
+// much of the copy is Japanese (each word decides by its own roll), `turbulence` 0 to 3.
+const STOPS = [
+  { characters: 'kana', size: 0.019, ja: 0, turbulence: 1 },
+  { characters: 'hiragana', size: 0.0125, ja: 0, turbulence: 0.5 },
+  { characters: 'latin', size: 0.016, ja: 0, turbulence: 1.5 },
+  { characters: 'katakana', size: 0.03, ja: 1, turbulence: 2 },
+  { characters: 'all', size: 0.022, ja: 0.5, turbulence: 2.5 },
+];
+const STEP = base.loop; // frames per stop: 8 s, one turn of the drift, so the loop closes
+const ease = (x) => x * x * x * (x * (x * 6 - 15) + 10);
+/** The journey's state at frame n: `move` frames of each stop ease to the next, the rest hold. */
+function journeyAt(n, { step = STEP, move = 40, cut = false } = {}) {
+  const N = STOPS.length;
+  const f = (((Math.round(n) % (N * step)) + N * step) % (N * step));
+  const k = Math.floor(f / step);
+  const A = STOPS[k];
+  const B = STOPS[(k + 1) % N];
+  const u = cut ? 0 : ease(Math.max(0, Math.min(1, (f - k * step - (step - move)) / move)));
+  const mix = (a, b) => a + (b - a) * u;
+  return {
+    size: mix(A.size, B.size),
+    turbulence: mix(A.turbulence, B.turbulence),
+    journey: { set: [A.characters, B.characters], mix: u, ja: mix(A.ja, B.ja) },
+  };
+}
 const VIEWS = [
-  { id: 'hero', label: 'Hero', seed: 202, note: 'The default: the whole sheet, hiragana and katakana patterns.' },
-  { id: 'detail', label: 'Detail, 2.5×', seed: 202, zoom: 2.5, focus: [0.2, 0.8], note: 'The hero’s bottom-left corner, close enough to read the copy.' },
-  { id: 'close', label: 'Close, 6×', seed: 202, zoom: 6, focus: [0.62, 0.55], note: 'A few glyphs across a seam.' },
+  { id: 'hero', label: 'Reel', seed: 202, journey: {}, note: 'The reel: one 40 second loop through the variations. Each 8 seconds the script, the type size, the share of Japanese copy and the turbulence ease to the next, shape by shape along the sweep.' },
+  { id: 'sheet', label: 'Sheet', seed: 202, note: 'The original sheet: hiragana and katakana patterns around Moxon’s copy, the map drifting home in eight seconds.' },
+  { id: 'slow', label: 'Reel, slow', seed: 202, journey: { step: STEP * 2, move: 96 }, note: 'The same journey at half the pace: 80 seconds, each change taking 12 seconds.' },
+  { id: 'cuts', label: 'Compilation', seed: 202, journey: { cut: true }, note: 'The same five stops cut together, a hard cut every 8 seconds instead of easing.' },
   { id: 'fine', label: 'Fine', seed: 202, p: { size: 0.0125 }, note: 'The hero map set in smaller type: more rows, more texture.' },
   { id: 'large', label: 'Large', seed: 27, p: { size: 0.03 }, note: 'A new map in larger type: fewer, bolder sections.' },
   { id: 'katakana', label: 'Katakana', seed: 113, p: { characters: 'katakana' }, note: 'A new map, patterns in katakana only.' },
@@ -39,7 +67,9 @@ const state = {
   turbulence: [0, 1, 2, 3].includes(Number(q.get('turbulence') ?? NaN)) ? Number(q.get('turbulence')) : base.turbulence,
   seed: q.has('seed') ? Number(q.get('seed')) : null, // G: try another map in the current view
 };
-const paramsOf = (v) => ({ ...base, ...(v.p ?? {}), motion: state.motion, turbulence: state.turbulence, background: state.background });
+const paramsOf = (v, t = 0) => ({ ...base, ...(v.p ?? {}), motion: state.motion, turbulence: state.turbulence, background: state.background, ...(v.journey ? journeyAt(t, v.journey) : {}) });
+/** Frames in one loop of a view: the journey's whole length, else the drift's 8 s. */
+const loopOf = (v) => (v.journey ? STOPS.length * (v.journey.step ?? STEP) : base.loop);
 const seedOf = (v) => (state.seed && state.view === v.id ? state.seed : v.seed);
 
 // Stage: one poster, or the overview grid.
@@ -62,7 +92,7 @@ const noiseFor = (seed) => {
  * of the frame's width and height.
  */
 function drawView(x, v, gf, t, guides = false) {
-  const p = paramsOf(v);
+  const p = paramsOf(v, t);
   const seed = seedOf(v);
   x.fillStyle = GROUNDS[p.background] ?? GROUNDS.white;
   x.fillRect(0, 0, FW, FH);
@@ -223,7 +253,7 @@ async function exportVideo() {
   const chunks = [];
   rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
   const done = new Promise((r) => (rec.onstop = r));
-  const frames = base.loop; // one whole loop
+  const frames = loopOf(v); // one whole loop
   rec.start();
   const start = performance.now();
   for (let n = 0; n < frames; n++) {
@@ -242,10 +272,10 @@ const caption = () =>
   [
     'Hiragana, katakana and Latin glyphs, set as one block of type.',
     '',
-    'A noise field is cut into organic shapes, and as each line is set the shape under it picks a repeated glyph, a letter’s accents or the copy, so sections meet at a single word space. In stop motion the map drifts and comes home while the glyphs boil. The set varies the scale, the type size, the script, the ground and the turbulence.',
+    'A noise field is cut into organic shapes, and as each line is set the shape under it picks a repeated glyph, a letter’s accents or the copy, so sections meet at a single word space. In stop motion the map drifts while the glyphs boil, and over forty seconds the sheet travels through its variations: hiragana, Latin, katakana and every script at once, the type smaller and larger, the copy turning from English to Japanese word by word, the turbulence rising and settling, each change easing in shape by shape.',
     '',
     'Type: PP Kyoto by @pangrampangram',
-    'Copy: Joseph Moxon, Mechanick Exercises on the Whole Art of Printing (1683)',
+    'Copy: Joseph Moxon, Mechanick Exercises on the Whole Art of Printing (1683), and original copy in hiragana and katakana',
     'Made with: fontkit, Canvas 2D',
   ].join('\n');
 
@@ -267,7 +297,6 @@ panel.controls(
   [
     { key: 'view', label: 'View', value: state.view, options: [...VIEWS, OVERVIEW].map((v) => ({ value: v.id, label: v.label })) },
     { key: 'turbulence', label: 'Turbulence', value: state.turbulence, options: ['None', 'Low', 'Medium', 'High'].map((label, value) => ({ value, label })) },
-    { key: 'background', label: 'Background', value: state.background, options: ['white', 'black'] },
     { label: 'Play or pause (space)', action: togglePlay },
   ],
   (key, value) => {
@@ -286,7 +315,7 @@ getFont(fontName).then((font) => {
   gf = font;
   exportable({
     get loop() {
-      return state.motion === 'still' ? 0 : base.loop / base.fps;
+      return state.motion === 'still' ? 0 : loopOf(viewOf(state.view === 'all' ? 'hero' : state.view)) / base.fps;
     },
     fps: base.fps,
     render(t, size) {

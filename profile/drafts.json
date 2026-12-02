@@ -6,13 +6,14 @@
       "title": "Paris Métro stations set in bundles of right-angle lanes",
       "kind": "Type",
       "date": "2026-11-19",
-      "status": "In progress: square draft, not yet 9:16",
+      "status": "Now a gallery piece (2026-11-30)",
       "tools": [
         "Host Grotesk",
         "WebGL"
       ],
       "record": "node scripts/record-draft.mjs drafts/arc-lanes-src/face-host.html right-angle-lanes --gl GLD --seconds 8",
-      "href": "drafts/arc-lanes-src/right-angle-lanes-motion.html"
+      "href": "drafts/arc-lanes-src/right-angle-lanes-motion.html",
+      "active": false
     },
     {
       "slug": "grain-kanji",
@@ -33,41 +34,44 @@
       "title": "The Chappe telegraph, France’s optical signal network, 1794–1854, as posters",
       "kind": "Poster",
       "date": "2026-11-19",
-      "status": "In progress: a carousel of posters (3:4), not a reel",
+      "status": "Set aside 2026-11-30 (owner)",
       "tools": [
         "HTML",
         "CSS"
       ],
       "slides": 4,
       "record": "node scripts/record-draft.mjs ~/Desktop/experiments/chappe-src/chappe.html chappe --posters '.poster' --h 960",
-      "href": "chappe-src/chappe.html"
+      "href": "chappe-src/chappe.html",
+      "active": false
     },
     {
       "slug": "curved-serif",
       "title": "A serif set on curved paths, its letters rigid, stacked and turned",
       "kind": "Type",
       "date": "2026-11-21",
-      "status": "In progress: square study pages, not yet 9:16",
+      "status": "Set aside 2026-11-30 (owner)",
       "tools": [
         "Newsreader",
         "Canvas 2D"
       ],
       "href": "drafts/curve-type/curved-serif.html",
-      "record": "node scripts/record-draft.mjs drafts/curve-type/curved-serif.html curved-serif --seconds 8"
+      "record": "node scripts/record-draft.mjs drafts/curve-type/curved-serif.html curved-serif --seconds 8",
+      "active": false
     },
     {
       "slug": "system-inspector",
       "title": "A design inspector drawn in 1-bit pixels: frame, layout, type and fill panels",
       "kind": "Interface",
       "date": "2026-11-19",
-      "status": "In progress: a carousel of six 1-bit panels (3:4); from the 8 Weather card session",
+      "status": "Now a gallery piece (2026-11-30)",
       "tools": [
         "HTML",
         "Canvas 2D"
       ],
       "href": "drafts/pixel-panel/inspector.html",
       "record": "node scripts/record-draft.mjs drafts/pixel-panel/inspector.html system-inspector --posters '.tile' --h 960",
-      "slides": 6
+      "slides": 6,
+      "active": false
     }
   ]
 }

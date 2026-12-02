@@ -1,0 +1,21 @@
+{
+  "cy": 0.4453,
+  "views": [
+    { "id": "hero", "label": "Hero", "params": {}, "t": 1, "note": "Gradient letters on black boxes cut to their ink, touching, on white: both languages a row, a 16 s flowing loop.", "moving": true }
+  ],
+  "explore": [
+    { "id": "box", "label": "Gradient boxes", "params": {"fill": "box"}, "t": 1, "note": "The gradient in the boxes, black letters.", "moving": true },
+    { "id": "flat", "label": "Two flat colors", "params": {"fill": "flat"}, "t": 1, "note": "Magenta boxes with green letters, no gradient.", "moving": true },
+    { "id": "black", "label": "On black", "params": {"ground": "black"}, "t": 1, "note": "Gradient letters on black: the boxes disappear into the ground, only the ink shows.", "moving": true },
+    { "id": "stack", "label": "Han row, then English", "params": {"arrange": "stack"}, "t": 1, "note": "Fourteen rows: each token's Han, then its English beneath.", "moving": true },
+    { "id": "en", "label": "English only", "params": {"arrange": "en"}, "t": 1, "note": "Only the English gloss, one word a row.", "moving": true },
+    { "id": "zh", "label": "Han only", "params": {"arrange": "zh"}, "t": 1, "note": "Only the Han characters, one token a row.", "moving": true },
+    { "id": "wild", "label": "Wild stretch", "params": {"stretch": "wild"}, "t": 1, "note": "Stronger condensing and extending, taller rows, more letters shrinking.", "moving": true },
+    { "id": "snap", "label": "Snap", "params": {"pace": "snap"}, "t": 1, "note": "The block re-sets in a quick step every 2 s and holds.", "moving": true },
+    { "id": "acid", "label": "Acid colors", "params": {"palette": "acid"}, "t": 1, "note": "Sky to green to lime.", "moving": true },
+    { "id": "sunset", "label": "Sunset colors", "params": {"palette": "sunset"}, "t": 1, "note": "Red to orange to yellow.", "moving": true },
+    { "id": "ocean", "label": "Ocean colors", "params": {"palette": "ocean"}, "t": 1, "note": "Blue to teal to lime.", "moving": true },
+    { "id": "mincho", "label": "Shippori Mincho", "params": {"han": "mincho"}, "t": 1, "note": "The Han in Shippori Mincho ExtraBold, wedge serifs and thin horizontals.", "moving": true },
+    { "id": "inter", "label": "Inter Tight", "params": {"latin": "inter"}, "t": 1, "note": "The English in Inter Tight Black, stretched by scale alone.", "moving": true }
+  ]
+}

@@ -42,18 +42,20 @@ function strokesAt(ch) {
 // ── The frame: 1080 x 1920, the reel's logical pixels ──
 // The piece sits in the frame: the pair, its tags and the readouts stay inside STAGE
 // (x 35 to 1045, y 240 to 1470); only the ground runs edge to edge. The two kanji stand one
-// over the other as tall as STAGE allows above one row of four readouts. Their ink runs
-// from -6 to 1004 in the em's 1000 units, so with a gap of 2% between them the stack is
-// 2.03 em: an em of 560 px, ink from y 241 to 1378. Width 70 to 180% (slant giving way as the
-// letters widen) keeps every one of the eight kanji within x 49 to 1022 over the whole loop.
-const G = 560; // each kanji's em in px
+// over the other above the readouts, with a clear band between them (owner, 2026-11-30: the
+// controls read as their own row, apart from the characters). Their ink runs from -6 to 1004
+// in the em's 1000 units, so with a gap of 2% between them the stack is 2.03 em: an em of
+// 530 px, ink from y 241 to 1317, tags kept above y 1336, ~60 px clear of the readouts' type.
+// Width 70 to 180% (slant giving way as the letters widen) keeps every one of the eight kanji
+// within x 49 to 1022 over the whole loop.
+const G = 530; // each kanji's em in px
 const PITCH = 1.02 * G; // from the top kanji's em to the bottom one's
 const CX = STAGE.cx;
 const OX = CX - G / 2;
 const OY = STAGE.y + 4;
 const S = G / 1000;
 const U = G / 270; // marks, tags and hairlines grow with the em (they were drawn for an em of 270)
-const TAG_BOX = { x0: STAGE.x + 4, x1: STAGE.x + STAGE.w - 4, y0: STAGE.y + 2, y1: 1390 }; // above the readouts
+const TAG_BOX = { x0: STAGE.x + 4, x1: STAGE.x + STAGE.w - 4, y0: STAGE.y + 2, y1: 1336 }; // above the band over the readouts
 // Four readouts under the pair, two by two: the name at the left and the value at the right
 // of a hairline track, in one small size of mono. The second row runs a little into the
 // Reels caption band (the owner's call, 2026-11-21): it is a gauge, not copy to read.

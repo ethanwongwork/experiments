@@ -16,10 +16,7 @@
       "petals",
       "lens",
       "inhale",
-      "counterflow",
-      "outward",
-      "dark",
-      "loose"
+      "counterflow"
     ]
   },
   "word-web": {
@@ -69,6 +66,18 @@
       "over",
       "both",
       "off"
+    ]
+  },
+  "system-inspector": {
+    "as": "carousel",
+    "ratio": 1.3333,
+    "slides": [
+      "hero",
+      "position",
+      "layout",
+      "appearance",
+      "typography",
+      "fill"
     ]
   }
 }

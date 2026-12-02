@@ -1,13 +1,5 @@
 {
   "views": [
-    { "id": "hero", "label": "Hero", "params": {}, "t": 23.4, "video": true, "note": "龍 over 驚 on chartreuse, the four axes swinging through one 39 second loop.", "moving": true },
-    { "id": "hairline", "label": "Hairline, sharp, slanted", "params": {"at": "5.8"}, "t": 5.8, "note": "Weight 9, corners 3, slant 25°: the skeleton almost bare.", "moving": true },
-    { "id": "heavy-wide", "label": "Heavy, wide, round", "params": {"at": "2.3"}, "t": 2.3, "note": "Weight 110, width 166%, corners at their roundest.", "moving": true },
-    { "id": "heavy-narrow", "label": "Heavy, narrow, sharp", "params": {"at": "15"}, "t": 15, "note": "Weight 108 at 77% width: the strokes crowd and the corners stay square.", "moving": true },
-    { "id": "thin-round", "label": "Thin, narrow, round", "params": {"at": "25.2"}, "t": 25.2, "note": "Weight 8 at 71% width with corners 125: every turn an arc.", "moving": true },
-    { "id": "fog-echo", "label": "霧 over 響", "params": {"pair": "霧響"}, "t": 23.4, "note": "Fog over echo, at the hero's moment: two dense stacks of level strokes, 雨 roofing one and 音 grounding the other.", "moving": true },
-    { "id": "indigo-mirror", "label": "藍 over 鑑", "params": {"pair": "藍鑑"}, "t": 23.4, "note": "Indigo over mirror, at the hero's moment: both built on 監, so the lower halves rhyme while the radicals differ.", "moving": true },
-    { "id": "dragon-crane", "label": "龍 over 鶴", "params": {"pair": "龍鶴"}, "t": 23.4, "note": "Dragon over crane, the old pairing of painted screens, at the hero's moment.", "moving": true },
-    { "id": "black", "label": "Black ground", "params": {"ground": "black"}, "t": 23.4, "note": "The hero's moment on black: the line keeps its blue, the readouts turn to paper.", "moving": true }
+    { "id": "hero", "label": "Hero", "params": {}, "t": 23.4, "video": true, "note": "龍 over 驚 on chartreuse, the four axes swinging through one 39 second loop: posted as one looping reel.", "moving": true }
   ]
 }

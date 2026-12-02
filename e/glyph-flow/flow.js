@@ -284,8 +284,43 @@ export const flow = {
       const i = poolIndex.get(g.id);
       return i === undefined ? g : pool[(((i + d) % pool.length) + pool.length) % pool.length];
     };
+    // The journey (p.journey = { set: [from, to], mix, ja }): each pattern shape holds its own
+    // pick from every character set, chosen by hash so it never depends on the rest of the
+    // state; as `mix` runs 0 → 1 the shapes turn from `from` to `to` one by one along the sweep.
+    const J = p.journey;
+    const hashJ = (a, b) => {
+      let h = Math.imul((a + 0x9e37) ^ 0x85ebca6b, 0xc2b2ae35) ^ Math.imul(b + 0x27d4eb2d, 0x165667b1);
+      h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d);
+      return ((h ^ (h >>> 13)) >>> 0) / 4294967296;
+    };
+    const setCache = new Map();
+    const setOf = (name) => {
+      if (!setCache.has(name)) {
+        const w = CHARACTERS[name] ?? CHARACTERS.all;
+        let pl = solid(gf).filter((g) => w(g) && (name !== 'all' || g.group !== 'symbol' || hashJ(g.id, 3) < 0.5));
+        if (!pl.length) pl = solid(gf);
+        const fam = letters(pl).filter((f) => f.length > (['kana', 'hiragana', 'katakana'].includes(name) ? 1 : 2));
+        setCache.set(name, { pl, fam, seqs: new Map() });
+      }
+      return setCache.get(name);
+    };
+    const pickH = (arr, h) => arr[Math.floor(h * arr.length) % arr.length];
+    const seqFor = (id, name) => {
+      const S = setOf(name);
+      if (!S.seqs.has(id)) {
+        const r = hashJ(id, 11);
+        S.seqs.set(id, r < 0.45 ? [pickH(S.pl, hashJ(id, 12))] : r < 0.8 && S.fam.length ? pickH(S.fam, hashJ(id, 13)) : [pickH(S.pl, hashJ(id, 14)), pickH(marks.length ? marks : S.pl, hashJ(id, 15))]);
+      }
+      return S.seqs.get(id);
+    };
+    // A shape turns when the wipe reaches it: its place along the sweep, loosened by a little noise.
+    const turned = (id) => (phase(key(id)) * 0.75 + hashJ(id, 21) * 0.25) * 0.94 + 0.03 < J.mix;
+    const baseSeq = (R) => (J ? seqFor(R.id, J.mix >= 1 ? J.set[1] : J.mix > 0 && turned(R.id) ? J.set[1] : J.set[0]) : R.seq);
     // March: a run of one glyph broken by its neighbour, so the rows visibly travel.
-    const seqOf = (R) => (on('march') && R.seq.length === 1 ? [R.seq[0], R.seq[0], R.seq[0], nextIn(R.seq[0], 1)] : R.seq);
+    const seqOf = (R) => {
+      const q = baseSeq(R);
+      return on('march') && q.length === 1 ? [q[0], q[0], q[0], nextIn(q[0], 1)] : q;
+    };
     // Rub down: sections arrive one by one along the sweep, hold, then lift off.
     const order = [...along.keys()].sort((A, B) => along.get(A) - along.get(B));
     const rank = new Map(order.map((k, i) => [k, i]));
@@ -308,12 +343,17 @@ export const flow = {
     // rolls whether it thins (random glyphs drop) or goes; single glyphs drop too. The copy
     // only loses the odd glyph. The first roll of each loop is always whole, so t = 0 (the
     // still) is whole and the loop's seam holds whole for a second rather than flickering.
-    const TURB = [
+    // A whole number picks a row; in between (the journey) eases between two rows.
+    const ROWS = [
       { thin: 0, gone: 0, glyph: 0 },
       { thin: 0.1, gone: 0.03, glyph: 0.01 },
       { thin: 0.2, gone: 0.08, glyph: 0.04 },
       { thin: 0.32, gone: 0.16, glyph: 0.1 },
-    ][Math.max(0, Math.min(3, Number(p.turbulence) || 0))];
+    ];
+    const tv = Math.max(0, Math.min(3, Number(p.turbulence) || 0));
+    const [r0, r1] = [ROWS[Math.floor(tv)], ROWS[Math.min(3, Math.floor(tv) + 1)]];
+    const tf = tv - Math.floor(tv);
+    const TURB = { thin: r0.thin + (r1.thin - r0.thin) * tf, gone: r0.gone + (r1.gone - r0.gone) * tf, glyph: r0.glyph + (r1.glyph - r0.glyph) * tf };
     const hash = (a, b) => {
       let h = Math.imul(a ^ 0x9e3779b1, 0x85ebca6b) ^ Math.imul(b + 0x632be5ab, 0xc2b2ae35);
       h = Math.imul(h ^ (h >>> 13), 0x27d4eb2d);
@@ -392,7 +432,15 @@ export const flow = {
     let ti = 0;
     let gi = 0;
     const shaped = new Map();
+    const kana = KANA.split(/\s+/);
     const tokenFor = (F) => {
+      if (J && !setGlyphs) {
+        const ja = hashJ(ti, 31) < (J.ja ?? 0);
+        const list = ja ? kana : words;
+        const key = `${F.style}|${ja ? 'ja' : 'en'}|${ti % list.length}`;
+        if (!shaped.has(key)) shaped.set(key, F.shape(list[ti % list.length]).map((q) => ({ id: q.id, w: q.adv * s + track })));
+        return shaped.get(key);
+      }
       const key = `${F.style}|${setGlyphs ? ti % setGlyphs.length : ti % words.length}`;
       if (!shaped.has(key)) {
         shaped.set(

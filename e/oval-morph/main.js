@@ -77,13 +77,22 @@ const SPRINGS = { springy: { z: 0.44, w: 25 }, firm: { z: 0.8, w: 30 } };
 const settle = ({ z, w }) => Math.log(25 / Math.sqrt(1 - z * z)) / (z * w);
 // How a change travels. Inside a glyph (seconds from its first oval to its last) and between
 // glyphs (from the first glyph to start to the last).
-const INNER = 0.14, STAGGER = 0.55;
+// Each pace sets the beat (one change per beat, so the loop is four beats), how far the change
+// travels across a glyph (inner) and the block (stagger), the pull-in before the spring (dipT),
+// the spring, a small swell before the pull-in (swell) and a flattening on the press (press).
+// Owner, 2026-11-30: snappier and more tactile; Snap is the piece, the others are to compare.
+const PACES = {
+  snap: { beat: 1, inner: 0.06, stagger: 0.22, dipT: 0.06, spring: { z: 0.36, w: 40 }, swell: 0.08, press: 0 },
+  pop: { beat: 1, inner: 0.02, stagger: 0.06, dipT: 0.05, spring: { z: 0.3, w: 48 }, swell: 0, press: 0 },
+  press: { beat: 1.25, inner: 0.08, stagger: 0.3, dipT: 0.1, spring: { z: 0.42, w: 34 }, swell: 0, press: 1 },
+  calm: { beat: 2, inner: 0.14, stagger: 0.55, dipT: DIP_T, spring: null, swell: 0, press: 0 }, // the 2026-11-24 timing
+};
 
 // The view comes from the URL (?motion=sweep&change=flip&weight=light&ground=pure);
 // the panel writes its choices back.
 const q = new URLSearchParams(location.search);
-const CHOICES = { motion: ['ripple', 'sweep', 'together'], change: ['grow', 'flip', 'turn'], weight: ['bold', 'light'], ground: Object.keys(GROUNDS) };
-const DEFAULTS = { motion: 'ripple', change: 'grow', weight: 'bold', ground: 'blue' };
+const CHOICES = { pace: Object.keys(PACES), motion: ['ripple', 'sweep', 'together'], change: ['grow', 'flip', 'turn'], weight: ['bold', 'light'], ground: Object.keys(GROUNDS) };
+const DEFAULTS = { pace: 'snap', motion: 'ripple', change: 'grow', weight: 'bold', ground: 'blue' };
 const state = { ...DEFAULTS, bounce: 'springy' };
 for (const k in CHOICES) if (CHOICES[k].includes(q.get(k))) state[k] = q.get(k);
 function remember() {
@@ -104,6 +113,7 @@ function morph(st) {
   // The small jitter in each cell's start is seeded by the state it changes to, so a change is
   // the same every time it plays (and the loop repeats exactly).
   let rnd;
+  const P = PACES[st.pace], INNER = P.inner, STAGGER = P.stagger, DT = P.dipT;
   let spring = SPRINGS.springy, mode = 'grow';
   const m = { tStart: -10, tEnd: -10, current: -1 };
 
@@ -125,14 +135,21 @@ function morph(st) {
       // Every change goes through the grid dot: the oval pulls in, a touch smaller than the dot,
       // then springs out to its new shape, overshooting and settling.
       const tau = t - m.tStart - dl[k];
-      if (!moving[k] || tau > DIP_T + 2) { out.on = tOn[k]; out.R = tR[k]; out.m = tm[k]; out.a = ta[k]; }
+      // Snap swells a touch first, like a finger landing; Press flattens the oval as it goes in.
+      const SW = P.swell ? DT * 0.9 : 0;
+      if (!moving[k] || tau > SW + DT + 2) { out.on = tOn[k]; out.R = tR[k]; out.m = tm[k]; out.a = ta[k]; }
       else if (tau <= 0) { out.on = fOn[k]; out.R = fR[k]; out.m = fm[k]; out.a = fa[k]; }
-      else if (tau < DIP_T) {
-        const e = easeIn(tau / DIP_T);
-        out.on = fOn[k]; out.R = lerp(fR[k], DIP, e); out.m = lerp(fm[k], DIP, e); out.a = fa[k];
+      else if (tau < SW) {
+        const e = Math.sin((Math.PI / 2) * (tau / SW)), g = 1 + P.swell * e;
+        out.on = fOn[k]; out.R = fR[k] * g; out.m = fm[k] * g; out.a = fa[k];
+      } else if (tau < SW + DT) {
+        const e = easeIn((tau - SW) / DT), g = 1 + P.swell;
+        const dm = P.press ? DIP * 0.35 : DIP, dR = P.press ? DIP * 1.5 : DIP;
+        out.on = fOn[k]; out.R = lerp(fR[k] * g, dR, e); out.m = lerp(fm[k] * g, dm, e); out.a = fa[k];
       } else {
-        const v = sp(tau - DIP_T);
-        out.on = tOn[k]; out.R = Math.max(0, lerp(DIP, tR[k], v)); out.m = Math.max(0, lerp(DIP, tm[k], v)); out.a = ta[k];
+        const v = sp(tau - SW - DT);
+        const dm = P.press ? DIP * 0.35 : DIP, dR = P.press ? DIP * 1.5 : DIP;
+        out.on = tOn[k]; out.R = Math.max(0, lerp(dR, tR[k], v)); out.m = Math.max(0, lerp(dm, tm[k], v)); out.a = ta[k];
       }
     } else if (mode === 'flip') {
       // Flips over like a coin, edge-on at the halfway point, and lands as its new shape.
@@ -153,7 +170,7 @@ function morph(st) {
     g = ((g % STATES) + STATES) % STATES;
     const S = SHAPES[st.weight][g], was = mode;
     rnd = (() => { let s = 11 + g * 7919; return () => ((s = (s * 16807) % 2147483647) / 2147483647); })();
-    spring = SPRINGS[st.bounce];
+    spring = P.spring ?? SPRINGS[st.bounce];
     let maxD = 0;
     for (let k = 0; k < C; k++) {
       const o = at(k, t), i = slotOf[k];
@@ -181,7 +198,7 @@ function morph(st) {
     }
     mode = st.change;
     m.tStart = t;
-    m.tEnd = t + maxD + (mode === 'grow' ? DIP_T : 0) + settle(spring);
+    m.tEnd = t + maxD + (mode === 'grow' ? DT * (P.swell ? 1.9 : 1) : 0) + settle(spring);
     m.current = g;
     return g;
   };
@@ -217,15 +234,19 @@ function morph(st) {
 // lands back on the first set, so the piece at 8 s is the piece at 0. Each frame replays the
 // changes from one whole loop before it, so the springs still ringing from the last change carry
 // across the seam as they do everywhere else.
-const LOOP = 8, COUNT = STATES, BEAT = LOOP / COUNT;
-function loopAt(m, t) {
+// The beat comes from the pace: 1 s for Snap and Pop (a 4 s loop), 1.25 s for Press (5 s),
+// 2 s for Calm (8 s).
+const COUNT = STATES;
+const beatOf = (st = state) => PACES[st.pace].beat, loopOf = (st = state) => beatOf(st) * COUNT;
+function loopAt(m, t, st = state) {
+  const BEAT = beatOf(st), LOOP = loopOf(st);
   const tau = ((t % LOOP) + LOOP) % LOOP, last = Math.floor(tau / BEAT + 1e-9);
   m.go(0, -LOOP - 10); // the first set, settled
   for (let j = -COUNT; j <= Math.min(last, COUNT - 1); j++) m.go(j + 1, j * BEAT);
   return tau;
 }
 // The set showing (or being changed from) at time t.
-const setAt = (t) => Math.floor((((t % LOOP) + LOOP) % LOOP) / BEAT + 1e-9) % STATES;
+const setAt = (t) => Math.floor((((t % loopOf()) + loopOf()) % loopOf()) / beatOf() + 1e-9) % STATES;
 
 // ── The live piece ──
 // Runs on the same loop as the export, so what plays is what is posted.
@@ -277,7 +298,7 @@ if (thumb) {
 }
 
 // → starts the next change now, ← goes back to the start of the one before.
-const step = (d) => { const t = clock(); setClock((Math.floor(t / BEAT + 1e-9) + d) * BEAT); draw(); };
+const step = (d) => { const t = clock(), B = beatOf(); setClock((Math.floor(t / B + 1e-9) + d) * B); draw(); };
 addEventListener('keydown', (e) => {
   if (e.target.closest?.('input, textarea, select, [contenteditable]')) return;
   if (e.key === 'ArrowRight') { e.preventDefault(); step(1); }
@@ -319,7 +340,7 @@ async function exportVideo() {
   const chunks = [];
   rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
   const done = new Promise((r) => (rec.onstop = r));
-  const fps = 30, seconds = LOOP;
+  const fps = 30, seconds = loopOf();
   rec.start();
   const t0 = performance.now();
   for (let n = 0; n < fps * seconds; n++) {
@@ -351,11 +372,12 @@ panel.share({
     const j = setAt(clock());
     return { blob: await still(j), name: fileName(j, 'png') };
   },
-  extra: [{ label: 'Export video, 8 s at 1080 x 1920', run: exportVideo }],
+  extra: [{ label: 'Export video, one loop at 1080 x 1920', run: exportVideo }],
 });
 
 panel.controls(
   [
+    { key: 'pace', label: 'Pace', value: state.pace, options: Object.keys(PACES) },
     { key: 'motion', label: 'Motion', value: state.motion, options: ['ripple', 'sweep', { value: 'together', label: 'All at once' }] },
     { key: 'change', label: 'Change', value: state.change, options: ['grow', 'flip', 'turn'] },
     { key: 'weight', label: 'Weight', value: state.weight, options: [{ value: 'bold', label: 'Extrabold' }, { value: 'light', label: 'Regular' }] },
@@ -375,9 +397,9 @@ panel.controls(
 
 gui.add(state, 'bounce', Object.keys(SPRINGS)).name('Bounce').onChange(() => !playing && draw());
 
-// For scripts/export-set.mjs: the 8 second loop of four sets, drawn fresh for every frame.
+// For exports: one loop of four sets at the URL's pace, drawn fresh for every frame.
 exportable({
-  loop: LOOP,
+  loop: loopOf(),
   fps: 30,
   render(t, size) {
     const c = reelCanvas(size);

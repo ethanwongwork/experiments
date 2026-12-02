@@ -13,13 +13,18 @@ import { shell } from '../../src/shell.js';
 import { exportable } from '../../src/export.js';
 import { W, H as REEL_H, STAGE, POST, SAFE, formatOf, guidesOn, drawGuides } from '../../src/frame.js';
 import { clearance } from './clear.js';
-import { stillWeb, W as SQ, GROUNDS, FLOW_RATE } from './letters.js';
+import { stillWeb, W as SQ, GROUNDS, FLOW_RATE, PALETTE_VARIANTS } from './letters.js';
 import placements from './placements.json';
 import { sheetFor } from './sheet.js';
 
 const { thumb, panel, reduced } = shell('word-web', { viewer: true });
 const q = new URLSearchParams(location.search);
 
+// A palette exploration may put the web on its own ground (letters.js PALETTE_VARIANTS).
+{
+  const g = PALETTE_VARIANTS[q.get('palette')]?.ground?.ground;
+  if (g) (document.body.style.background = g), panel.ground?.(g);
+}
 const WORDS = placements.filter((p) => p.word && p.layouts?.length);
 const WORD_LABELS = { pneumonoultramicroscopicsilicovolcanoconiosis: 'Pneumono…coniosis', hippopotomonstrosesquippedaliophobia: 'Hippopoto…phobia' };
 const WEIGHTS = { buch: ['Regular', 400] };
@@ -220,7 +225,7 @@ function fit() {
 /** The piece at `t` on a canvas `scale` times the logical frame (1080 x 1920, or 1080 x 1440 for a post). */
 function draw(x, scale, t, guides = GUIDES) {
   x.setTransform(scale, 0, 0, scale, 0, 0);
-  x.fillStyle = GROUNDS.black.ground;
+  x.fillStyle = (PALETTE_VARIANTS[state.ramp]?.ground ?? GROUNDS.black).ground;
   x.fillRect(0, 0, W, H);
   const { k, ox, oy } = piece.place;
   x.translate(ox, oy);

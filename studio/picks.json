@@ -1,0 +1,41 @@
+{
+  "type-boxes/ink-black": {
+    "verdict": "pick",
+    "at": "2026-11-30T19:10:02.238Z"
+  },
+  "type-boxes/flat": {
+    "verdict": "maybe",
+    "at": "2026-12-02T22:29:19.880Z",
+    "note": "i want to see each word have its own gradient/color palette applied to the fill or fg, not a full gradient that goes across the whole thing. also want the text to be more stretched and different scale and different places/orientations. "
+  },
+  "word-web/pal-letters": {
+    "verdict": "pick",
+    "at": "2026-12-02T22:23:10.089Z"
+  },
+  "glyph-flow/slow": {
+    "verdict": "pick",
+    "at": "2026-12-02T22:25:19.881Z",
+    "note": "i like how the reel slowly zooms out and the content slowly changes and transitions to match each change"
+  },
+  "mirror-ellipses/loose": {
+    "verdict": "pick",
+    "at": "2026-12-02T22:25:19.983Z"
+  },
+  "metro-lanes/size-16": {
+    "verdict": "pick",
+    "at": "2026-12-02T22:27:08.022Z",
+    "note": "what happened to the symbols/glyphs animating in between the words."
+  },
+  "metro-lanes/margin-bleed": {
+    "verdict": "no",
+    "at": "2026-12-02T22:26:16.914Z"
+  },
+  "metro-lanes/margin-space": {
+    "verdict": "no",
+    "at": "2026-12-02T22:26:25.784Z"
+  },
+  "metro-lanes/loop-60": {
+    "verdict": "pick",
+    "at": "2026-12-02T22:27:08.139Z"
+  }
+}

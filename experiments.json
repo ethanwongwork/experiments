@@ -44,7 +44,7 @@
       "fontkit",
       "Canvas 2D"
     ],
-    "description": "One block of type set edge to edge in a single size. A map of organic shapes sits underneath: as each line is set, the shape under the cursor decides whether it repeats a glyph, steps through a letter's accents or carries running copy. Sections meet at a single word space.",
+    "description": "One block of type set edge to edge. A noise map underneath decides, line by line, whether each shape repeats a glyph, steps through a letter's accents or carries running copy. Over forty seconds the sheet travels through its variations: hiragana, Latin, katakana and every script at once, the type smaller and larger, the copy turning from English to Japanese word by word, the turbulence rising and settling.",
     "colophon": [
       [
         "Typeface",
@@ -249,7 +249,6 @@
       "GLSL",
       "GSAP"
     ],
-    "number": 7,
     "description": "A domain-warped noise field poured through four-colour palettes, turning once around a closed path every eight seconds; click for the next palette.",
     "colophon": [
       [
@@ -260,7 +259,9 @@
         "Format",
         "Full-screen reel, 9:16 (1080 × 1920)"
       ]
-    ]
+    ],
+    "draft": true,
+    "archived": true
   },
   {
     "slug": "eddy",
@@ -301,5 +302,106 @@
     "date": "November 11, 2026",
     "draft": true,
     "archived": true
+  },
+  {
+    "year": 2026,
+    "ratio": "9/16",
+    "at": 0,
+    "hint": "Space pauses",
+    "colophon": [
+      [
+        "Typeface",
+        "Host Grotesk Regular by Element Type (SIL Open Font License)"
+      ],
+      [
+        "Copy",
+        "List of Paris Métro stations, Wikipedia: name, town and opening date for each line"
+      ],
+      [
+        "Made with",
+        "Letter outlines read with fontkit, bent along the lanes and drawn on Canvas 2D at 30 fps"
+      ],
+      [
+        "Format",
+        "Full-screen reel, 9:16 (1080 × 1920), a 90 s seamless loop"
+      ]
+    ],
+    "description": "Every station on the sixteen lines of the Paris Métro, with its town and the date it opened, set in bundles of three lanes that turn on tight right-angle arcs. Each line starts with its number in a box. The copy drifts slowly along its lanes, every strip at its own pace, and the leaders between the columns change symbol one at a time, each symbol rolling across its lane like a departure board. Every pace is rounded so the whole sheet returns to where it began after 90 seconds.",
+    "slug": "metro-lanes",
+    "number": 7,
+    "title": "Paris Métro stations set in bundles of right-angle lanes",
+    "kind": "Type",
+    "tools": [
+      "Host Grotesk",
+      "WebGL"
+    ],
+    "date": "November 18, 2026"
+  },
+  {
+    "year": 2026,
+    "ratio": "9/16",
+    "at": 0,
+    "hint": "Space pauses",
+    "colophon": [
+      [
+        "Typeface",
+        "Pixelify Sans by Stefie Justprince (OFL), loaded from Google Fonts."
+      ],
+      [
+        "Made with",
+        "The panels are HTML and CSS, drawn through an SVG foreignObject at 2 px per CSS pixel, cut to pure black and white, and shown at 4 px per pixel."
+      ],
+      [
+        "Format",
+        "Carousel of 3:4 posts, 1080 × 1440; reel 9:16"
+      ]
+    ],
+    "description": "Six panels of a design tool's inspector (frame, position, layout, appearance, typography and fill), redrawn as early Mac system software would have drawn them: black and white only, every grey a dither, one pixel font. Each sits alone on a dithered desktop and does one small thing in stop motion at 8 frames a second: a corner radius typed down and redrawn as a pixel staircase, a rotation clicked round, a resizing mode swapped, an opacity scrubbed, a style picked from the Style menu, a fill stepped from black to white.",
+    "slug": "system-inspector",
+    "number": 8,
+    "title": "A design inspector drawn in 1-bit pixels",
+    "kind": "Interface",
+    "tools": [
+      "Pixelify Sans",
+      "HTML",
+      "Canvas 2D"
+    ],
+    "date": "November 19, 2026"
+  },
+  {
+    "year": 2026,
+    "ratio": "9/16",
+    "at": 0,
+    "hint": "Space pauses",
+    "colophon": [
+      [
+        "Typefaces",
+        "Martian Mono ExtraBold by Roman Shamin and Evil Martians; Noto Sans JP Black by Google and Adobe; Shippori Mincho ExtraBold by FONTDASU as an option; all SIL Open Font License."
+      ],
+      [
+        "Copy",
+        "Su Shi, 水調歌頭 (Shuidiao Getou, 1076), its closing line; public domain. English gloss our own."
+      ],
+      [
+        "Made with",
+        "Outlines read with fontkit into glyphs.json; drawn on Canvas 2D."
+      ],
+      [
+        "Format",
+        "Full-screen reel, 9:16 (1080 × 1920)"
+      ]
+    ],
+    "description": "Su Shi's line 但願人長久，千里共嬋娟 in Han and English, letter by letter: every box is the exact ink of its letter, the boxes touch, and each row stretches its letters to fill it, under one gradient.",
+    "slug": "type-boxes",
+    "draft": true,
+    "title": "Letters in boxes cut to their ink, stretched into one block",
+    "kind": "Type",
+    "tools": [
+      "Martian Mono",
+      "Noto Sans JP",
+      "fontkit",
+      "Canvas 2D"
+    ],
+    "date": "November 30, 2026"
   }
 ]

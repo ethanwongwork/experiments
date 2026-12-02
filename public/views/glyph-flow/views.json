@@ -1,13 +1,14 @@
 {
   "views": [
-    { "id": "hero", "label": "Hero", "params": {}, "video": true, "note": "The default: the whole sheet, hiragana and katakana patterns around Moxon's copy; the map drifts and comes home in eight seconds.", "moving": true },
-    { "id": "fine", "label": "Fine", "params": {"view": "fine"}, "note": "The hero map set in smaller type: more rows, more texture.", "moving": true },
+    { "id": "hero", "label": "Reel", "params": {}, "video": true, "note": "The reel: one 40 second loop through the variations. Every 8 seconds the script, the type size, the share of Japanese copy and the turbulence ease to the next, shape by shape along the sweep.", "moving": true },
+    { "id": "sheet", "label": "Sheet", "params": {"view": "sheet"}, "video": true, "note": "The original sheet: hiragana and katakana patterns around Moxon's copy, the map drifting home in eight seconds.", "moving": true },
+    { "id": "fine", "label": "Fine", "params": {"view": "fine"}, "note": "The sheet in smaller type: more rows, more texture.", "moving": true },
     { "id": "large", "label": "Large", "params": {"view": "large"}, "note": "A new map in larger type: fewer, bolder sections.", "moving": true },
-    { "id": "katakana", "label": "Katakana", "params": {"view": "katakana"}, "note": "A new map, patterns in katakana only.", "moving": true },
-    { "id": "hiragana", "label": "Hiragana", "params": {"view": "hiragana"}, "note": "A new map, patterns in hiragana only.", "moving": true },
     { "id": "latin", "label": "Latin", "params": {"view": "latin"}, "note": "A new map, patterns in Latin letters and their accents.", "moving": true },
-    { "id": "mixed", "label": "Mixed", "params": {"view": "mixed"}, "note": "A new map, patterns from the whole glyph set: kana, Latin, Greek, Cyrillic, figures and signs.", "moving": true },
-    { "id": "black", "label": "Black", "params": {"background": "black"}, "note": "The hero on black: the same inks, the copy darker, the patterns glowing.", "moving": true },
-    { "id": "turbulence-high", "label": "Turbulence high", "params": {"turbulence": "3"}, "t": 2.5, "video": true, "note": "The hero with the most turbulence: whole sections thin and drop away once a second, then return; the still is 2.5 s in.", "moving": true }
+    { "id": "mixed", "label": "Mixed", "params": {"view": "mixed"}, "note": "A new map, patterns from the whole glyph set: kana, Latin, Greek, Cyrillic, figures and signs.", "moving": true }
+  ],
+  "explore": [
+    { "id": "slow", "label": "Reel, slow", "params": {"view": "slow"}, "video": true, "note": "The same journey at half the pace: 80 seconds, each change easing over 12 seconds.", "moving": true },
+    { "id": "cuts", "label": "Compilation", "params": {"view": "cuts"}, "video": true, "note": "The same five stops cut together: a hard cut every 8 seconds instead of easing.", "moving": true }
   ]
 }

@@ -24,7 +24,7 @@ body {
   width: min(100vw, calc(100vh * var(--ratio, 1)));
 }
 
-/* ?format=post: a 4:5 carousel slide. */
+/* ?format=post: a 3:4 post or carousel slide. */
 [data-format='post'] .poster {
-  aspect-ratio: 4 / 5;
+  aspect-ratio: 3 / 4;
 }

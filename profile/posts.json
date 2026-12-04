@@ -16,7 +16,8 @@
       "petals",
       "lens",
       "inhale",
-      "counterflow"
+      "counterflow",
+      "loose"
     ]
   },
   "word-web": {
@@ -29,6 +30,7 @@
     "seconds": 6,
     "slides": [
       "hero",
+      "pal-letters",
       "sesquipedalian",
       "subdermatoglyphic",
       "electro",
@@ -78,6 +80,12 @@
       "appearance",
       "typography",
       "fill"
+    ]
+  },
+  "glyph-flow": {
+    "as": "reel",
+    "slides": [
+      "hero"
     ]
   }
 }

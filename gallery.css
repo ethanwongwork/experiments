@@ -170,62 +170,6 @@ body {
   gap: 2px;
 }
 
-/* To post: one row per post. */
-.g-rows {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.g-row {
-  display: grid;
-  gap: var(--ui-space);
-  padding: calc(var(--ui-space) * 2) var(--ui-space);
-  border-top: 1px solid #e6e6e6;
-}
-
-.g-row-head {
-  display: grid;
-  grid-template-columns: 3ch 1fr auto;
-  gap: var(--ui-space);
-  align-items: baseline;
-}
-
-.g-row-title {
-  display: grid;
-}
-
-.g-num {
-  font-variant-numeric: tabular-nums;
-}
-
-.g-done {
-  display: flex;
-  gap: 4px;
-  align-items: baseline;
-}
-
-.g-slides {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(120px, 160px));
-  gap: 2px;
-}
-
-.g-row-body {
-  display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-  gap: calc(var(--ui-space) * 3);
-}
-
-@media (max-width: 760px) {
-  .g-row-body {
-    grid-template-columns: 1fr;
-  }
-}
-
 .g-caption {
   margin: 0;
   font: inherit;
@@ -267,68 +211,7 @@ body {
   color: var(--ui-link);
 }
 
-/* Studio: each piece's options, with a verdict and a note under each. */
-.g-group {
-  padding: calc(var(--ui-space) * 2) var(--ui-space);
-  border-top: 1px solid #e6e6e6;
-}
-
-.g-group h2 {
-  margin: 0 0 var(--ui-space);
-  font: inherit;
-}
-
-.g-options {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: calc(var(--ui-space) * 2) 2px;
-}
-
-.g-option-body {
-  display: grid;
-  gap: 2px;
-  padding: 6px 2px 0;
-}
-
-.g-verdict {
-  display: flex;
-  gap: var(--ui-space);
-  margin-top: 4px;
-}
-
-.g-verdict button[aria-pressed='true'] {
-  color: #fff;
-  background: var(--ui-ink);
-  padding: 0 5px;
-  margin: 0 -5px;
-  border-radius: 3px;
-}
-
-.g-verdict button[data-v='pick'][aria-pressed='true'] {
-  background: #0a7a3a;
-}
-
-.g-verdict button[data-v='no'][aria-pressed='true'] {
-  background: #8f8f8f;
-}
-
-.g-note {
-  font: inherit;
-  border: 0;
-  border-bottom: 1px solid #e6e6e6;
-  padding: 2px 0;
-  background: none;
-}
-
-.g-note:focus {
-  outline: none;
-  border-bottom-color: var(--ui-ink);
-}
-
-/* The viewer: the live piece as large as the window allows, the post's details beside it. */
+/* The viewer: the live piece as large as the window allows, the details beside it. */
 .g-viewer {
   width: 100vw;
   height: 100vh;
@@ -493,3 +376,299 @@ body {
   text-decoration: none;
 }
 
+
+/* Projects: one section per project, its post above every version. */
+.g-project {
+  display: grid;
+  gap: calc(var(--ui-space) * 1.5);
+  padding: calc(var(--ui-space) * 2.5) var(--ui-space) calc(var(--ui-space) * 3);
+  border-top: 1px solid #e6e6e6;
+}
+
+.g-project-head {
+  display: flex;
+  gap: var(--ui-space);
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.g-project-head h2 {
+  margin: 0;
+  font: inherit;
+  font-size: 1.25em;
+  display: flex;
+  gap: 0.6em;
+  align-items: baseline;
+}
+
+.g-num {
+  font-variant-numeric: tabular-nums;
+  color: var(--ui-soft);
+}
+
+/* The post: format, actions, and the approved versions in order. */
+.g-post {
+  display: grid;
+  gap: var(--ui-space);
+  padding: var(--ui-space);
+  border-radius: 10px;
+  background: #f5f5f5;
+}
+
+.g-post-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px calc(var(--ui-space) * 1.5);
+  align-items: center;
+}
+
+.g-post-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--ui-space) * 1.5);
+  align-items: baseline;
+  margin-left: auto;
+}
+
+.g-warn-text {
+  color: #b3261e;
+}
+
+.g-seg {
+  display: flex;
+  padding: 2px;
+  border-radius: 8px;
+  background: #e6e6e6;
+}
+
+.ui .g-seg button {
+  padding: 3px 10px;
+  border-radius: 6px;
+  color: var(--ui-ink);
+}
+
+.ui .g-seg button[aria-pressed='true'] {
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
+}
+
+.g-strip {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: flex-start;
+}
+
+.g-strip > li:not(.g-empty) {
+  position: relative;
+  width: 112px;
+  cursor: grab;
+}
+
+.g-strip > li.is-spare .g-tile {
+  opacity: 0.45;
+}
+
+.g-strip > li.is-dragging {
+  opacity: 0.3;
+}
+
+.g-strip > li.is-over .g-tile {
+  outline: 2px solid var(--ui-ink);
+  outline-offset: 1px;
+}
+
+.g-strip .g-badge {
+  left: 4px;
+  right: auto;
+  top: 4px;
+}
+
+.ui .g-remove {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #fff;
+  background: rgb(0 0 0 / 0.55);
+  opacity: 0;
+}
+
+.g-strip > li:hover .g-remove,
+.ui .g-remove:focus-visible {
+  opacity: 1;
+}
+
+.g-strip-name {
+  display: block;
+  padding-top: 3px;
+  font-size: 0.9em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.g-empty {
+  align-self: center;
+  max-width: 40ch;
+}
+
+/* Every version, as a grid. */
+.g-versions {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: calc(var(--ui-space) * 1.5) 4px;
+}
+
+.g-version-body {
+  display: grid;
+  gap: 2px;
+  padding: 6px 2px 0;
+}
+
+.g-version-body .g-said,
+.g-version-body .g-soft {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.g-said {
+  font-style: italic;
+}
+
+.g-mark {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  padding: 0 6px;
+  border-radius: 3px;
+  color: #fff;
+  background: #555;
+}
+
+.g-mark.is-in {
+  background: #0a7a3a;
+}
+
+.g-version-body + * {
+  margin: 0;
+}
+
+/* The version popup: the version live, one big feedback box, Approve. */
+.g-pop {
+  grid-template-columns: minmax(0, 1fr) 400px;
+}
+
+.g-pop .g-frame {
+  margin: 0;
+  height: auto;
+  max-height: none;
+  aspect-ratio: auto;
+}
+
+.g-pop .g-frame iframe {
+  --fw: calc(100vw - 400px - 96px);
+  --r: 16 / 9;
+  width: auto;
+  height: min(calc(100vh - 48px), calc(var(--fw) * var(--r)));
+  aspect-ratio: 9 / 16;
+}
+
+.g-pop .g-frame.is-post iframe {
+  --r: 4 / 3;
+  aspect-ratio: 3 / 4;
+}
+
+.g-pop .g-side {
+  gap: calc(var(--ui-space) * 1.25);
+}
+
+.g-option-title {
+  margin: 0;
+  font: inherit;
+  font-size: 1.4em;
+  line-height: 1.2;
+}
+
+.g-reply {
+  padding: 8px 10px;
+  background: #eef6f0;
+  border-radius: 6px;
+}
+
+.g-feedback {
+  flex: 1;
+  min-height: 220px;
+  font: inherit;
+  resize: none;
+  padding: 12px 14px;
+  border: 1px solid #dcdcdc;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ui-ink);
+}
+
+.g-feedback:focus {
+  outline: none;
+  border-color: var(--ui-ink);
+}
+
+.g-approve {
+  display: grid;
+  gap: 6px;
+}
+
+.ui .g-primary,
+.ui .g-secondary {
+  padding: 11px 14px;
+  border-radius: 8px;
+  text-align: center;
+}
+
+.ui .g-primary {
+  color: #fff;
+  background: var(--ui-ink);
+}
+
+.ui .g-primary[aria-pressed='true'] {
+  background: #0a7a3a;
+}
+
+.ui .g-secondary {
+  color: var(--ui-ink);
+  outline: 1px solid #dcdcdc;
+}
+
+.ui .g-secondary:hover {
+  outline-color: var(--ui-ink);
+}
+
+.g-check {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+}
+
+.g-side-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+@media (max-width: 760px) {
+  .g-pop {
+    grid-template-columns: 1fr;
+  }
+}

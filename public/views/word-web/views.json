@@ -1,32 +1,240 @@
 {
   "views": [
-    { "id": "hero", "label": "Hero", "params": {}, "video": true, "note": "Pneumono…coniosis, layout 1: the default, color running the word's path.", "moving": true },
-    { "id": "layout-2", "label": "Layout 2", "params": {"layout": "2"}, "note": "The same word, laid out again.", "moving": true },
-    { "id": "layout-3", "label": "Layout 3", "params": {"layout": "3"}, "note": "The same word, a third layout.", "moving": true },
-    { "id": "layout-4", "label": "Layout 4", "params": {"layout": "4"}, "note": "The same word, a fourth layout.", "moving": true },
-    { "id": "honorific", "label": "Honorificabilitudinitatibus", "params": {"word": "honorificabilitudinitatibus"}, "note": "Shakespeare's longest word: consonant and vowel in turn, so the I gathers the arrows.", "moving": true },
-    { "id": "hippopoto", "label": "Hippopoto…phobia", "params": {"word": "hippopotomonstrosesquippedaliophobia"}, "video": true, "note": "The fear of long words, thirty-six letters: the densest web.", "moving": true },
-    { "id": "pseudo", "label": "Pseudopseudohypoparathyroidism", "params": {"word": "pseudopseudohypoparathyroidism"}, "note": "A word that repeats itself: PSEUDO twice draws the same path twice.", "moving": true },
-    { "id": "electro", "label": "Electroencephalographically", "params": {"word": "electroencephalographically"}, "note": "Twenty-seven letters through thirteen.", "moving": true },
-    { "id": "sesquipedalian", "label": "Sesquipedalian", "params": {"word": "sesquipedalian"}, "note": "A word about long words: an open ring.", "moving": true },
-    { "id": "subdermatoglyphic", "label": "Subdermatoglyphic", "params": {"word": "subdermatoglyphic"}, "note": "No letter repeats, so the web is one unbroken path.", "moving": true }
+    {
+      "id": "hero",
+      "label": "Hero",
+      "params": {},
+      "video": true,
+      "note": "Pneumono…coniosis, layout 1: the default, color running the word's path.",
+      "moving": true
+    },
+    {
+      "id": "layout-2",
+      "label": "Layout 2",
+      "params": {
+        "layout": "2"
+      },
+      "note": "The same word, laid out again.",
+      "moving": true
+    },
+    {
+      "id": "layout-3",
+      "label": "Layout 3",
+      "params": {
+        "layout": "3"
+      },
+      "note": "The same word, a third layout.",
+      "moving": true
+    },
+    {
+      "id": "layout-4",
+      "label": "Layout 4",
+      "params": {
+        "layout": "4"
+      },
+      "note": "The same word, a fourth layout.",
+      "moving": true
+    },
+    {
+      "id": "honorific",
+      "label": "Honorificabilitudinitatibus",
+      "params": {
+        "word": "honorificabilitudinitatibus"
+      },
+      "note": "Shakespeare's longest word: consonant and vowel in turn, so the I gathers the arrows.",
+      "moving": true
+    },
+    {
+      "id": "hippopoto",
+      "label": "Hippopoto…phobia",
+      "params": {
+        "word": "hippopotomonstrosesquippedaliophobia"
+      },
+      "video": true,
+      "note": "The fear of long words, thirty-six letters: the densest web.",
+      "moving": true
+    },
+    {
+      "id": "pseudo",
+      "label": "Pseudopseudohypoparathyroidism",
+      "params": {
+        "word": "pseudopseudohypoparathyroidism"
+      },
+      "note": "A word that repeats itself: PSEUDO twice draws the same path twice.",
+      "moving": true
+    },
+    {
+      "id": "electro",
+      "label": "Electroencephalographically",
+      "params": {
+        "word": "electroencephalographically"
+      },
+      "note": "Twenty-seven letters through thirteen.",
+      "moving": true
+    },
+    {
+      "id": "sesquipedalian",
+      "label": "Sesquipedalian",
+      "params": {
+        "word": "sesquipedalian"
+      },
+      "note": "A word about long words: an open ring.",
+      "moving": true
+    },
+    {
+      "id": "subdermatoglyphic",
+      "label": "Subdermatoglyphic",
+      "params": {
+        "word": "subdermatoglyphic"
+      },
+      "note": "No letter repeats, so the web is one unbroken path.",
+      "moving": true
+    },
+    {
+      "id": "pal-letters",
+      "label": "Letter colors",
+      "params": {
+        "palette": "letters"
+      },
+      "note": "Bloom's colors, but each packet keeps its sending letter's own color all the way.",
+      "moving": true
+    }
   ],
   "explore": [
-    { "id": "pal-ember", "label": "Ember and teal", "params": {"palette": "ember"}, "note": "Complementary pair: hot orange against cool teal, two of each.", "moving": true },
-    { "id": "pal-ultra", "label": "Violet and lime", "params": {"palette": "ultra"}, "note": "Complementary and electric: violet runs into acid lime.", "moving": true },
-    { "id": "pal-tide", "label": "Tide", "params": {"palette": "tide"}, "note": "Analogous cool run: ultramarine through cyan to mint.", "moving": true },
-    { "id": "pal-sunset", "label": "Sunset", "params": {"palette": "sunset"}, "note": "Analogous warm run: magenta, red, orange, gold.", "moving": true },
-    { "id": "pal-duo", "label": "Duotone, pink and blue", "params": {"palette": "duo"}, "note": "Two colors only, blending through a soft violet between.", "moving": true },
-    { "id": "pal-gilt", "label": "Duotone, gold and violet", "params": {"palette": "gilt"}, "note": "Two colors only, warm gold against deep violet.", "moving": true },
-    { "id": "pal-tri", "label": "Tri-tone, stepped", "params": {"palette": "tri"}, "note": "Three flat colors (coral, mint, periwinkle), cut hard from one to the next.", "moving": true },
-    { "id": "pal-signal", "label": "Signal, stepped", "params": {"palette": "signal"}, "note": "Five saturated flat bands with hard steps, like signal flags.", "moving": true },
-    { "id": "pal-cmy", "label": "Luminous CMY", "params": {"palette": "cmy"}, "note": "Cyan, magenta, yellow at full strength: the brightest the screen shows.", "moving": true },
-    { "id": "pal-sorbet", "label": "Sorbet", "params": {"palette": "sorbet"}, "note": "Pastel run of five, all light, nothing loud.", "moving": true },
-    { "id": "pal-ice", "label": "Ice, one hue", "params": {"palette": "ice"}, "note": "A single blue from deep to near white and back: tone, not hue.", "moving": true },
-    { "id": "pal-letters", "label": "Per letter, Bloom", "params": {"palette": "letters"}, "note": "Bloom's colors, but each packet keeps its sending letter's own color all the way.", "moving": true },
-    { "id": "pal-letters-sorbet", "label": "Per letter, sorbet", "params": {"palette": "letters-sorbet"}, "note": "Pastel per-letter tints: every letter sends its own soft color.", "moving": true },
-    { "id": "pal-paper", "label": "On paper", "params": {"palette": "paper"}, "note": "Light ground, black web, jewel-toned packets: blue, crimson, emerald, amber.", "moving": true },
-    { "id": "pal-cobalt", "label": "On cobalt", "params": {"palette": "cobalt"}, "note": "Color ground: white web on cobalt blue, warm gold-to-pink packets.", "moving": true },
-    { "id": "pal-acid", "label": "On acid", "params": {"palette": "acid"}, "note": "Color ground: black web on acid lime, violet and red packets.", "moving": true }
+    {
+      "id": "pal-ember",
+      "label": "Ember and teal",
+      "params": {
+        "palette": "ember"
+      },
+      "note": "Complementary pair: hot orange against cool teal, two of each.",
+      "moving": true
+    },
+    {
+      "id": "pal-ultra",
+      "label": "Violet and lime",
+      "params": {
+        "palette": "ultra"
+      },
+      "note": "Complementary and electric: violet runs into acid lime.",
+      "moving": true
+    },
+    {
+      "id": "pal-tide",
+      "label": "Tide",
+      "params": {
+        "palette": "tide"
+      },
+      "note": "Analogous cool run: ultramarine through cyan to mint.",
+      "moving": true
+    },
+    {
+      "id": "pal-sunset",
+      "label": "Sunset",
+      "params": {
+        "palette": "sunset"
+      },
+      "note": "Analogous warm run: magenta, red, orange, gold.",
+      "moving": true
+    },
+    {
+      "id": "pal-duo",
+      "label": "Duotone, pink and blue",
+      "params": {
+        "palette": "duo"
+      },
+      "note": "Two colors only, blending through a soft violet between.",
+      "moving": true
+    },
+    {
+      "id": "pal-gilt",
+      "label": "Duotone, gold and violet",
+      "params": {
+        "palette": "gilt"
+      },
+      "note": "Two colors only, warm gold against deep violet.",
+      "moving": true
+    },
+    {
+      "id": "pal-tri",
+      "label": "Tri-tone, stepped",
+      "params": {
+        "palette": "tri"
+      },
+      "note": "Three flat colors (coral, mint, periwinkle), cut hard from one to the next.",
+      "moving": true
+    },
+    {
+      "id": "pal-signal",
+      "label": "Signal, stepped",
+      "params": {
+        "palette": "signal"
+      },
+      "note": "Five saturated flat bands with hard steps, like signal flags.",
+      "moving": true
+    },
+    {
+      "id": "pal-cmy",
+      "label": "Luminous CMY",
+      "params": {
+        "palette": "cmy"
+      },
+      "note": "Cyan, magenta, yellow at full strength: the brightest the screen shows.",
+      "moving": true
+    },
+    {
+      "id": "pal-sorbet",
+      "label": "Sorbet",
+      "params": {
+        "palette": "sorbet"
+      },
+      "note": "Pastel run of five, all light, nothing loud.",
+      "moving": true
+    },
+    {
+      "id": "pal-ice",
+      "label": "Ice, one hue",
+      "params": {
+        "palette": "ice"
+      },
+      "note": "A single blue from deep to near white and back: tone, not hue.",
+      "moving": true
+    },
+    {
+      "id": "pal-letters-sorbet",
+      "label": "Per letter, sorbet",
+      "params": {
+        "palette": "letters-sorbet"
+      },
+      "note": "Pastel per-letter tints: every letter sends its own soft color.",
+      "moving": true
+    },
+    {
+      "id": "pal-paper",
+      "label": "On paper",
+      "params": {
+        "palette": "paper"
+      },
+      "note": "Light ground, black web, jewel-toned packets: blue, crimson, emerald, amber.",
+      "moving": true
+    },
+    {
+      "id": "pal-cobalt",
+      "label": "On cobalt",
+      "params": {
+        "palette": "cobalt"
+      },
+      "note": "Color ground: white web on cobalt blue, warm gold-to-pink packets.",
+      "moving": true
+    },
+    {
+      "id": "pal-acid",
+      "label": "On acid",
+      "params": {
+        "palette": "acid"
+      },
+      "note": "Color ground: black web on acid lime, violet and red packets.",
+      "moving": true
+    }
   ]
 }

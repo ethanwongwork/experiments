@@ -1,13 +1,9 @@
 {
   "views": [
-    { "id": "hero", "label": "Drift", "params": {}, "video": true, "t": 5, "note": "Every Métro station at 14 px with a hair of margin: the copy drifts along its lanes and the leaders roll to a new symbol one at a time; a 90 second seamless loop.", "moving": true }
+    { "id": "hero", "label": "Drift", "params": {}, "video": true, "t": 5, "note": "16 px names in bundles of three lanes on black, a 60 s seamless loop; the leaders roll to a new symbol every 3 to 7 s.", "moving": true }
   ],
   "explore": [
-    { "id": "size-13", "label": "Size 13", "params": {"size": "13"}, "video": true, "t": 5, "note": "One step up from the draft's 11 px: more lanes, a finer texture, harder to read on a phone.", "moving": true },
-    { "id": "size-16", "label": "Size 16", "params": {"size": "16"}, "video": true, "t": 5, "note": "Large enough to read the names at phone size; fewer, bolder bundles.", "moving": true },
-    { "id": "margin-bleed", "label": "Margin: bleed", "params": {"margin": "bleed"}, "video": true, "t": 5, "note": "No margin at all: the lanes run off every edge and the frame cuts the letters.", "moving": true },
-    { "id": "margin-space", "label": "Margin: word space", "params": {"margin": "space"}, "video": true, "t": 5, "note": "The draft's margin: a word space, the copy fading in over a whole em at each end of a lane.", "moving": true },
-    { "id": "loop-60", "label": "Loop 60 s", "params": {"loop": "60"}, "video": true, "t": 5, "note": "A shorter loop, so the copy drifts faster (median 38 px/s, against 25 at 90 s).", "moving": true },
+    { "id": "size-14", "label": "14 px, as before", "params": {"size": "14"}, "video": true, "t": 5, "note": "The previous size: more copy, smaller names.", "moving": true },
     { "id": "loop-120", "label": "Loop 120 s", "params": {"loop": "120"}, "video": true, "t": 5, "note": "The draft's pace (median 20 px/s), but a two-minute reel.", "moving": true },
     { "id": "leaders-creep", "label": "Leaders creep", "params": {"leader": "creep"}, "video": true, "t": 5, "note": "No symbol changes: the leaders' symbols slide along a little faster than the copy, like conveyors.", "moving": true },
     { "id": "leaders-still", "label": "Leaders still", "params": {"leader": "still"}, "video": true, "t": 5, "note": "Only the drift: every leader keeps its symbol.", "moving": true }

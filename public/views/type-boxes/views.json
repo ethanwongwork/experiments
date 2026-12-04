@@ -1,21 +1,18 @@
 {
   "cy": 0.4453,
   "views": [
-    { "id": "hero", "label": "Hero", "params": {}, "t": 1, "note": "Gradient letters on black boxes cut to their ink, touching, on white: both languages a row, a 16 s flowing loop.", "moving": true }
+    { "id": "hero", "label": "Collage", "params": {}, "t": 1, "note": "Every word in its own piece of one rectangle, no gaps: its own gradient in the boxes, black letters, stretched to fill, across, stacked or turned. The cuts move every 2 s over a 16 s loop.", "moving": true }
   ],
   "explore": [
-    { "id": "box", "label": "Gradient boxes", "params": {"fill": "box"}, "t": 1, "note": "The gradient in the boxes, black letters.", "moving": true },
-    { "id": "flat", "label": "Two flat colors", "params": {"fill": "flat"}, "t": 1, "note": "Magenta boxes with green letters, no gradient.", "moving": true },
-    { "id": "black", "label": "On black", "params": {"ground": "black"}, "t": 1, "note": "Gradient letters on black: the boxes disappear into the ground, only the ink shows.", "moving": true },
-    { "id": "stack", "label": "Han row, then English", "params": {"arrange": "stack"}, "t": 1, "note": "Fourteen rows: each token's Han, then its English beneath.", "moving": true },
-    { "id": "en", "label": "English only", "params": {"arrange": "en"}, "t": 1, "note": "Only the English gloss, one word a row.", "moving": true },
-    { "id": "zh", "label": "Han only", "params": {"arrange": "zh"}, "t": 1, "note": "Only the Han characters, one token a row.", "moving": true },
-    { "id": "wild", "label": "Wild stretch", "params": {"stretch": "wild"}, "t": 1, "note": "Stronger condensing and extending, taller rows, more letters shrinking.", "moving": true },
-    { "id": "snap", "label": "Snap", "params": {"pace": "snap"}, "t": 1, "note": "The block re-sets in a quick step every 2 s and holds.", "moving": true },
-    { "id": "acid", "label": "Acid colors", "params": {"palette": "acid"}, "t": 1, "note": "Sky to green to lime.", "moving": true },
-    { "id": "sunset", "label": "Sunset colors", "params": {"palette": "sunset"}, "t": 1, "note": "Red to orange to yellow.", "moving": true },
-    { "id": "ocean", "label": "Ocean colors", "params": {"palette": "ocean"}, "t": 1, "note": "Blue to teal to lime.", "moving": true },
-    { "id": "mincho", "label": "Shippori Mincho", "params": {"han": "mincho"}, "t": 1, "note": "The Han in Shippori Mincho ExtraBold, wedge serifs and thin horizontals.", "moving": true },
-    { "id": "inter", "label": "Inter Tight", "params": {"latin": "inter"}, "t": 1, "note": "The English in Inter Tight Black, stretched by scale alone.", "moving": true }
+    { "id": "ink", "label": "Gradient letters", "params": {"fill": "ink"}, "t": 1, "note": "Each word's gradient in its letters, on black boxes.", "moving": true },
+    { "id": "ink-black", "label": "Gradient letters on black", "params": {"fill": "ink", "ground": "black"}, "t": 1, "note": "Your pick from last round: gradient letters, the black boxes lost in a black ground.", "moving": true },
+    { "id": "flat", "label": "Two flat colors a word", "params": {"fill": "flat"}, "t": 1, "note": "Each word a flat box color with its letters in a second color.", "moving": true },
+    { "id": "block", "label": "One gradient across all", "params": {"colors": "block"}, "t": 1, "note": "Last round's single gradient over the whole rectangle, for comparison.", "moving": true },
+    { "id": "wild", "label": "Wild", "params": {"stretch": "wild"}, "t": 1, "note": "Bigger swings in size between words and harder stretching.", "moving": true },
+    { "id": "snap", "label": "Snap", "params": {"pace": "snap"}, "t": 1, "note": "The cuts jump every 2 s and hold, instead of flowing.", "moving": true },
+    { "id": "seed-2", "label": "Another pattern", "params": {"seed": "2"}, "t": 1, "note": "The same rules, a different pattern of cuts.", "moving": true },
+    { "id": "seed-3", "label": "A third pattern", "params": {"seed": "3"}, "t": 1, "note": "The same rules, another pattern of cuts.", "moving": true },
+    { "id": "en", "label": "English only", "params": {"arrange": "en"}, "t": 1, "note": "Only the English gloss.", "moving": true },
+    { "id": "rows", "label": "Rows", "params": {"layout": "rows"}, "t": 1, "note": "Last round's layout: rows of letters stepped into one block.", "moving": true }
   ]
 }

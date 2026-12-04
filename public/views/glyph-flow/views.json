@@ -1,14 +1,15 @@
 {
+  "archived": [{"id":"reel","label":"Reel"},{"id":"sheet","label":"Sheet"},{"id":"fine","label":"Fine"},{"id":"large","label":"Large"},{"id":"latin","label":"Latin"},{"id":"mixed","label":"Mixed"},{"id":"quick","label":"Reel, quick"}],
   "views": [
-    { "id": "hero", "label": "Reel", "params": {}, "video": true, "note": "The reel: one 40 second loop through the variations. Every 8 seconds the script, the type size, the share of Japanese copy and the turbulence ease to the next, shape by shape along the sweep.", "moving": true },
-    { "id": "sheet", "label": "Sheet", "params": {"view": "sheet"}, "video": true, "note": "The original sheet: hiragana and katakana patterns around Moxon's copy, the map drifting home in eight seconds.", "moving": true },
-    { "id": "fine", "label": "Fine", "params": {"view": "fine"}, "note": "The sheet in smaller type: more rows, more texture.", "moving": true },
-    { "id": "large", "label": "Large", "params": {"view": "large"}, "note": "A new map in larger type: fewer, bolder sections.", "moving": true },
-    { "id": "latin", "label": "Latin", "params": {"view": "latin"}, "note": "A new map, patterns in Latin letters and their accents.", "moving": true },
-    { "id": "mixed", "label": "Mixed", "params": {"view": "mixed"}, "note": "A new map, patterns from the whole glyph set: kana, Latin, Greek, Cyrillic, figures and signs.", "moving": true }
-  ],
-  "explore": [
-    { "id": "slow", "label": "Reel, slow", "params": {"view": "slow"}, "video": true, "note": "The same journey at half the pace: 80 seconds, each change easing over 12 seconds.", "moving": true },
-    { "id": "cuts", "label": "Compilation", "params": {"view": "cuts"}, "video": true, "note": "The same five stops cut together: a hard cut every 8 seconds instead of easing.", "moving": true }
+    { "id": "hero", "label": "Large sheet", "params": {}, "video": true, "note": "One large sheet that never sits still: the reel’s motion, every shape changing its characters at its own time, and on every flash the type steps from fine to very large and back, four times in 64 s, while the turbulence opens and closes. Bright pastel inks.", "moving": true },
+    { "id": "black", "label": "On black", "params": {"view": "black"}, "video": true, "note": "The large sheet in the pastel inks on black.", "moving": true },
+    { "id": "neon", "label": "Neon", "params": {"view": "neon"}, "video": true, "note": "The large sheet in neon inks on black.", "moving": true },
+    { "id": "fire", "label": "Warm", "params": {"view": "fire"}, "video": true, "note": "The large sheet in the warm inks only: reds, oranges and yellows.", "moving": true },
+    { "id": "mono", "label": "One ink", "params": {"view": "mono"}, "video": true, "note": "The large sheet in black alone, so only the type and its motion are left.", "moving": true },
+    { "id": "fast", "label": "Fast", "params": {"view": "fast"}, "video": true, "note": "Twice the tempo: the glyphs flash six times a second and the type swells eight times a loop. 43 seconds.", "moving": true },
+    { "id": "slow", "label": "Slow", "params": {"view": "slow"}, "video": true, "note": "Slower: three flashes a second, two long swells a loop. 85 seconds.", "moving": true },
+    { "id": "everything", "label": "Everything", "params": {"view": "everything"}, "video": true, "note": "Every motion at once: the inks step along the sweep, glyphs cycle, rows march and sections thin out and come back, on top of the drift.", "moving": true },
+    { "id": "wave", "label": "Ink wave", "params": {"view": "wave"}, "video": true, "note": "The inks travel along the sweep in a wave, shape by shape; the map holds still while the type swells.", "moving": true },
+    { "id": "march", "label": "March", "params": {"view": "march"}, "video": true, "note": "Rows of each pattern march left and right in turn while the type swells; the map holds still.", "moving": true }
   ]
 }

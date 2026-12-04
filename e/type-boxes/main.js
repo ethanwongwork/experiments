@@ -1,5 +1,6 @@
 // Type boxes (draft). The closing line of Su Shi's 水調歌頭 (1076), 但願人長久，千里共嬋娟, set
-// in Han characters and in an English gloss in capitals, letter by letter, as one block of boxes.
+// in Han characters and in an English gloss in capitals, letter by letter, as one block of boxes:
+// a collage of words (the default, below under The collage) or stepped rows.
 //
 // Every box is exactly the ink box of its letter (no pad, no border) and the letter is stretched
 // to fill it. Boxes touch: the letters of a row sit edge to edge, and the rows stack with no
@@ -28,10 +29,24 @@ const PALETTES = {
   violet: ['#7b4dff', '#ff5fa2', '#ffb199'],
   ocean: ['#1d3cff', '#14b3a6', '#b6f000'],
 };
+// One gradient per word (colors: word): each word takes the next pair, from the chosen palette's
+// place in the list, so neighbouring words differ.
+const WORDS_INK = [
+  ['#3b2bff', '#ff2fa0'],
+  ['#ff7a00', '#ffd400'],
+  ['#00b3ff', '#c6ff00'],
+  ['#ff2d55', '#ffb199'],
+  ['#12a84a', '#ffd400'],
+  ['#7b4dff', '#19b5ff'],
+  ['#ff5f1f', '#ff1fc8'],
+  ['#14b3a6', '#b6f000'],
+];
 const FLAT = { spectrum: ['#ff1fc8', '#22e000'], acid: ['#0033ff', '#c9e000'], sunset: ['#ff7a00', '#ff1fc8'], violet: ['#a64dff', '#d8d8d8'], ocean: ['#1d3cff', '#c9e000'] };
 
 // ── Choices, all readable from the URL ──
 const OPTIONS = {
+  layout: ['collage', 'rows'],
+  colors: ['word', 'block'],
   arrange: ['pairs', 'stack', 'en', 'zh'],
   fill: ['ink', 'box', 'flat'],
   palette: Object.keys(PALETTES),
@@ -42,7 +57,7 @@ const OPTIONS = {
   seed: ['1', '2', '3', '4'],
   ground: ['white', 'black'],
 };
-const DEFAULTS = { arrange: 'pairs', fill: 'ink', palette: 'spectrum', stretch: 'calm', pace: 'flow', latin: 'martian', han: DATA.han.gothic ? 'gothic' : 'mincho', seed: '1', ground: 'white' };
+const DEFAULTS = { layout: 'collage', colors: 'word', arrange: 'pairs', fill: 'box', palette: 'spectrum', stretch: 'calm', pace: 'flow', latin: 'martian', han: DATA.han.gothic ? 'gothic' : 'mincho', seed: '1', ground: 'white' };
 const state = Object.fromEntries(Object.entries(DEFAULTS).map(([k, d]) => [k, OPTIONS[k].includes(q.get(k)) ? q.get(k) : d]));
 function remember() {
   const url = new URL(location.href);
@@ -135,13 +150,121 @@ function compose(t) {
     let x = (widest - target) * v(3000 + r, t);
     for (const b of row.items) {
       const bh = row.h * b.f, bw = bh * b.a * b.s * k;
-      boxes.push({ it: b.it, x, y: b.top ? y : y + row.h - bh, w: bw, h: bh });
+      boxes.push({ it: b.it, word: r, x, y: b.top ? y : y + row.h - bh, w: bw, h: bh });
       x += bw;
     }
     y += row.h;
   });
   return { boxes, w: widest, h: y };
 }
+
+
+// ── The collage ──
+// The words (each token's Han and English, in reading order) cut one rectangle into pieces with no
+// space between them, guillotine fashion: the list is split in two, the rectangle split across
+// in proportion, and so on down to one word a piece. Each word fills its piece letter by letter:
+// across, stacked down, or turned to read upwards, whichever keeps its letters nearest their own
+// shape. The pattern of cuts holds for the loop; every key moves each cut, so words grow and
+// shrink, change shape and turn, and the pieces always tile the rectangle.
+function rng(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function wordsOf() {
+  // Han and English are separate words even when a row holds both.
+  const out = [];
+  for (const row of ROWS) for (const it of row) {
+    const last = out[out.length - 1];
+    if (last && last.lang === it.lang && last.row === row) last.items.push(it);
+    else out.push({ items: [it], lang: it.lang, row });
+  }
+  return out.map((w, i) => ({ ...w, n: w.items.length, i }));
+}
+let WORDS = wordsOf();
+const meanAspect = (w) => w.items.reduce((s, it) => s + aspectOf(it), 0) / w.n;
+
+// One pattern of cuts for the loop (which side each cut runs, which words fall each side), and
+// per key a new position for every cut, so the pieces always tile the rectangle while they move.
+let TREE = null, CUTS = [];
+function tree() {
+  const rand = rng(Number(state.seed) * 4099 + 17);
+  const build = (a, b, w, h) => {
+    if (b - a === 1) return { leaf: a };
+    const m = a + 1 + Math.floor(rand() * (b - a - 1));
+    const side = w / h > 1.2 ? true : w / h < 0.83 ? false : rand() < 0.5;
+    const f = (m - a) / (b - a);
+    return side ? { a, m, b, side, L: build(a, m, w * f, h), R: build(m, b, w * (1 - f), h) } : { a, m, b, side, L: build(a, m, w, h * f), R: build(m, b, w, h * (1 - f)) };
+  };
+  return build(0, WORDS.length, STAGE.w, STAGE.h);
+}
+function cut(k) {
+  const rand = rng(Number(state.seed) * 1009 + k * 7919);
+  const wild = state.stretch === 'wild';
+  const weight = WORDS.map((w) => Math.pow(w.n, 0.8) * Math.exp((rand() * 2 - 1) * (wild ? 1.3 : 0.9)));
+  const sum = (a, b) => weight.slice(a, b).reduce((x, y) => x + y, 0);
+  const ratios = [];
+  const walk = (node) => {
+    if (node.leaf != null) return;
+    ratios.push(Math.min(0.88, Math.max(0.12, sum(node.a, node.m) / sum(node.a, node.b))));
+    walk(node.L), walk(node.R);
+  };
+  walk(TREE);
+  const flip = WORDS.map(() => rand());
+  const share = WORDS.map((w) => w.items.map((it) => aspectOf(it) * Math.exp(Math.log(wild ? 2.4 : 1.8) * (rand() * 2 - 1))));
+  return { ratios, flip, share };
+}
+const recut = () => ((TREE = tree()), (CUTS = Array.from({ length: KEYS }, (_, k) => cut(k))));
+
+/** The pieces for a list of cut positions. */
+function pieces(ratios) {
+  const rects = [];
+  let n = 0;
+  const lay = (node, r) => {
+    if (node.leaf != null) return void (rects[node.leaf] = r);
+    const f = ratios[n++];
+    if (node.side) lay(node.L, { x: r.x, y: r.y, w: r.w * f, h: r.h }), lay(node.R, { x: r.x + r.w * f, y: r.y, w: r.w * (1 - f), h: r.h });
+    else lay(node.L, { x: r.x, y: r.y, w: r.w, h: r.h * f }), lay(node.R, { x: r.x, y: r.y + r.h * f, w: r.w, h: r.h * (1 - f) });
+  };
+  lay(TREE, { x: 0, y: 0, w: STAGE.w, h: STAGE.h });
+  return rects;
+}
+/** Across, stacked down, or turned to read upwards: whichever keeps the letters nearest their shape. */
+function orient(w, r, flip) {
+  const a = meanAspect(w), d = (x) => Math.abs(Math.log(x / a));
+  if (d(r.w / w.n / r.h) <= d((r.w * w.n) / r.h)) return 'across';
+  return w.lang === 'zh' || flip < 0.35 ? 'down' : 'up';
+}
+
+/** Letter boxes at time t: [{ it, x, y, w, h, up, word }] in STAGE units. */
+function collage(t) {
+  const k = Math.floor(t / STEP) % KEYS, local = t - Math.floor(t / STEP) * STEP;
+  const u = state.pace === 'snap' ? easeOut(Math.min(1, local / SNAP)) : smooth(local / STEP);
+  const A = CUTS[(k + KEYS - 1) % KEYS], B = CUTS[k], L = (p, q) => p + (q - p) * u;
+  const rects = pieces(A.ratios.map((x, j) => L(x, B.ratios[j])));
+  const out = [];
+  WORDS.forEach((w, i) => {
+    const r = rects[i];
+    const o = orient(w, r, u < 0.5 ? A.flip[i] : B.flip[i]);
+    const share = w.items.map((_, j) => L(A.share[i][j], B.share[i][j]));
+    const sum = share.reduce((x, y) => x + y, 0);
+    let at = 0;
+    w.items.forEach((it, j) => {
+      const f = share[j] / sum;
+      if (o === 'across') out.push({ it, word: i, x: r.x + at * r.w, y: r.y, w: f * r.w, h: r.h });
+      else if (o === 'down') out.push({ it, word: i, x: r.x, y: r.y + at * r.h, w: r.w, h: f * r.h });
+      else out.push({ it, word: i, up: true, x: r.x, y: r.y + r.h - (at + f) * r.h, w: r.w, h: f * r.h });
+      at += f;
+    });
+  });
+  return out;
+}
+const smooth = (x) => x * x * x * (x * (x * 6 - 15) + 10);
 
 // ── Drawing ──
 function gradient(ctx, r, stops, angle) {
@@ -158,27 +281,54 @@ function render(ctx, size, t) {
   ctx.fillStyle = state.ground === 'black' ? '#000000' : '#ffffff';
   ctx.fillRect(0, 0, size, hgt);
 
-  // The block, fitted inside STAGE and centred on it, in device pixels; every edge on a whole
-  // pixel so touching boxes share their edge exactly.
-  const B = compose(t);
-  const k = Math.min(STAGE.w / B.w, STAGE.h / B.h) * px;
-  const ox = (STAGE.x + STAGE.w / 2) * px - (B.w * k) / 2, oy = (STAGE.y + STAGE.h / 2) * px - (B.h * k) / 2;
-  const boxPath = new Path2D(), inkPath = new Path2D();
-  for (const b of B.boxes) {
-    const x0 = Math.round(ox + b.x * k), x1 = Math.round(ox + (b.x + b.w) * k);
-    const y0 = Math.round(oy + b.y * k), y1 = Math.round(oy + (b.y + b.h) * k);
-    if (x1 - x0 < 1 || y1 - y0 < 1) continue;
-    boxPath.rect(x0, y0, x1 - x0, y1 - y0);
-    inkPath.addPath(pathOf(glyphFor(b.it, (x1 - x0) / (y1 - y0))), new DOMMatrix([x1 - x0, 0, 0, y1 - y0, x0, y0]));
+  // The block in device pixels, every edge on a whole pixel so touching boxes share their edge.
+  // Rows: fitted inside STAGE and centred on it. Collage: STAGE itself, cut into words.
+  let boxes, area;
+  if (state.layout === 'collage') {
+    boxes = collage(t).map((b) => ({ ...b, x: STAGE.x + b.x, y: STAGE.y + b.y }));
+    area = { x: STAGE.x * px, y: STAGE.y * px, w: STAGE.w * px, h: STAGE.h * px };
+    boxes = boxes.map((b) => ({ ...b, x: b.x * px, y: b.y * px, w: b.w * px, h: b.h * px }));
+  } else {
+    const B = compose(t);
+    const k = Math.min(STAGE.w / B.w, STAGE.h / B.h) * px;
+    const ox = (STAGE.x + STAGE.w / 2) * px - (B.w * k) / 2, oy = (STAGE.y + STAGE.h / 2) * px - (B.h * k) / 2;
+    boxes = B.boxes.map((b) => ({ ...b, word: b.word ?? 0, x: ox + b.x * k, y: oy + b.y * k, w: b.w * k, h: b.h * k }));
+    area = { x: ox, y: oy, w: B.w * k, h: B.h * k };
   }
-  const area = { x: ox, y: oy, w: B.w * k, h: B.h * k };
-  const grad = gradient(ctx, area, PALETTES[state.palette], (2 * Math.PI * t) / LOOP + 0.6);
-  const [boxInk, letterInk] = state.fill === 'box' ? [grad, '#000000'] : state.fill === 'flat' ? FLAT[state.palette] : ['#000000', grad];
-  ctx.fillStyle = boxInk;
-  ctx.fill(boxPath);
-  ctx.fillStyle = letterInk;
-  ctx.fill(inkPath);
+  // Paths per word, so each word can take its own gradient.
+  const words = new Map();
+  const wordBox = (n) => {
+    let w = words.get(n);
+    if (!w) words.set(n, (w = { box: new Path2D(), ink: new Path2D(), x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9 }));
+    return w;
+  };
+  for (const b of boxes) {
+    const x0 = Math.round(b.x), x1 = Math.round(b.x + b.w), y0 = Math.round(b.y), y1 = Math.round(b.y + b.h);
+    if (x1 - x0 < 1 || y1 - y0 < 1) continue;
+    const w = wordBox(state.colors === 'word' ? b.word : 0);
+    w.box.rect(x0, y0, x1 - x0, y1 - y0);
+    w.x0 = Math.min(w.x0, x0), w.y0 = Math.min(w.y0, y0), w.x1 = Math.max(w.x1, x1), w.y1 = Math.max(w.y1, y1);
+    const bw = x1 - x0, bh = y1 - y0;
+    // Upright: the outline's unit box onto the letter box. Turned: read upwards, so the
+    // outline's x runs up the box and its y runs across it.
+    const m = b.up ? new DOMMatrix([0, -bh, bw, 0, x0, y1]) : new DOMMatrix([bw, 0, 0, bh, x0, y0]);
+    w.ink.addPath(pathOf(glyphFor(b.it, b.up ? bh / bw : bw / bh)), m);
+  }
+  const base = OPTIONS.palette.indexOf(state.palette) * 3;
+  for (const [n, w] of words) {
+    const r = state.colors === 'word' ? { x: w.x0, y: w.y0, w: w.x1 - w.x0, h: w.y1 - w.y0 } : area;
+    const stops = state.colors === 'word' ? WORDS_INK[(base + n) % WORDS_INK.length] : PALETTES[state.palette];
+    const grad = gradient(ctx, r, stops, (2 * Math.PI * t) / LOOP + 0.6 + n * 0.8);
+    const flat = state.colors === 'word' ? stops : FLAT[state.palette];
+    const [boxInk, letterInk] = state.fill === 'box' ? [grad, '#000000'] : state.fill === 'flat' ? flat : ['#000000', grad];
+    ctx.fillStyle = boxInk;
+    ctx.fill(w.box);
+    ctx.fillStyle = letterInk;
+    ctx.fill(w.ink);
+  }
 }
+
+recut();
 
 // ── The page ──
 const stage = document.getElementById('stage');
@@ -233,7 +383,7 @@ panel.share({
   caption: () => [
     '但願人長久，千里共嬋娟 — may we last long, and a thousand miles apart share the moon.',
     '',
-    'Su Shi’s line from 1076, in Han characters and in English, letter by letter. Every box is the exact ink of its letter, the boxes touch, and each letter is stretched to fill the space its row gives it, so short words widen and long ones narrow as the block keeps re-setting itself.',
+    'Su Shi’s line from 1076, in Han characters and in English. Every word takes a piece of one rectangle, with no space between them, and each letter is stretched to fill its share: across, stacked or turned. The cuts keep moving, so the words swap sizes, shapes and directions.',
     '',
     `Type: ${DATA.latin[state.latin].name.replace(/ (ExtraBold|Black)$/, '')} and ${DATA.han[state.han].name.replace(/ (ExtraBold|Black)$/, '')}`,
     'Made with: fontkit, Canvas 2D',
@@ -241,7 +391,9 @@ panel.share({
 });
 const controls = panel.controls(
   [
-    { key: 'arrange', label: 'Rows', value: state.arrange, options: [{ value: 'pairs', label: 'Both languages in a row' }, { value: 'stack', label: 'Han row, then English' }, { value: 'en', label: 'English only' }, { value: 'zh', label: 'Han only' }] },
+    { key: 'layout', label: 'Layout', value: state.layout, options: [{ value: 'collage', label: 'Collage of words' }, { value: 'rows', label: 'Rows' }] },
+    { key: 'colors', label: 'Gradient', value: state.colors, options: [{ value: 'word', label: 'One a word' }, { value: 'block', label: 'One across all' }] },
+    { key: 'arrange', label: 'Words', value: state.arrange, options: [{ value: 'pairs', label: 'Both languages in a row' }, { value: 'stack', label: 'Han row, then English' }, { value: 'en', label: 'English only' }, { value: 'zh', label: 'Han only' }] },
     { key: 'fill', label: 'Fill', value: state.fill, options: [{ value: 'ink', label: 'Gradient letters' }, { value: 'box', label: 'Gradient boxes' }, { value: 'flat', label: 'Two flat colors' }] },
     { key: 'palette', label: 'Colors', value: state.palette, options: OPTIONS.palette },
     { key: 'stretch', label: 'Stretch', value: state.stretch, options: [{ value: 'calm', label: 'Calm' }, { value: 'wild', label: 'Wild' }] },
@@ -256,7 +408,8 @@ const controls = panel.controls(
     if (key === 'motion') { playing = value === 'play'; return; }
     state[key] = value;
     if (key === 'ground') panel.ground(value === 'black' ? '#000000' : '#ffffff');
-    if (key === 'arrange') ROWS = rowsOf();
+    if (key === 'arrange') (ROWS = rowsOf()), (WORDS = wordsOf());
+    if (['arrange', 'stretch', 'seed'].includes(key)) recut();
     panel.details([['Typefaces', faceName()]]);
     remember();
     draw();

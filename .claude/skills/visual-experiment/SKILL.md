@@ -235,10 +235,13 @@ layout is chosen.
    show every view in motion, owner 2026-11-29) and `node scripts/export-set.mjs <slug>`,
    open the PNGs and look at frames across the loop and across the seam.
 5. Tell the owner which licences block posting.
-6. Options the owner should choose between go in the gallery's Studio, not a separate page
-   (owner, 2026-11-30): list them as `explore` in views.json (unique ids, label, one-line
-   note), run previews, and read the verdicts back from `studio/picks.json`. When a piece is
-   decided, its chosen views become `views` and its posting goes in `profile/posts.json`.
+6. New versions go in the gallery's Projects page, not a separate page (owner, 2026-11-30;
+   one page since 2026-12-03): list them as `explore` in views.json (unique ids, label, one-line
+   note) and run previews. The owner approves versions into the post there, which writes
+   `profile/posts.json` (`as`, `slides` in order); read their feedback from
+   `studio/picks.json` (`<slug>/<id>` notes; `<slug>/*` on older entries). After acting on a
+   note, write back `reply` (one plain sentence: what was done) and `applied` (ISO time) on it,
+   so the owner sees the answer under the tile and in the popup; never delete their notes.
 
 ## Decided with the owner, 2026-11-10
 

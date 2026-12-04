@@ -184,16 +184,16 @@ export function sheet(v, W, H) {
   }
 
   // ---------- leaders: the roll wipe (6c), on a clock that repeats every LOOP ----------
-  // Each leader changes symbol every 8 to 18 s (rounded so a whole number of changes fit the loop),
+  // Each leader changes symbol every 3 to 7 s (the draft's 8 to 18 s read as still at phone size) (rounded so a whole number of changes fit the loop),
   // and after the last change of the loop it is back to the symbol it began with.
   const SYMS = (el) => {
     if (el.syms) return el.syms;
-    const per = 8 + 10 * hash(el.id, 1), n = Math.max(1, Math.round(LOOP / per));
+    const per = 3 + 4 * hash(el.id, 1), n = Math.max(1, Math.round(LOOP / per));
     const list = [el.sym];
     for (let k = 1; k < n; k++) { let s, q = 0; do s = ALL[Math.floor(hash(el.id, 40 + k * 7 + q++) * ALL.length)]; while (s === list[k - 1]); list.push(s); }
     return (el.syms = { list, per: LOOP / n, ph: hash(el.id, 2) * (LOOP / n) * 0.9 });
   };
-  const WIPE = { v: 30, W: 0.8 * size };
+  const WIPE = { v: 48, W: 0.8 * size };
   const ADV = (sym) => wOf(sym);
   const leadGlyphs = (sym, w) => { const gid = leadGid(sym), ws = leadW(sym), out = []; for (let x = 0; x + ws - TRK <= w + 1e-6; x += ws) out.push([gid, x]); return out; };
   function wipeState(el, t) {

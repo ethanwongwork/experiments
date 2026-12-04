@@ -14,7 +14,7 @@ const pages = Object.fromEntries(
 export default defineConfig({
   base: './',
   // Files the gallery writes or makes as it runs are not part of any page: don't reload for them.
-  server: { port: 5190, watch: { ignored: ['**/studio/**', '**/profile/dist/**', '**/drafts/**', '**/exports/**', '**/recordings/**', '**/public/views/**/*.mp4'] } },
+  server: { port: 5190, watch: { ignored: ['**/studio/**', '**/profile/posts.json', '**/profile/dist/**', '**/drafts/**', '**/exports/**', '**/recordings/**', '**/public/views/**/*.mp4'] } },
   build: {
     target: 'es2022',
     chunkSizeWarningLimit: 800, // three.js is ~540 kB on its own
@@ -26,7 +26,8 @@ export default defineConfig({
 /**
  * The gallery's own record, kept in studio/ (committed, so decisions travel with the work):
  * GET /__studio/<name> reads studio/<name>.json ({} when missing); POST writes it. Names are
- * picks (the owner's choices in Studio) and posted (what has gone up). Dev only.
+ * picks (feedback on each version) and posted (what has gone up); posts is profile/posts.json
+ * (the approved versions and format of each post, set in Projects). Dev only.
  */
 function studioStore() {
   const dir = resolve(root, 'studio');
@@ -36,7 +37,7 @@ function studioStore() {
       server.middlewares.use('/__studio/', (req, res, next) => {
         const name = req.url.split('?')[0].replace(/^\/+/, '');
         if (!/^[a-z-]+$/.test(name)) return next();
-        const file = resolve(dir, `${name}.json`);
+        const file = name === 'posts' ? resolve(root, 'profile/posts.json') : resolve(dir, `${name}.json`);
         res.setHeader('Content-Type', 'application/json');
         if (req.method === 'POST') {
           let body = '';

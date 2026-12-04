@@ -1,0 +1,324 @@
+/* Layout: one inspector window on a desktop. Everything is drawn at 1x in whole pixels, then the stage is zoomed so each pixel is 2 screen px.
+   Two skins share the same DOM and geometry: "plain" (a modern inspector) and "pixel" (1-bit, early Mac system software).
+   Both are single-look light designs by choice; every color is set explicitly per skin. */
+.insp{
+  color-scheme:light;
+  --zoom:2;
+  /* plain skin (defaults) */
+  --desk:#f2f2f4; --win:#ffffff; --ink:#151515; --muted:#8c8c90; --icon:#5b5b60;
+  --field:#f3f3f3; --field-hover:#ececec; --line:#e6e6e6; --accent:#0d99ff; --accent-soft:#e3f2ff; --accent-ink:#ffffff;
+  --font:"Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --r:3px; --r-win:6px;
+}
+.insp{
+  --desk:#ffffff; --win:#ffffff; --ink:#000000; --muted:#000000; --icon:#000000;
+  --field:#ffffff; --field-hover:#ffffff; --line:#000000; --accent:#000000; --accent-soft:#ffffff; --accent-ink:#ffffff;
+  --font:"Pixelify Sans", "Chicago", "Geneva", ui-monospace, monospace;
+  --r:0px; --r-win:0px;
+}
+
+
+/* desktop: classic 50% grey dither, 2 screen px per dot */
+
+
+
+
+
+
+button,input{font:inherit; color:inherit; margin:0}
+button{background:none; border:0; padding:0; cursor:pointer}
+:focus{outline:none}
+:focus-visible{outline:1px solid var(--accent); outline-offset:1px}
+:focus-visible{outline:1px dotted #000}
+svg.px{display:block; shape-rendering:crispEdges; fill:currentColor; flex:none}
+
+/* ---------- window ---------- */
+.win{
+  position:relative; width:216px; background:var(--win); border-radius:var(--r-win);
+  box-shadow:0 0 0 .5px rgb(0 0 0 / .06), 0 6px 16px -4px rgb(0 0 0 / .08), 0 1px 3px rgb(0 0 0 / .05);
+  font-size:8.5px; line-height:1;
+}
+.body{display:grid; gap:5px; padding:5px}
+
+/* ---------- segmented control ---------- */
+.seg{display:grid; grid-auto-flow:column; grid-auto-columns:1fr; height:20px; padding:2px; gap:2px; background:var(--field); border-radius:calc(var(--r) + 1px); box-sizing:border-box}
+.seg button{display:grid; place-items:center; border-radius:var(--r); color:var(--icon)}
+.seg button:hover{color:var(--ink)}
+.seg button[aria-pressed="true"]{background:var(--win); color:var(--ink); box-shadow:0 0 0 .5px rgb(0 0 0 / .06), 0 1px 2px rgb(0 0 0 / .1)}
+
+/* ---------- fields ---------- */
+.size{display:grid; grid-template-columns:1fr 1fr; gap:5px}
+.field{
+  position:relative; display:flex; align-items:center; gap:6px; height:20px; padding:0 6px; box-sizing:border-box;
+  background:var(--field); border-radius:var(--r); min-width:0;
+}
+.field:hover{background:var(--field-hover)}
+.field:focus-within{box-shadow:inset 0 0 0 1px var(--accent)}
+.lab{color:var(--muted); width:7px; flex:none; text-align:center; cursor:ew-resize; user-select:none}
+.field .ico{color:var(--icon); cursor:ew-resize; user-select:none; display:grid; place-items:center; width:9px}
+.field input{flex:1; min-width:0; width:0; border:0; background:none; padding:0; height:100%; font-variant-numeric:tabular-nums; caret-color:var(--accent)}
+.tog{display:grid; place-items:center; height:20px; border-radius:var(--r); background:var(--field); color:var(--icon)}
+.tog[aria-pressed="true"]{background:var(--accent-soft); color:var(--accent); box-shadow:inset 0 0 0 .5px color-mix(in srgb, var(--accent) 45%, transparent)}
+
+hr{border:0; height:1px; margin:0; background:var(--line)}
+
+/* ---------- pop-up menus ---------- */
+.pop{position:relative}
+.pop-btn{display:flex; align-items:center; gap:3px; height:20px}
+.field .pop{margin-left:auto}
+.field .pop-btn .tri{display:none}
+.dd{padding:0}
+.dd .pop{flex:1; height:100%}
+.dd .pop-btn{width:100%; padding:0 6px; gap:6px; box-sizing:border-box; text-align:left}
+.dd .pop-btn .v{flex:1}
+.dd .pop-btn .tri{display:block; color:var(--icon)}
+.menu{
+  position:absolute; z-index:5; top:calc(100% + 2px); right:0; min-width:100%; margin:0; padding:2px; list-style:none; box-sizing:border-box;
+  background:var(--win); border-radius:calc(var(--r) + 1px);
+  box-shadow:0 0 0 .5px rgb(0 0 0 / .1), 0 6px 14px -2px rgb(0 0 0 / .16);
+}
+.dd .menu{left:0}
+.menu button{display:flex; align-items:center; gap:4px; width:100%; height:15px; padding:0 6px 0 4px; border-radius:var(--r); white-space:nowrap; box-sizing:border-box}
+.menu button .ck{visibility:hidden; color:currentColor}
+.menu button[aria-checked="true"] .ck{visibility:visible}
+.menu button:hover,.menu button:focus-visible{background:var(--accent); color:var(--accent-ink); outline:none}
+
+/* ---------- layout block ---------- */
+.lay{display:grid; grid-template-columns:1fr 1fr; grid-template-rows:repeat(6, 20px); gap:5px}
+.cell{background:var(--field); border-radius:var(--r); position:relative}
+
+/* alignment grid */
+.align{grid-row:span 2; display:grid; grid-template:repeat(3, 1fr) / repeat(3, 1fr); padding:3px}
+.align button{display:grid; place-items:center; border-radius:var(--r)}
+.align button::before{content:""; display:block; width:1px; height:1px; background:var(--muted)}
+.align button.hb::before{width:6px; height:1.5px; background:var(--accent)}
+.align button.vb::before{width:1.5px; height:6px; background:var(--accent)}
+.align button.pl::before{width:5px; height:5px; background:linear-gradient(var(--accent),var(--accent)) center/100% 1.5px no-repeat, linear-gradient(var(--accent),var(--accent)) center/1.5px 100% no-repeat}
+.align button:not(.on):hover::before{width:4px; height:4px; border-radius:1px; background:color-mix(in srgb, var(--accent) 35%, transparent)}
+
+/* padding visualizer */
+.padvis{grid-row:1 / 5; grid-column:1; display:grid; place-items:center}
+.frame{position:relative; width:54px; height:54px; box-sizing:border-box; background:var(--win); border:.5px solid #aaa; border-radius:7px}
+.content{position:absolute; display:grid; place-items:center; background:var(--accent-soft); border:.5px dashed var(--accent); border-radius:3px; transition:inset .18s ease}
+.content svg{color:var(--accent)}
+.badge{
+  position:absolute; min-width:12px; height:10px; padding:0 2px; box-sizing:border-box; display:grid; place-items:center;
+  background:var(--accent); color:var(--accent-ink); border-radius:2px; font-size:7.5px; font-variant-numeric:tabular-nums; cursor:pointer;
+}
+.badge[data-k="pt"]{left:50%; bottom:calc(100% + 3px); translate:-50% 0}
+.badge[data-k="pb"]{left:50%; top:calc(100% + 3px); translate:-50% 0}
+.badge[data-k="pl"]{top:50%; right:calc(100% + 3px); translate:0 -50%}
+.badge[data-k="pr"]{top:50%; left:calc(100% + 3px); translate:0 -50%}
+
+/* ================= PIXEL SKIN ================= */
+.win{border:1px solid #000; box-shadow:1px 1px 0 #000; font-size:9px}
+
+.seg{background:#fff; padding:0; gap:0; border:1px solid #000; box-shadow:1px 1px 0 #000; border-radius:0}
+.seg button{border-radius:0; box-shadow:none}
+.seg button + button{border-left:1px solid #000}
+.seg button[aria-pressed="true"]{background:#000; color:#fff}
+
+.field{border:1px solid #000; padding:0 4px 0 0; gap:4px}
+.field:focus-within{box-shadow:1px 1px 0 #000}
+.lab{align-self:stretch; display:grid; place-items:center; width:12px; border-right:1px solid #000; background:repeating-conic-gradient(#000 0 25%, #fff 0 50%) 0 0 / 2px 2px; color:#000}
+.lab span{background:#fff; padding:0 1px; line-height:9px}
+.field .ico{align-self:stretch; width:13px; border-right:1px solid #000}
+.field .pop-btn .tri{display:block}
+.field .pop-btn{padding:0 1px}
+
+/* rounded 1-bit buttons: 9-slice bitmaps */
+.tog{background:none; border:3px solid; border-image:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='9' height='9' viewBox='0 0 9 9' shape-rendering='crispEdges'><rect x='2' y='0' width='5' height='1' fill='%23000'/><rect x='1' y='1' width='1' height='1' fill='%23000'/><rect x='2' y='1' width='5' height='1' fill='%23fff'/><rect x='7' y='1' width='1' height='1' fill='%23000'/><rect x='0' y='2' width='1' height='1' fill='%23000'/><rect x='1' y='2' width='7' height='1' fill='%23fff'/><rect x='8' y='2' width='1' height='1' fill='%23000'/><rect x='0' y='3' width='1' height='1' fill='%23000'/><rect x='1' y='3' width='7' height='1' fill='%23fff'/><rect x='8' y='3' width='1' height='1' fill='%23000'/><rect x='0' y='4' width='1' height='1' fill='%23000'/><rect x='1' y='4' width='7' height='1' fill='%23fff'/><rect x='8' y='4' width='1' height='1' fill='%23000'/><rect x='0' y='5' width='1' height='1' fill='%23000'/><rect x='1' y='5' width='7' height='1' fill='%23fff'/><rect x='8' y='5' width='1' height='1' fill='%23000'/><rect x='0' y='6' width='1' height='1' fill='%23000'/><rect x='1' y='6' width='7' height='1' fill='%23fff'/><rect x='8' y='6' width='1' height='1' fill='%23000'/><rect x='1' y='7' width='1' height='1' fill='%23000'/><rect x='2' y='7' width='5' height='1' fill='%23fff'/><rect x='7' y='7' width='1' height='1' fill='%23000'/><rect x='2' y='8' width='5' height='1' fill='%23000'/></svg>") 3 fill / 3px stretch; box-shadow:none; color:#000}
+.tog[aria-pressed="true"]{border-image-source:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='9' height='9' viewBox='0 0 9 9' shape-rendering='crispEdges'><rect x='2' y='0' width='5' height='1' fill='%23000'/><rect x='1' y='1' width='7' height='1' fill='%23000'/><rect x='0' y='2' width='9' height='1' fill='%23000'/><rect x='0' y='3' width='9' height='1' fill='%23000'/><rect x='0' y='4' width='9' height='1' fill='%23000'/><rect x='0' y='5' width='9' height='1' fill='%23000'/><rect x='0' y='6' width='9' height='1' fill='%23000'/><rect x='1' y='7' width='7' height='1' fill='%23000'/><rect x='2' y='8' width='5' height='1' fill='%23000'/></svg>"); color:#fff}
+
+hr{background:repeating-linear-gradient(90deg, #000 0 1px, transparent 1px 2px)}
+
+.dd{box-shadow:1px 1px 0 #000}
+.dd .pop-btn{padding:0 4px 0 0; gap:4px}
+.dd .pop-btn .ico{align-self:stretch; display:grid; place-items:center; width:13px; border-right:1px solid #000}
+.menu{border:1px solid #000; box-shadow:1px 1px 0 #000; padding:1px 0; border-radius:0; top:calc(100% + 1px)}
+.menu button{border-radius:0; height:13px}
+.menu button:hover,.menu button:focus-visible{background:#000; color:#fff}
+
+.cell{border:1px solid #000; background:#fff}
+.align button.hb::before{width:7px; height:2px; background:#000}
+.align button.vb::before{width:2px; height:7px; background:#000}
+.align button.pl::before{width:5px; height:5px; background:linear-gradient(#000,#000) center/100% 1px no-repeat, linear-gradient(#000,#000) center/1px 100% no-repeat}
+.align button::before{background:#000}
+.align button:not(.on):hover::before{border-radius:0; width:5px; height:5px; background:repeating-conic-gradient(#000 0 25%, #fff 0 50%) 0 0 / 2px 2px}
+
+.padvis{background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='4' height='4' viewBox='0 0 4 4' shape-rendering='crispEdges'><rect x='0' y='0' width='1' height='1' fill='%23000'/><rect x='2' y='2' width='1' height='1' fill='%23000'/></svg>") 0 0 / 4px 4px}
+.frame{border:3px solid; border-image:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='9' height='9' viewBox='0 0 9 9' shape-rendering='crispEdges'><rect x='2' y='0' width='5' height='1' fill='%23000'/><rect x='1' y='1' width='1' height='1' fill='%23000'/><rect x='2' y='1' width='5' height='1' fill='%23fff'/><rect x='7' y='1' width='1' height='1' fill='%23000'/><rect x='0' y='2' width='1' height='1' fill='%23000'/><rect x='1' y='2' width='7' height='1' fill='%23fff'/><rect x='8' y='2' width='1' height='1' fill='%23000'/><rect x='0' y='3' width='1' height='1' fill='%23000'/><rect x='1' y='3' width='7' height='1' fill='%23fff'/><rect x='8' y='3' width='1' height='1' fill='%23000'/><rect x='0' y='4' width='1' height='1' fill='%23000'/><rect x='1' y='4' width='7' height='1' fill='%23fff'/><rect x='8' y='4' width='1' height='1' fill='%23000'/><rect x='0' y='5' width='1' height='1' fill='%23000'/><rect x='1' y='5' width='7' height='1' fill='%23fff'/><rect x='8' y='5' width='1' height='1' fill='%23000'/><rect x='0' y='6' width='1' height='1' fill='%23000'/><rect x='1' y='6' width='7' height='1' fill='%23fff'/><rect x='8' y='6' width='1' height='1' fill='%23000'/><rect x='1' y='7' width='1' height='1' fill='%23000'/><rect x='2' y='7' width='5' height='1' fill='%23fff'/><rect x='7' y='7' width='1' height='1' fill='%23000'/><rect x='2' y='8' width='5' height='1' fill='%23000'/></svg>") 3 fill / 3px stretch; border-radius:0; background:none}
+.content{
+  border:0; border-radius:0; background-color:#fff;
+  --ant:repeating-linear-gradient(90deg, #000 0 1px, #fff 1px 2px);
+  --antv:repeating-linear-gradient(#000 0 1px, #fff 1px 2px);
+  background-image:var(--ant), var(--ant), var(--antv), var(--antv);
+  background-size:100% 1px, 100% 1px, 1px 100%, 1px 100%;
+  background-position:0 0, 0 100%, 0 0, 100% 0;
+  background-repeat:no-repeat;
+  animation:ants .5s steps(2) infinite;
+  transition:none;
+}
+@keyframes ants{to{background-position:2px 0, -2px 100%, 0 -2px, 100% 2px}}
+.content svg{color:#000}
+.badge{background:#000; color:#fff; border-radius:0; box-shadow:0 0 0 1px #fff; height:11px; min-width:13px; font-size:8px}
+
+
+
+
+/* ---------- sections ---------- */
+.sec{display:grid; gap:5px}
+.sec h2{margin:0; font-size:7.5px; font-weight:500; color:var(--muted); line-height:10px; padding:1px 1px 0}
+.row2{display:grid; grid-template-columns:1fr 1fr; gap:5px}
+.lay{display:grid; grid-template-columns:1fr 1fr; grid-template-rows:20px 20px; gap:5px}
+.lay .dd{grid-column:2}
+.lay .align{grid-column:1; grid-row:1 / 3}
+.padg{display:grid; grid-template-columns:1fr 1fr; grid-template-rows:repeat(4, 20px); gap:5px}
+.padg .field{grid-column:2}
+
+
+/* small toggle inside a field */
+.field .tog{height:13px; width:13px; margin-left:-3px; flex:none}
+.unit{color:var(--muted); margin-left:auto}
+
+/* corner radius preview */
+.rprev{position:relative; height:76px; display:grid; place-items:center; overflow:hidden}
+.rbox{position:relative; width:150px; height:50px}
+.rbox svg{position:absolute; inset:0; width:150px; height:50px; overflow:visible}
+.rbox .s-fill{fill:var(--win)}
+.rbox .s-edge{fill:none; stroke:var(--accent); stroke-width:.6}
+.rbox .s-circ{fill:var(--accent); fill-opacity:.12}
+.rlab{position:absolute; translate:-50% -50%; font-size:7px; color:var(--accent); font-variant-numeric:tabular-nums; pointer-events:none; line-height:1}
+
+/* ---- pixel skin for the new parts ---- */
+.sec h2{color:#000; font-size:8px; font-weight:700; display:flex; align-items:center; gap:4px}
+.sec h2::after{content:""; flex:1; height:1px; background:repeating-linear-gradient(90deg, #000 0 1px, transparent 1px 2px)}
+.field .tog{width:13px; height:13px; margin-left:0}
+.unit{color:#000}
+.rprev{background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='4' height='4' viewBox='0 0 4 4' shape-rendering='crispEdges'><rect x='0' y='0' width='1' height='1' fill='%23000'/><rect x='2' y='2' width='1' height='1' fill='%23000'/></svg>") 0 0 / 4px 4px}
+.rbox svg{shape-rendering:crispEdges}
+.rbox .p-sf{fill:#fff}
+.rbox .p-se{fill:#000}
+.rbox .p-cf{fill:url(#dith)}
+.rbox .p-ce{fill:#000}
+.rlab{color:#000; background:#fff; border:1px solid #000; padding:1px 2px 0; font-size:8px}
+
+/* ===== v4: single 1-bit skin, compact rows, square desk ===== */
+
+
+.win{font-size:8.5px; width:168px}
+.body{gap:5px; padding:5px}
+.sec{gap:3px}
+.sec h2{font-size:8px; line-height:9px; padding:0 1px}
+.sec h2::after{content:none}
+
+/* rows are 15px: 1px border + 3px + 7px icon + 3px + 1px border, same as the 13px icon cell */
+.seg{height:15px; box-shadow:none}
+.field{height:15px; padding:0 4px 0 0; gap:4px}
+.field .ico{width:13px; padding:0; box-sizing:content-box}
+.lab{width:13px}
+.pop-btn{height:100%; align-items:center}
+.field .pop{align-self:stretch; display:flex; align-items:center}
+.dd{box-shadow:none; padding:0}
+.dd .pop{align-self:stretch; display:flex}
+.dd .pop-btn{height:100%; align-items:center; padding:0 4px 0 0}
+.dd .pop-btn .ico{height:100%; box-sizing:border-box}
+.field input,.pop-btn .v,.mixed,.unit{line-height:13px}
+
+/* independent-corners toggle lives in the icon cell */
+.field .ico.indep{cursor:pointer; align-self:stretch; display:grid; place-items:center; background:#fff; color:#000}
+.field .ico.indep[aria-pressed="true"]{background:#000; color:#fff}
+
+.alg{display:grid; grid-template-columns:1fr 1fr; grid-template-rows:repeat(4, 15px); gap:3px}
+.alg .seg{grid-column:1; grid-row:1}
+.alg .wf{grid-column:2; grid-row:1}
+.alg .align{grid-column:1; grid-row:2 / 5; padding:4px}
+.alg .hf{grid-column:2; grid-row:2}
+.alg .dd{grid-column:2}
+.padg{grid-template-rows:repeat(4, 15px); gap:3px}
+.padg .padvis{grid-row:1 / 5}
+.frame{width:38px; height:38px}
+.badge[data-k="pt"]{bottom:calc(100% + 2px)}
+.badge[data-k="pb"]{top:calc(100% + 2px)}
+.badge[data-k="pl"]{right:calc(100% + 2px)}
+.badge[data-k="pr"]{left:calc(100% + 2px)}
+.radg{display:grid; grid-template-columns:1fr 1fr; grid-template-rows:15px 60px 15px 15px; gap:3px}
+.radg .rprev{grid-column:1 / -1; height:auto}
+.rbox{width:128px; height:46px}
+.rbox svg{width:128px; height:46px}
+
+/* ===== inspector tiles: each panel isolated on its own square desktop ===== */
+
+
+.win{width:160px}
+.win.frm{width:198px}
+.sec h2{display:flex; align-items:center; gap:2px; min-height:13px}
+.sec h2 .hx{margin-left:auto; display:flex; gap:2px}
+.lbl{font-size:8px; line-height:8px; padding:2px 1px 0}
+.r2{display:grid; grid-template-columns:1fr 1fr; gap:3px}
+.r2i{display:grid; grid-template-columns:1fr 1fr 15px; gap:3px}
+.r1i{display:grid; grid-template-columns:1fr 15px; gap:3px}
+.seg button{min-width:0}
+
+/* icon-only buttons */
+.ibtn{width:15px; height:15px; box-sizing:border-box; display:grid; place-items:center; border:1px solid #000; background:#fff; color:#000}
+.ibtn.bare{border:0; width:13px; height:13px}
+.ibtn[aria-pressed="true"]{background:#000; color:#fff}
+.ibtn:active{background:#000; color:#fff}
+
+/* disabled values: 1-bit grey, i.e. dithered type */
+.field.off input{color:transparent; background:repeating-conic-gradient(#000 0 25%, #fff 0 50%) 0 0 / 2px 2px; -webkit-background-clip:text; background-clip:text; cursor:default}
+.field.off .lab span{color:#000}
+
+/* pickers */
+.dd.pick .pop-btn{padding-left:4px}
+.combo .pop{align-self:stretch; border-left:1px solid #000; margin-right:-4px; padding:0 3px}
+.sep{align-self:stretch; width:1px; background:#000; flex:none}
+.field .unit{margin-left:0; padding-right:1px}
+.field .num-s{flex:0 0 22px; width:22px; text-align:right}
+.sw{width:7px; height:7px; border:1px solid #000; background-size:4px 4px}
+.fills{display:grid; gap:3px}
+
+/* Mac "Style" menu previews */
+.menu .st-b{font-weight:700}
+.menu .st-i{font-style:italic}
+.menu .st-u{text-decoration:underline}
+.menu .st-o{color:#fff; text-shadow:1px 0 #000, -1px 0 #000, 0 1px #000, 0 -1px #000}
+.menu .st-s{color:#fff; text-shadow:1px 0 #000, -1px 0 #000, 0 1px #000, 0 -1px #000, 2px 2px #000}
+.menu button:hover .st-o,.menu button:hover .st-s{color:#000; text-shadow:1px 0 #fff, -1px 0 #fff, 0 1px #fff, 0 -1px #fff}
+
+/* ===== frame diagram: corner radius + density in one ===== */
+.dia{position:relative; height:120px; border:1px solid #000; background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='4' height='4' viewBox='0 0 4 4' shape-rendering='crispEdges'><rect x='0' y='0' width='1' height='1' fill='%23000'/><rect x='2' y='2' width='1' height='1' fill='%23000'/></svg>") 0 0 / 4px 4px}
+.dia .ln{position:absolute; background:#000}
+.dia svg.fr{position:absolute; shape-rendering:crispEdges; overflow:visible}
+.fr .p-sf{fill:#fff} .fr .p-se{fill:#000} .fr .p-cf{fill:url(#dith25)} .fr .p-ce{fill:#000}
+.dia .kid{position:absolute; box-sizing:border-box; border:1px solid #000; background:#fff url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='4' height='4' viewBox='0 0 4 4' shape-rendering='crispEdges'><rect x='0' y='0' width='1' height='1' fill='%23000'/><rect x='2' y='2' width='1' height='1' fill='%23000'/></svg>") 0 0 / 4px 4px}
+.dia .kid .content{transition:none}
+.dl{
+  position:absolute; translate:-50% -50%; height:11px; padding:0 1px; box-sizing:border-box; border:0; background:#fff;
+  text-align:center; font:inherit; font-size:8px; line-height:11px; color:#000; font-variant-numeric:tabular-nums;
+}
+.dl::placeholder{color:#000; opacity:1}
+.dl:focus{outline:none; background:#000; color:#fff}
+.dl:focus::placeholder{color:#fff}
+.dl.cr{border:1px solid #000}
+.dl.mv{background:#000; color:#fff}
+.dl.mv::placeholder{color:#fff}
+.dl.mv:focus{background:#fff; color:#000; outline:1px solid #000}
+.dl.mh{border:1px solid #000; box-shadow:1px 1px 0 #000}
+.szl{position:absolute; translate:-50% -50%; display:flex; align-items:center; gap:2px; font-size:8px; background:#fff; padding:0 1px; line-height:11px}
+.szl .dl{position:static; translate:none}
+
+/* ===== gallery port: states set per frame (no :hover/:focus in a still) ===== */
+.insp, .insp *{animation:none!important; transition:none!important}
+.insp{font-family:var(--font); color:var(--ink); -webkit-font-smoothing:none}
+.content.ants1{background-position:2px 0, -2px 100%, 0 -2px, 100% 2px}
+.dl.hot{background:#000; color:#fff}
+.dl.hot::placeholder{color:#fff}
+.dl.mv.hot{background:#fff; color:#000; outline:1px solid #000}
+.seg button.press, .ibtn.press, .pop-btn.press{background:#000; color:#fff}
+.field.hot{box-shadow:1px 1px 0 #000}
+.hex.hot, .num.hot{background:#000; color:#fff}
+.menu button.hi{background:#000; color:#fff}
+.menu button.hi .st-o,.menu button.hi .st-s{color:#000; text-shadow:1px 0 #fff, -1px 0 #fff, 0 1px #fff, 0 -1px #fff}
+.cursor{position:absolute; shape-rendering:crispEdges; pointer-events:none}

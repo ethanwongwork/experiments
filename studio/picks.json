@@ -1,0 +1,71 @@
+{
+  "type-boxes/ink-black": {
+    "verdict": "pick",
+    "at": "2026-11-30T19:10:02.238Z",
+    "reply": "Kept as an option on the rebuilt collage: Gradient letters on black.",
+    "applied": "2026-12-02T23:30:00.000Z"
+  },
+  "type-boxes/flat": {
+    "verdict": "maybe",
+    "at": "2026-12-02T22:29:19.880Z",
+    "note": "i want to see each word have its own gradient/color palette applied to the fill or fg, not a full gradient that goes across the whole thing. also want the text to be more stretched and different scale and different places/orientations. ",
+    "reply": "Rebuilt as a collage: each word its own gradient, harder stretch, words of very different sizes, stacked or turned. Flat colors are an option again, one pair a word.",
+    "applied": "2026-12-02T23:30:00.000Z"
+  },
+  "word-web/pal-letters": {
+    "verdict": "pick",
+    "at": "2026-12-02T22:23:10.089Z",
+    "reply": "Added to the carousel as slide 2.",
+    "applied": "2026-12-02T23:30:00.000Z"
+  },
+  "glyph-flow/slow": {
+    "verdict": "pick",
+    "at": "2026-12-02T22:25:19.881Z",
+    "note": "i like how the reel slowly zooms out and the content slowly changes and transitions to match each change",
+    "reply": "The slow journey is now the hero reel (80 s, each change easing over 12 s). The old pace stays as an option, Reel, quick.",
+    "applied": "2026-12-02T23:30:00.000Z"
+  },
+  "mirror-ellipses/loose": {
+    "verdict": "pick",
+    "at": "2026-12-02T22:25:19.983Z",
+    "reply": "Added to the carousel as the last slide.",
+    "applied": "2026-12-02T23:30:00.000Z"
+  },
+  "metro-lanes/size-16": {
+    "verdict": "pick",
+    "at": "2026-12-02T22:27:08.022Z",
+    "note": "what happened to the symbols/glyphs animating in between the words.",
+    "reply": "16 px is now the default. The symbols between the words were still there, but each changed only every 8 to 18 s; they now roll every 3 to 7 s, faster.",
+    "applied": "2026-12-02T23:30:00.000Z"
+  },
+  "metro-lanes/margin-bleed": {
+    "verdict": "no",
+    "at": "2026-12-02T22:26:16.914Z",
+    "reply": "Dropped.",
+    "applied": "2026-12-02T23:30:00.000Z"
+  },
+  "metro-lanes/margin-space": {
+    "verdict": "no",
+    "at": "2026-12-02T22:26:25.784Z",
+    "reply": "Dropped.",
+    "applied": "2026-12-02T23:30:00.000Z"
+  },
+  "metro-lanes/loop-60": {
+    "verdict": "pick",
+    "at": "2026-12-02T22:27:08.139Z",
+    "reply": "The loop is now 60 s.",
+    "applied": "2026-12-02T23:30:00.000Z"
+  },
+  "glyph-flow/cuts": {
+    "note": "can you make the transition between sizes much cleaner, it should appear as if the entire visual is constantly changing but no cuts, the characters used should just slowly transition in and animate in from the top. and the larger or smaller type should be from the camera seemingly zooming in and out and the size of the text overall increasing or decreasing, while maintaining the margins/padding.\n\ncan you also try using shippori mincho or kaisei tokumin as the typeface? still try to use lots of glyphs.",
+    "at": "2026-12-03T08:27:56.231Z",
+    "reply": "Replaced by two new versions, Camera and Camera, Shippori Mincho: no cuts; a camera zooms in and out while the margins hold, and each change of script drops in from the top, row by row.",
+    "applied": "2026-12-03T09:30:00.000Z"
+  },
+  "glyph-flow/hero": {
+    "reply": "Now the default (the main post). Size runs from 11 px a line to 70 px on the 1080 px frame (it was 13 to 32), four swells a loop. Turbulence swings from calm to full and back three times a loop, off the size beat. New bright pastel inks. Shippori is gone; the old reel and its views are archived. Nine variations beside it: on black, neon, warm, one ink, fast, slow, everything, ink wave, march.",
+    "applied": "2026-12-03T11:40:00.000Z",
+    "note": "\n\nexcellent i like large sheet, how large and fine can it go, can you also change the turbulence more? maybe making it increase in size even more would be great, also making the colors slightly brighter/less muted and more bright pastel would be ideal. remove shippori mincho and all the other versions can be archived, just focus on this large sheet as the new default. it would be great to see other variations of this, maybe changing colors, speed, motion, etc?",
+    "at": "2026-12-03T11:20:00.000Z"
+  }
+}

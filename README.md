@@ -103,10 +103,22 @@ be 0).
 
 The galleries always move and show 3:4 tiles edge to edge, as the profile grid does:
 `scripts/previews.mjs` makes each view's card (`<id>.jpg`, 720 × 960, committed) and, when it
-moves, its preview (`<id>.mp4`, 720 × 960 at 4 Mbit/s, whole loops up to 12 s, else 12 s that
+moves, its preview (`<id>.mp4`, 720 × 960 at 4 Mbit/s, whole loops up to 45 s, else 45 s that
 dissolve into the start; git-ignored, so run it after a fresh clone or a change to a piece).
-The home page plays each piece's hero preview, then lists the active drafts
-(`profile/drafts.json`; stills from `scripts/draft-thumbs.mjs`).
+The home page has two places (owner, 2026-12-03: one place to see, judge and post everything):
+- **Feed**: the profile as it will look, the posts newest first.
+- **Projects**: every project, drafts first. Each shows its **post** (the approved versions in
+  order, the first one the main post; the format, Reel, Carousel or Single image; Download all,
+  Copy caption, licence warnings and a Posted mark, `studio/posted.json`) above a grid of
+  **every version** made for it (views.json `views` and `explore` alike; `previews.mjs` makes
+  their cards). A version opens a popup: the version live, one big feedback box, Approve (into
+  the post) and Make it the main post; ← → move between versions. Drag the post’s tiles (or
+  Alt + ← →) to reorder; × takes one out. Feedback saves as it is typed to
+  `studio/picks.json` (`<slug>/<id>` → note); the next round writes back `reply` and
+  `applied`, shown in the popup and under the tile. Approving, reordering and the format
+  write `profile/posts.json` (`as`: reel, carousel or single; `slides`: the approved ids).
+Selecting a post opens the viewer: the live piece at full size with its slides, caption and
+downloads (← → slides, ↑ ↓ posts).
 
 ## Reels and the profile preview
 
@@ -122,4 +134,4 @@ published as a claude.ai artifact; republish the same file to update it.
 
 ### Gallery view and carousels
 
-`profile/posts.json` sets how each piece is posted: a reel of its hero by default, a carousel of chosen views cut to 3:4 (or composed for it), `post: false` to keep it off the grid (Area Cross is the profile picture), and `alts` for other ways to post it (Word Web's words joined into one reel). `node scripts/profile-sets.mjs [slug…]` renders every view as a still for the artifact's Gallery view, the carousel slides (videos where the view moves) and the profile picture; then `node scripts/profile.mjs --html-only` rebuilds the page.
+`profile/posts.json` sets how each piece is posted (set from Projects): a reel of its hero by default (`slides` picks and orders the approved views, the first is the main one; `as: 'single'` posts it as one 3:4 image), a carousel of chosen views cut to 3:4 (or composed for it), `post: false` to keep it off the grid (Area Cross is the profile picture), and `alts` for other ways to post it (Word Web's words joined into one reel). `node scripts/profile-sets.mjs [slug…]` renders every view as a still for the artifact's Gallery view, the carousel slides (videos where the view moves) and the profile picture; then `node scripts/profile.mjs --html-only` rebuilds the page.

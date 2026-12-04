@@ -1,5 +1,5 @@
 import { defineConfig } from 'vite';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, extname, resolve } from 'node:path';
 
 const root = import.meta.dirname;
@@ -13,14 +13,53 @@ const pages = Object.fromEntries(
 
 export default defineConfig({
   base: './',
-  server: { port: 5190 },
+  // Files the gallery writes or makes as it runs are not part of any page: don't reload for them.
+  server: { port: 5190, watch: { ignored: ['**/studio/**', '**/profile/posts.json', '**/profile/dist/**', '**/drafts/**', '**/exports/**', '**/recordings/**', '**/public/views/**/*.mp4'] } },
   build: {
     target: 'es2022',
     chunkSizeWarningLimit: 800, // three.js is ~540 kB on its own
     rollupOptions: { input: { index: resolve(root, 'index.html'), ...pages } },
   },
-  plugins: [trialFonts(), profilePreview()],
+  plugins: [trialFonts(), profilePreview(), studioStore()],
 });
+
+/**
+ * The gallery's own record, kept in studio/ (committed, so decisions travel with the work):
+ * GET /__studio/<name> reads studio/<name>.json ({} when missing); POST writes it. Names are
+ * picks (feedback on each version) and posted (what has gone up); posts is profile/posts.json
+ * (the approved versions and format of each post, set in Projects). Dev only.
+ */
+function studioStore() {
+  const dir = resolve(root, 'studio');
+  return {
+    name: 'studio-store',
+    configureServer(server) {
+      server.middlewares.use('/__studio/', (req, res, next) => {
+        const name = req.url.split('?')[0].replace(/^\/+/, '');
+        if (!/^[a-z-]+$/.test(name)) return next();
+        const file = name === 'posts' ? resolve(root, 'profile/posts.json') : resolve(dir, `${name}.json`);
+        res.setHeader('Content-Type', 'application/json');
+        if (req.method === 'POST') {
+          let body = '';
+          req.on('data', (c) => (body += c));
+          req.on('end', () => {
+            try {
+              const data = JSON.parse(body);
+              mkdirSync(dir, { recursive: true });
+              writeFileSync(file, JSON.stringify(data, null, 2) + '\n');
+              res.end('{"ok":true}');
+            } catch (e) {
+              res.statusCode = 400;
+              res.end(JSON.stringify({ error: String(e) }));
+            }
+          });
+          return;
+        }
+        res.end(existsSync(file) ? readFileSync(file) : '{}');
+      });
+    },
+  };
+}
 
 /**
  * Serves the profile preview (scripts/profile.mjs builds it into profile/dist) at /profile/,

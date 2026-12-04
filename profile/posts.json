@@ -17,8 +17,6 @@
       "lens",
       "inhale",
       "counterflow",
-      "outward",
-      "dark",
       "loose"
     ]
   },
@@ -32,6 +30,7 @@
     "seconds": 6,
     "slides": [
       "hero",
+      "pal-letters",
       "sesquipedalian",
       "subdermatoglyphic",
       "electro",
@@ -69,6 +68,24 @@
       "over",
       "both",
       "off"
+    ]
+  },
+  "system-inspector": {
+    "as": "carousel",
+    "ratio": 1.3333,
+    "slides": [
+      "hero",
+      "position",
+      "layout",
+      "appearance",
+      "typography",
+      "fill"
+    ]
+  },
+  "glyph-flow": {
+    "as": "reel",
+    "slides": [
+      "hero"
     ]
   }
 }

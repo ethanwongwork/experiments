@@ -1,0 +1,18 @@
+body {
+  background: #ffffff;
+}
+
+/* The 9:16 reel frame, letterboxed into the stage (sized in main.js with fitReel). */
+#stage {
+  display: grid;
+  place-items: center;
+}
+
+.poster {
+  display: block;
+}
+
+.is-thumb #stage {
+  position: fixed;
+  inset: 0;
+}

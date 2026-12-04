@@ -14,11 +14,14 @@ const EXT = { still: 'png', reel: 'mp4', motion: 'mp4' };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const nn = (n) => String(n).padStart(2, '0');
 
-/** Opens the view in a hidden frame and resolves to its exporter, with `close()`. */
-async function load(params) {
+/**
+ * Opens the view in a hidden frame and resolves to its exporter, with `close()`. `base` is the
+ * piece's page (its own directory by default: '' from the piece, './e/<slug>/' from home).
+ */
+export async function load(params, base = '') {
   const el = document.createElement('iframe');
   el.style.cssText = 'position:fixed;left:-9999px;top:0;width:450px;height:800px;border:0;';
-  el.src = `?${new URLSearchParams({ thumb: '', ...params })}`;
+  el.src = `${base}?${new URLSearchParams({ thumb: '', ...params })}`;
   document.body.append(el);
   for (let i = 0; i < 600 && !el.contentWindow?.__export?.ready; i++) await wait(100);
   const ex = el.contentWindow?.__export;
@@ -31,9 +34,9 @@ async function load(params) {
 }
 
 /** One view as a still, a reel or a moving post: resolves to { blob, name }. `cy` centres the 3:4 crop. */
-export async function exportView(slug, v, kind, { name, cy, onProgress, download = true } = {}) {
+export async function exportView(slug, v, kind, { name, cy, base, onProgress, download = true } = {}) {
   const rec = await import('./record.js');
-  const { ex, close } = await load(v.params ?? {});
+  const { ex, close } = await load(v.params ?? {}, base);
   try {
     name = `${name ?? `${slug} ${v.id}`}${kind === 'reel' ? ' reel' : ''}.${EXT[kind]}`;
     if (kind === 'still') return await rec.still({ ex, cy, t: v.t ?? 0, name, download });

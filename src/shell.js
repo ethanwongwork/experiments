@@ -23,18 +23,22 @@ export function shell(slug, { viewer = false } = {}) {
   const entry = registry.find((e) => e.slug === slug) ?? { slug, title: slug, kind: '', year: '' };
   const params = new URLSearchParams(location.search);
   const thumb = params.has('thumb');
+  // ?bare: the piece alone and moving (the gallery's viewer), no panel or bar; ?thumb also holds still.
+  const bare = thumb || params.has('bare');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const number = String(entry.number ?? (Number.parseInt(slug, 10) || ''));
 
   document.title = `${number} ${entry.title} — Experiments`;
-  document.documentElement.classList.toggle('is-thumb', thumb);
+  document.documentElement.classList.toggle('is-thumb', bare);
+  // No icon of its own: say so, so the browser doesn't ask for /favicon.ico.
+  if (!document.querySelector('link[rel="icon"]')) document.head.append(Object.assign(document.createElement('link'), { rel: 'icon', href: 'data:,' }));
 
   const gui = new GUI({ title: `${number} ${entry.title}` });
   gui.hide();
 
   let panel = null;
-  if (viewer && !thumb) panel = buildViewer(entry, number, slug);
-  else if (!thumb) buildBar(entry, number);
+  if (viewer && !bare) panel = buildViewer(entry, number, slug);
+  else if (!bare) buildBar(entry, number);
 
   addEventListener('keydown', (e) => {
     if (e.target.closest?.('input, textarea, select, [contenteditable]')) return;

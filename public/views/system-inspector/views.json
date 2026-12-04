@@ -1,0 +1,16 @@
+{
+  "views": [
+    { "id": "hero", "label": "Frame", "params": {"format": "post"}, "t": 0.75, "note": "The main panel: margins, padding, gaps and size in one diagram, its corner radius typed down from 28 to 0 and back, each corner redrawn as a pixel staircase.", "moving": true },
+    { "id": "position", "label": "Position", "params": {"format": "post", "panel": "position"}, "t": 1.125, "note": "Alignment, X and Y, and rotation, clicked round by the rotate button a quarter turn at a time.", "moving": true },
+    { "id": "layout", "label": "Layout", "params": {"format": "post", "panel": "layout"}, "t": 1.125, "note": "The three resizing modes in turn; whichever size is automatic turns to dithered type, the 1-bit way of greying it out.", "moving": true },
+    { "id": "appearance", "label": "Appearance", "params": {"format": "post", "panel": "appearance"}, "t": 1.5, "note": "Opacity scrubbed from 100 to 0 and back by dragging its icon sideways.", "moving": true },
+    { "id": "typography", "label": "Typography", "params": {"format": "post", "panel": "typography"}, "t": 0.25, "note": "The Style menu: every item shown in its own style, picked one after another, Bold to Shadow and back to Regular.", "moving": true },
+    { "id": "fill", "label": "Fill", "params": {"format": "post", "panel": "fill"}, "t": 0.5, "note": "Three stacked fills; the first stepped from near black to white and back, its swatch an ordered dither of the color’s lightness.", "moving": true }
+  ],
+  "explore": [
+    { "id": "all-reel", "label": "All six, one reel", "params": {"panel": "all"}, "t": 0.75, "note": "Instead of a carousel: every panel’s loop one after another in one 9:16 reel, about 24 seconds.", "moving": true },
+    { "id": "stills-typography", "label": "Still, Typography", "params": {"format": "post", "panel": "typography", "motion": "off"}, "note": "A carousel of stills instead of loops: the Style menu held open.", "moving": false },
+    { "id": "white-frame", "label": "White ground, Frame", "params": {"format": "post", "ground": "white"}, "t": 0.75, "note": "The panel on plain white instead of the dithered desktop.", "moving": true },
+    { "id": "white-typography", "label": "White ground, Typography", "params": {"format": "post", "panel": "typography", "ground": "white"}, "t": 0.25, "note": "The Style menu on plain white.", "moving": true }
+  ]
+}

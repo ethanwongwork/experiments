@@ -17,6 +17,8 @@ import { MOXON, KANA, TAGS } from './copy.js';
 // Grounds, and ink sets to go on them. Riso on white is the design; the rest are tweaks.
 export const GROUNDS = { white: '#FFFFFF', black: '#000000' };
 export const PALETTES = {
+  // Bright pastels: lighter and cleaner than the riso inks, still dark enough to read on white.
+  pastel: ['#ff6fbf', '#4aa8ff', '#2fd38a', '#ff9a4a', '#a487ff', '#ff6b78', '#f2c230'],
   riso: ['#ff48b0', '#0078bf', '#00a95c', '#ff6c2f', '#765ba7', '#f15060'],
   fire: ['#ff3b1f', '#ff7a00', '#ffb000', '#e8c400', '#ff4f8b'],
   neon: ['#39ff14', '#ff2bd6', '#00e0ff', '#ffe600', '#ff6a00', '#a15bff'],
@@ -38,6 +40,7 @@ const CHARACTERS = {
   kana: isKana, // hiragana and katakana
   hiragana: (g) => g.cp >= 0x3040 && g.cp <= 0x309f,
   katakana: (g) => g.cp >= 0x30a0 && g.cp <= 0x30ff,
+  kanji: (g) => g.cp >= 0x4e00 && g.cp <= 0x9fff, // only in a face that has them (Shippori Mincho)
   signs: (g) => g.group === 'figure' || g.group === 'symbol',
 };
 
@@ -51,7 +54,7 @@ export const flow = {
     { key: 'boil', label: 'Boil', options: ['on', 'off'] },
     { key: 'fps', label: 'Frame rate', options: [6, 8, 12].map((v) => ({ value: v, label: `${v} fps` })) },
     { key: 'background', label: 'Background', options: ['white', 'black'] },
-    { key: 'palette', label: 'Inks', options: ['riso', 'fire', 'neon', 'cards', 'sorbet', 'mono'].map((value) => ({ value, swatch: PALETTES[value] ?? ['#000000', '#ffffff'] })) },
+    { key: 'palette', label: 'Inks', options: ['pastel', 'riso', 'fire', 'neon', 'cards', 'sorbet', 'mono'].map((value) => ({ value, swatch: PALETTES[value] ?? ['#000000', '#ffffff'] })) },
     { key: 'characters', label: 'Characters', options: [{ value: 'kana', label: 'Hiragana and katakana' }, 'hiragana', 'katakana', 'all', 'latin', 'caps', 'accented', 'signs'] },
     { key: 'copy', label: 'Copy', options: [{ value: 'moxon', label: 'Moxon, 1683' }, { value: 'kana', label: 'Hiragana and katakana' }, 'tags', 'glyph set', 'none'] },
   ],
@@ -117,7 +120,7 @@ export const flow = {
     // and again each frame when the map drifts. The drift runs round a closed circle in the
     // noise at `drift` per frame, so the map is home again after one loop; the shapes' seeds
     // circle too, at the speed they used to wander, starting from where they sit.
-    const rw = 240;
+    const rw = p.rw ?? 240; // the map's resolution across the sheet
     const SX = (0.04 * 3 * (Number(p.drift) || 0.01) * L) / (2 * Math.PI);
     const SY = (0.04 * 2.3 * (Number(p.drift) || 0.01) * L) / (2 * Math.PI);
     const cs = W / rw;
@@ -182,14 +185,14 @@ export const flow = {
     const styles = gf.styles ?? [gf];
     const upright = styles.find((st) => st.style === 'Medium') ?? gf;
     // Patterns carry the colour, so by default they're set heavier than the copy.
-    const heavy = { bold: /^Extrabold$/, medium: /^Medium$/, light: /^Light$/ }[p.weight];
+    const heavy = { bold: /^extra ?bold$/i, medium: /^medium$/i, light: /^light$/i }[p.weight];
     const patternStyle = styles.find((st) => heavy?.test(st.style ?? '')) ?? upright;
     const sturdy = styles.filter((st) => !/thin/i.test(st.style ?? ''));
     const readable = styles.filter((st) => /^(Light|Medium)/.test(st.style ?? ''));
     const want = CHARACTERS[p.characters] ?? CHARACTERS.all;
     let pool = solid(gf).filter((g) => want(g) && (p.characters !== 'all' || g.group !== 'symbol' || rng() < 0.5));
     if (!pool.length) pool = solid(gf);
-    const families = letters(pool).filter((f) => f.length > (['kana', 'hiragana', 'katakana'].includes(p.characters) ? 1 : 2));
+    const families = letters(pool).filter((f) => f.length > (['kana', 'hiragana', 'katakana', 'kanji'].includes(p.characters) ? 1 : 2));
     const markNames = ['quotedblleft', 'quotedblright', 'quoteleft', 'period', 'comma', 'hyphen', 'asterisk', 'colon', 'semicolon', 'exclam', 'question', 'slash'];
     const marks = gf.glyphs.filter((g) => markNames.includes(g.name));
     const ids = [...area.keys()].sort((A, B) => A - B);
@@ -284,8 +287,48 @@ export const flow = {
       const i = poolIndex.get(g.id);
       return i === undefined ? g : pool[(((i + d) % pool.length) + pool.length) % pool.length];
     };
+    // The journey (p.journey = { set: [from, to], mix, ja }): each pattern shape holds its own
+    // pick from every character set, chosen by hash so it never depends on the rest of the
+    // state; as `mix` runs 0 → 1 the shapes turn from `from` to `to` one by one along the sweep.
+    const J = p.journey;
+    const hashJ = (a, b) => {
+      let h = Math.imul((a + 0x9e37) ^ 0x85ebca6b, 0xc2b2ae35) ^ Math.imul(b + 0x27d4eb2d, 0x165667b1);
+      h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d);
+      return ((h ^ (h >>> 13)) >>> 0) / 4294967296;
+    };
+    const setCache = new Map();
+    const setOf = (name) => {
+      if (!setCache.has(name)) {
+        const w = CHARACTERS[name] ?? CHARACTERS.all;
+        let pl = solid(gf).filter((g) => w(g) && (name !== 'all' || g.group !== 'symbol' || hashJ(g.id, 3) < 0.5));
+        if (!pl.length) pl = solid(gf);
+        const fam = letters(pl).filter((f) => f.length > (['kana', 'hiragana', 'katakana', 'kanji'].includes(name) ? 1 : 2));
+        setCache.set(name, { pl, fam, seqs: new Map() });
+      }
+      return setCache.get(name);
+    };
+    const pickH = (arr, h) => arr[Math.floor(h * arr.length) % arr.length];
+    const seqFor = (id, name) => {
+      const S = setOf(name);
+      if (!S.seqs.has(id)) {
+        const r = hashJ(id, 11);
+        S.seqs.set(id, r < 0.45 ? [pickH(S.pl, hashJ(id, 12))] : r < 0.8 && S.fam.length ? pickH(S.fam, hashJ(id, 13)) : [pickH(S.pl, hashJ(id, 14)), pickH(marks.length ? marks : S.pl, hashJ(id, 15))]);
+      }
+      return S.seqs.get(id);
+    };
+    // A shape turns when the wipe reaches it: its place along the sweep, loosened by a little noise.
+    const turned = (id) => (phase(key(id)) * 0.75 + hashJ(id, 21) * 0.25) * 0.94 + 0.03 < J.mix;
+    // p.parts (a large sheet): each shape takes the character set of the part its centre sits in.
+    const partOf = (id) => {
+      const c = cent.get(id) ?? [W / 2, H / 2];
+      return p.parts(c[0] / W, c[1] / H, id);
+    };
+    const baseSeq = (R) => (p.parts ? seqFor(R.id, partOf(R.id)) : J ? seqFor(R.id, J.mix >= 1 ? J.set[1] : J.mix > 0 && turned(R.id) ? J.set[1] : J.set[0]) : R.seq);
     // March: a run of one glyph broken by its neighbour, so the rows visibly travel.
-    const seqOf = (R) => (on('march') && R.seq.length === 1 ? [R.seq[0], R.seq[0], R.seq[0], nextIn(R.seq[0], 1)] : R.seq);
+    const seqOf = (R) => {
+      const q = baseSeq(R);
+      return on('march') && q.length === 1 ? [q[0], q[0], q[0], nextIn(q[0], 1)] : q;
+    };
     // Rub down: sections arrive one by one along the sweep, hold, then lift off.
     const order = [...along.keys()].sort((A, B) => along.get(A) - along.get(B));
     const rank = new Map(order.map((k, i) => [k, i]));
@@ -308,12 +351,17 @@ export const flow = {
     // rolls whether it thins (random glyphs drop) or goes; single glyphs drop too. The copy
     // only loses the odd glyph. The first roll of each loop is always whole, so t = 0 (the
     // still) is whole and the loop's seam holds whole for a second rather than flickering.
-    const TURB = [
+    // A whole number picks a row; in between (the journey) eases between two rows.
+    const ROWS = [
       { thin: 0, gone: 0, glyph: 0 },
       { thin: 0.1, gone: 0.03, glyph: 0.01 },
       { thin: 0.2, gone: 0.08, glyph: 0.04 },
       { thin: 0.32, gone: 0.16, glyph: 0.1 },
-    ][Math.max(0, Math.min(3, Number(p.turbulence) || 0))];
+    ];
+    const tv = Math.max(0, Math.min(3, Number(p.turbulence) || 0));
+    const [r0, r1] = [ROWS[Math.floor(tv)], ROWS[Math.min(3, Math.floor(tv) + 1)]];
+    const tf = tv - Math.floor(tv);
+    const TURB = { thin: r0.thin + (r1.thin - r0.thin) * tf, gone: r0.gone + (r1.gone - r0.gone) * tf, glyph: r0.glyph + (r1.glyph - r0.glyph) * tf };
     const hash = (a, b) => {
       let h = Math.imul(a ^ 0x9e3779b1, 0x85ebca6b) ^ Math.imul(b + 0x632be5ab, 0xc2b2ae35);
       h = Math.imul(h ^ (h >>> 13), 0x27d4eb2d);
@@ -392,7 +440,15 @@ export const flow = {
     let ti = 0;
     let gi = 0;
     const shaped = new Map();
+    const kana = KANA.split(/\s+/);
     const tokenFor = (F) => {
+      if (J && !setGlyphs) {
+        const ja = hashJ(ti, 31) < (J.ja ?? 0);
+        const list = ja ? kana : words;
+        const key = `${F.style}|${ja ? 'ja' : 'en'}|${ti % list.length}`;
+        if (!shaped.has(key)) shaped.set(key, F.shape(list[ti % list.length]).map((q) => ({ id: q.id, w: q.adv * s + track })));
+        return shaped.get(key);
+      }
       const key = `${F.style}|${setGlyphs ? ti % setGlyphs.length : ti % words.length}`;
       if (!shaped.has(key)) {
         shaped.set(
@@ -446,7 +502,10 @@ export const flow = {
           yy += jitter(n + 7919) * size * 0.07;
           ang = jitter(n + 104729) * 0.035;
         }
-        ctx.fillStyle = p.color === 'flow' ? colorAt(x, yy) : colorOf(g.R);
+        const fill = p.color === 'flow' ? colorAt(x, yy) : colorOf(g.R);
+        // p.collect: hand the glyphs back instead of drawing them (the camera views film them).
+        if (p.collect) return p.collect.push({ F: g.F, id: g.id, x, y: yy, w: g.w, color: fill, sec: g.R.id }), drawn++;
+        ctx.fillStyle = fill;
         g.F.draw(ctx, g.id, {}, x, yy, size, ang, 'baseline');
         drawn++;
       });

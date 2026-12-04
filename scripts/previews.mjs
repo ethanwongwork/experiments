@@ -1,6 +1,6 @@
 // Makes what the galleries show: for every view in public/views/<slug>/views.json, its card
 // (<id>.jpg, 720 x 960, the profile grid's 3:4 tile) and, when it moves, its moving preview
-// (<id>.mp4: 720 x 960 at 4 Mbit/s, whole loops up to 12 s, else 12 s that dissolve into the
+// (<id>.mp4: 720 x 960 at 4 Mbit/s, whole loops up to 45 s, else 45 s that dissolve into the
 // start), and records in views.json whether it moves. The home page plays each piece's hero
 // preview. The previews are git-ignored (too large to keep); the cards are committed.
 //
@@ -32,12 +32,14 @@ let bytes = 0;
 for (const slug of slugs) {
   const file = resolve(viewsDir, slug, 'views.json');
   const set = JSON.parse(readFileSync(file, 'utf8'));
-  log(`${slug}: ${set.views.length} views`);
+  // `explore`: options still being decided between (the gallery's Studio); made the same way.
+  const all = [...set.views, ...(set.explore ?? [])];
+  log(`${slug}: ${set.views.length} views${set.explore?.length ? `, ${set.explore.length} to decide` : ''}`);
   const ctx = await browser.newContext({ acceptDownloads: true, viewport: { width: 540, height: 960 } });
   const page = await ctx.newPage();
   const errors = new Set();
   page.on('pageerror', (e) => errors.add(e.message));
-  for (const v of set.views) {
+  for (const v of all) {
     await page.goto(`${base}e/${slug}/?${new URLSearchParams({ thumb: '', ...(v.params ?? {}) })}`);
     await page.waitForFunction(() => window.__export?.ready, null, { timeout: 120000 });
     await page.evaluate(() => document.fonts.ready);
@@ -57,7 +59,8 @@ for (const slug of slugs) {
         const moving = ex.loop > 0;
         let info = null;
         if (moving && !cardsOnly) {
-          const p = await r.preview({ cy, t0: v.t ?? 0 });
+          // Up to 45 s, so a long journey shows whole in the gallery (a longer loop dissolves).
+          const p = await r.preview({ cy, t0: v.t ?? 0, max: 45 });
           files[`${v.id}.mp4`] = await b64(p.blob);
           info = `${p.seconds.toFixed(1)} s${p.whole ? '' : ', dissolved'}`;
         }
@@ -74,7 +77,10 @@ for (const slug of slugs) {
     log(`  ${v.id}: ${out.moving ? `moving${out.info ? `, preview ${out.info}` : ''}` : 'holds still'}`);
   }
   // One view per line, as the files are written by hand.
-  writeFileSync(file, `{\n${set.cy != null ? `  "cy": ${set.cy},\n` : ''}  "views": [\n${set.views.map((v) => `    ${JSON.stringify(v).replace(/^\{/, '{ ').replace(/\}$/, ' }').replace(/,"/g, ', "').replace(/":/g, '": ')}`).join(',\n')}\n  ]\n}\n`);
+  const line = (v) => `    ${JSON.stringify(v).replace(/^\{/, '{ ').replace(/\}$/, ' }').replace(/,"/g, ', "').replace(/":/g, '": ')}`;
+  const list = (k) => `  "${k}": [\n${set[k].map(line).join(',\n')}\n  ]`;
+  const head = Object.entries(set).filter(([k]) => k !== 'views' && k !== 'explore').map(([k, v]) => `  "${k}": ${JSON.stringify(v)},\n`).join('');
+  writeFileSync(file, `{\n${head}${list('views')}${set.explore?.length ? `,\n${list('explore')}` : ''}\n}\n`);
   if (errors.size) log(`  page errors: ${[...errors].join(' | ')}`);
   await ctx.close();
 }

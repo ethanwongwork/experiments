@@ -1,0 +1,199 @@
+audit of r06: 26 glyphs
+
+== 1-2 curves: quarters / cut pieces / fitted; worst curvature ratio across a smooth curve-to-curve join; tightest radius ==
+n  quarters  8  pieces  1  fitted  0   worst join 1.16x   tightest radius 40
+o  quarters  8  pieces  0  fitted  0   worst join 1.00x   tightest radius 117
+h  quarters  8  pieces  1  fitted  0   worst join 1.16x   tightest radius 40
+m  quarters 12  pieces  3  fitted  0   worst join 1.16x   tightest radius 40
+u  quarters  6  pieces  1  fitted  0   worst join 1.16x   tightest radius 40
+r  quarters  6  pieces  1  fitted  2   worst join 1.09x   tightest radius 40
+i  quarters  7  pieces  0  fitted  0   worst join 1.00x   tightest radius 40
+l  quarters  3  pieces  0  fitted  0   worst join 1.00x   tightest radius 40
+b  quarters  7  pieces  2  fitted  0   worst join 1.00x   tightest radius 40
+d  quarters  8  pieces  2  fitted  0   worst join 1.00x   tightest radius 40
+p  quarters  9  pieces  2  fitted  0   worst join 1.00x   tightest radius 40
+q  quarters  8  pieces  2  fitted  0   worst join 1.00x   tightest radius 40
+c  quarters  6  pieces  2  fitted  2   worst join 1.41x   tightest radius 60
+e  quarters  4  pieces  4  fitted  0   worst join 1.35x   tightest radius 94
+f  quarters  6  pieces  0  fitted  2   worst join 1.02x   tightest radius 40
+t  quarters  5  pieces  0  fitted  0   worst join 1.00x   tightest radius 68
+j  quarters  9  pieces  0  fitted  2   worst join 1.02x   tightest radius 34
+a  quarters 14  pieces  2  fitted  2   worst join 1.02x   tightest radius 21
+s  quarters 12  pieces  0  fitted  0   worst join 1.24x   tightest radius 64
+v  quarters  2  pieces  4  fitted  0   worst join 1.02x   tightest radius 31
+w  quarters  2  pieces  4  fitted  0   worst join 1.02x   tightest radius 34
+x  quarters  4  pieces  8  fitted  0   worst join 1.02x   tightest radius 22
+z  quarters  2  pieces  0  fitted  0   worst join 1.00x   tightest radius 40
+k  quarters  5  pieces  4  fitted  0   worst join 1.02x   tightest radius 18
+H  quarters  8  pieces  0  fitted  0   worst join 1.00x   tightest radius 40
+O  quarters  8  pieces  0  fitted  0   worst join 1.00x   tightest radius 184
+
+== 3 thick and thin along the centre line (units); share of the centre line more than 2.5 from every ladder value ==
+n  thickest  80.5  thinnest  55.5  ratio 1.45   off-ladder   2%   54:20% 56:21% 78:74% 80:74%
+o  thickest  99.5  thinnest  53.5  ratio 1.86   off-ladder  19%   54:30% 56:31% 100:34%
+h  thickest  79.5  thinnest  55.5  ratio 1.43   off-ladder   2%   54:15% 56:16% 78:80% 80:80%
+m  thickest  81.5  thinnest  55.5  ratio 1.47   off-ladder   2%   54:15% 56:16% 78:78% 80:78%
+u  thickest  81.5  thinnest  55.5  ratio 1.47   off-ladder   2%   54:19% 56:19% 78:75% 80:76%
+r  thickest  85.6  thinnest  48.9  ratio 1.75   off-ladder   1%   54:34% 56:35% 78:59% 80:59%
+i  thickest  79.5  thinnest  55.5  ratio 1.43   off-ladder   1%   54:24% 56:25% 78:74% 80:74%
+l  thickest  79.5  thinnest  55.5  ratio 1.43   off-ladder   0%   54:16% 56:16% 78:83% 80:83%
+b  thickest  99.5  thinnest  53.2  ratio 1.87   off-ladder   6%   54:16% 56:12% 78:62% 80:64%
+d  thickest  99.5  thinnest  53.2  ratio 1.87   off-ladder   6%   54:24% 56:20% 78:53% 80:56%
+p  thickest  99.5  thinnest  53.2  ratio 1.87   off-ladder   6%   54:31% 56:27% 78:45% 80:48%
+q  thickest  99.5  thinnest  53.2  ratio 1.87   off-ladder   6%   54:27% 56:23% 78:52% 80:54%
+c  thickest  89.6  thinnest  51.0  ratio 1.76   off-ladder  20%   54:13% 56:13% 80:8% 84:14% 90:37%
+e  thickest  94.3  thinnest  53.5  ratio 1.76   off-ladder  11%   54:77% 56:77%
+f  thickest  79.5  thinnest  55.5  ratio 1.43   off-ladder   1%   54:39% 56:39% 78:59% 80:59%
+t  thickest  79.5  thinnest  51.5  ratio 1.54   off-ladder   2%   54:41% 56:42% 78:53% 80:53%
+j  thickest  79.5  thinnest  55.5  ratio 1.43   off-ladder   1%   54:22% 56:22% 78:75% 80:76%
+a  thickest  89.5  thinnest  53.5  ratio 1.67   off-ladder   6%   54:30% 56:31% 78:44% 80:43%
+s  thickest  80.1  thinnest  52.8  ratio 1.52   off-ladder   5%   54:54% 56:31% 78:36% 80:34%
+v  thickest  78.1  thinnest  52.8  ratio 1.48   off-ladder   1%   54:83% 56:64% 76:14% 78:14% 80:14%
+w  thickest  77.9  thinnest  53.3  ratio 1.46   off-ladder   1%   54:65% 56:51% 76:32% 78:33% 80:33%
+x  thickest  78.0  thinnest  53.4  ratio 1.46   off-ladder   2%   54:77% 56:74% 76:18% 78:18% 80:18%
+z  thickest  77.4  thinnest  53.5  ratio 1.45   off-ladder   0%   54:89% 56:90% 76:10% 78:10%
+k  thickest  79.5  thinnest  53.4  ratio 1.49   off-ladder   1%   54:34% 56:32% 78:65% 80:62%
+H  thickest  83.5  thinnest  53.5  ratio 1.56   off-ladder   0%   54:40% 56:40% 84:59%
+O  thickest 103.5  thinnest  53.5  ratio 1.93   off-ladder  15%   54:26% 56:30% 100:16% 104:29%
+lowercase: thickest 77-100 (median 80)   thinnest 49-56 (median 53)   contrast 1.50
+capitals: thickest 84-104 (median 94)   thinnest 54-54 (median 54)   contrast 1.75
+
+== 4 weight and balance: band ink / (advance x height) against the group median; centre of gravity off the cell centre (share of advance) and its height; left and top shares ==
+n  adv  672  bearings   32/  32  colour 1.04  centre  -2.6%  height 0.49  left 54%  top 49%
+o  adv  616  bearings   50/  50  colour 1.00  centre  -0.0%  height 0.50  left 50%  top 50%
+h  adv  672  bearings   32/  32  colour 0.99  centre  -0.8%  height 0.46  left 52%  top 47%
+m  adv  896  bearings   32/  32  colour 1.14  centre  -2.0%  height 0.49  left 53%  top 49%
+u  adv  672  bearings   32/  32  colour 0.97  centre  +1.4%  height 0.48  left 45%  top 47%
+r  adv  560  bearings   32/  50  colour 0.90  centre  -7.8%  height 0.58  left 70%  top 62%
+i  adv  336  bearings   28/  28  colour 1.00  centre  -2.6%  height 0.46  left 55%  top 45%
+l  adv  336  bearings   28/  28  colour 0.90  centre  +0.0%  height 0.40  left 50%  top 39%
+b  adv  672  bearings   32/  43  colour 1.04  centre  +3.4%  height 0.50  left 49%  top 50%
+d  adv  672  bearings   43/  32  colour 1.09  centre  -1.5%  height 0.48  left 48%  top 48%
+p  adv  672  bearings   32/  43  colour 1.09  centre  +1.5%  height 0.52  left 52%  top 52%
+q  adv  672  bearings   43/  32  colour 1.04  centre  -3.4%  height 0.50  left 51%  top 50%
+c  adv  560  bearings   48/  64  colour 0.92  centre  -4.3%  height 0.50  left 56%  top 51%
+e  adv  560  bearings   48/  64  colour 1.07  centre  -3.9%  height 0.51  left 57%  top 57%
+f  adv  504  bearings   32/  31  colour 0.77  centre -13.9%  height 0.51  left 84%  top 51%
+t  adv  448  bearings   17/  17  colour 0.95  centre  +2.1%  height 0.54  left 60%  top 51%
+j  adv  392  bearings   32/   9  colour 0.76  centre +21.0%  height 0.60  left 13%  top 61%
+a  adv  616  bearings   43/  43  colour 1.18  centre  -3.8%  height 0.43  left 52%  top 38%
+s  adv  504  bearings   47/  47  colour 0.96  centre  +0.6%  height 0.50  left 49%  top 50%
+v  adv  616  bearings    6/   6  colour 0.84  centre  -1.6%  height 0.63  left 56%  top 65%
+w  adv  840  bearings   18/  18  colour 0.98  centre  -0.7%  height 0.58  left 51%  top 59%
+x  adv  616  bearings   30/  30  colour 1.09  centre  -0.4%  height 0.49  left 50%  top 49%
+z  adv  504  bearings   42/  52  colour 1.06  centre  -1.1%  height 0.50  left 51%  top 50%
+k  adv  672  bearings   32/  12  colour 1.08  centre  -0.5%  height 0.45  left 49%  top 43%
+H  adv  784  bearings   24/  24  colour 1.08  centre  +0.0%  height 0.50  left 50%  top 51%
+O  adv  784  bearings   52/  52  colour 0.92  centre  +0.0%  height 0.50  left 50%  top 50%
+
+== FLAGS (110) ==
+n: curvature peaks inside a quarter ending at (92, 56): 1.03x its ends
+n: curvature peaks inside a quarter ending at (212, 96): 1.03x its ends
+n: curvature peaks inside a quarter ending at (420, 56): 1.03x its ends
+n: curvature peaks inside a quarter ending at (540, 96): 1.03x its ends
+n: curvature peaks inside a quarter ending at (132, 424): 1.03x its ends
+o: curvature peaks inside a quarter ending at (308, 530): 1.02x its ends
+o: curvature peaks inside a quarter ending at (50, 260): 1.02x its ends
+o: curvature peaks inside a quarter ending at (308, -10): 1.02x its ends
+o: curvature peaks inside a quarter ending at (566, 260): 1.02x its ends
+h: curvature peaks inside a quarter ending at (92, 56): 1.03x its ends
+h: curvature peaks inside a quarter ending at (212, 96): 1.03x its ends
+h: curvature peaks inside a quarter ending at (420, 56): 1.03x its ends
+h: curvature peaks inside a quarter ending at (540, 96): 1.03x its ends
+h: curvature peaks inside a quarter ending at (132, 664): 1.03x its ends
+m: curvature peaks inside a quarter ending at (92, 56): 1.03x its ends
+m: curvature peaks inside a quarter ending at (212, 96): 1.03x its ends
+m: curvature peaks inside a quarter ending at (408, 382): 1.02x its ends
+m: curvature peaks inside a quarter ending at (368, 56): 1.03x its ends
+m: curvature peaks inside a quarter ending at (488, 96): 1.03x its ends
+m: curvature peaks inside a quarter ending at (684, 382): 1.02x its ends
+m: curvature peaks inside a quarter ending at (644, 56): 1.03x its ends
+m: curvature peaks inside a quarter ending at (764, 96): 1.03x its ends
+m: curvature peaks inside a quarter ending at (621, 530): 1.02x its ends
+m: curvature peaks inside a quarter ending at (132, 424): 1.03x its ends
+u: curvature peaks inside a quarter ending at (540, 96): 1.03x its ends
+u: curvature peaks inside a quarter ending at (460, 424): 1.03x its ends
+u: curvature peaks inside a quarter ending at (132, 424): 1.03x its ends
+r: curvature peaks inside a quarter ending at (92, 56): 1.03x its ends
+r: curvature peaks inside a quarter ending at (212, 96): 1.03x its ends
+r: curvature peaks inside a fitted ending at (390, 405): 1.15x its ends
+r: curvature peaks inside a quarter ending at (450, 345): 1.03x its ends
+r: curvature peaks inside a quarter ending at (510, 405): 1.03x its ends
+r: curvature peaks inside a quarter ending at (132, 424): 1.03x its ends
+i: curvature peaks inside a quarter ending at (88, 56): 1.03x its ends
+i: curvature peaks inside a quarter ending at (208, 96): 1.03x its ends
+i: curvature peaks inside a quarter ending at (128, 424): 1.03x its ends
+i: curvature peaks inside a quarter ending at (168, 760): 1.03x its ends
+i: curvature peaks inside a quarter ending at (93, 685): 1.03x its ends
+i: curvature peaks inside a quarter ending at (168, 610): 1.03x its ends
+i: curvature peaks inside a quarter ending at (243, 685): 1.03x its ends
+l: curvature peaks inside a quarter ending at (88, 56): 1.03x its ends
+l: curvature peaks inside a quarter ending at (208, 96): 1.03x its ends
+l: curvature peaks inside a quarter ending at (128, 664): 1.03x its ends
+b: curvature peaks inside a quarter ending at (132, 664): 1.03x its ends
+d: curvature peaks inside a quarter ending at (460, 664): 1.03x its ends
+d: curvature peaks inside a quarter ending at (540, 96): 1.03x its ends
+p: curvature peaks inside a quarter ending at (92, -144): 1.03x its ends
+p: curvature peaks inside a quarter ending at (212, -104): 1.03x its ends
+p: curvature peaks inside a quarter ending at (132, 424): 1.03x its ends
+q: curvature peaks inside a quarter ending at (420, -144): 1.03x its ends
+q: curvature peaks inside a quarter ending at (540, -104): 1.03x its ends
+c: curvature peaks inside a quarter ending at (428, 319): 1.03x its ends
+c: curvature peaks inside a quarter ending at (488, 379): 1.03x its ends
+e: curvature peaks inside a quarter ending at (302, 530): 1.03x its ends
+f: curvature peaks inside a quarter ending at (92, 56): 1.03x its ends
+f: curvature peaks inside a quarter ending at (212, 96): 1.03x its ends
+f: curvature peaks inside a fitted ending at (353, 657): 1.12x its ends
+f: curvature peaks inside a quarter ending at (413, 597): 1.03x its ends
+f: curvature peaks inside a quarter ending at (473, 657): 1.03x its ends
+f: curvature peaks inside a quarter ending at (132, 595): 1.03x its ends
+t: curvature peaks inside a quarter ending at (285, -10): 1.03x its ends
+t: curvature peaks inside a quarter ending at (431, 136): 1.03x its ends
+t: curvature peaks inside a quarter ending at (298, 56): 1.03x its ends
+t: curvature peaks inside a quarter ending at (219, 135): 1.03x its ends
+j: curvature peaks inside a fitted ending at (152, -102): 1.42x its ends
+j: curvature peaks inside a quarter ending at (92, -42): 1.03x its ends
+j: curvature peaks inside a quarter ending at (32, -102): 1.03x its ends
+j: curvature peaks inside a quarter ending at (348, -49): 1.03x its ends
+j: curvature peaks inside a quarter ending at (268, 424): 1.03x its ends
+j: curvature peaks inside a quarter ending at (308, 760): 1.03x its ends
+j: curvature peaks inside a quarter ending at (233, 685): 1.03x its ends
+j: curvature peaks inside a quarter ending at (308, 610): 1.03x its ends
+j: curvature peaks inside a quarter ending at (383, 685): 1.03x its ends
+a: curvature peaks inside a quarter ending at (475, 56): 1.03x its ends
+a: curvature peaks inside a quarter ending at (431, 100): 1.03x its ends
+a: curvature peaks inside a quarter ending at (243, 530): 1.03x its ends
+a: curvature peaks inside a quarter ending at (121, 342): 1.03x its ends
+a: curvature peaks inside a quarter ending at (181, 402): 1.03x its ends
+v: curvature peaks inside a quarter ending at (448, 431): 1.03x its ends
+v: curvature peaks inside a quarter ending at (217, 464): 1.03x its ends
+w: curvature peaks inside a quarter ending at (672, 428): 1.03x its ends
+w: curvature peaks inside a quarter ending at (230, 464): 1.03x its ends
+x: curvature peaks inside a quarter ending at (199, 79): 1.03x its ends
+x: curvature peaks inside a quarter ending at (366, 56): 1.03x its ends
+x: curvature peaks inside a quarter ending at (416, 441): 1.03x its ends
+x: curvature peaks inside a quarter ending at (249, 464): 1.03x its ends
+z: curvature peaks inside a quarter ending at (350, 56): 1.03x its ends
+z: curvature peaks inside a quarter ending at (142, 464): 1.03x its ends
+k: curvature peaks inside a quarter ending at (92, 56): 1.03x its ends
+k: curvature peaks inside a quarter ending at (212, 96): 1.03x its ends
+k: curvature peaks inside a quarter ending at (433, 56): 1.03x its ends
+k: curvature peaks inside a quarter ending at (437, 446): 1.03x its ends
+k: curvature peaks inside a quarter ending at (132, 664): 1.03x its ends
+H: curvature peaks inside a quarter ending at (92, 56): 1.03x its ends
+H: curvature peaks inside a quarter ending at (216, 96): 1.03x its ends
+H: curvature peaks inside a quarter ending at (528, 56): 1.03x its ends
+H: curvature peaks inside a quarter ending at (652, 96): 1.03x its ends
+H: curvature peaks inside a quarter ending at (692, 644): 1.03x its ends
+H: curvature peaks inside a quarter ending at (568, 604): 1.03x its ends
+H: curvature peaks inside a quarter ending at (256, 644): 1.03x its ends
+H: curvature peaks inside a quarter ending at (132, 604): 1.03x its ends
+O: curvature peaks inside a quarter ending at (392, 710): 1.02x its ends
+O: curvature peaks inside a quarter ending at (52, 350): 1.02x its ends
+O: curvature peaks inside a quarter ending at (392, -10): 1.02x its ends
+O: curvature peaks inside a quarter ending at (732, 350): 1.02x its ends
+r: centre of gravity -7.8% of the advance off the cell centre (limit 6%)
+f: colour 0.77 of the lowercase median (audit limit 0.80-1.20; hard limit 0.75-1.25)
+f: centre of gravity -13.9% of the advance off the cell centre (limit 6%)
+j: colour 0.76 of the lowercase median (audit limit 0.80-1.20; hard limit 0.75-1.25)
+j: centre of gravity 21.0% of the advance off the cell centre (limit 6%)

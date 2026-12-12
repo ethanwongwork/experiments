@@ -49,6 +49,7 @@ function journeyAt(n, { step = STEP, move = 40, cut = false } = {}) {
 // its views change only inks, ground, speed or motion.
 const VIEWS = [
   { id: 'hero', label: 'Large sheet', seed: 202, camera: true, note: 'One large sheet that never sits still: the reel’s motion (the drifting map, the boil, the turbulence), every shape changing its characters at its own time, kana, Latin, capitals, accents and signs, and on every flash the type steps larger or smaller, from fine (11 px a line on a 1080 px frame) to large (70 px) and back four times a loop, while the turbulence opens and closes on its own slower beat. Bright pastel inks. 64 seconds.' },
+  { id: 'zoom-out', label: 'Large sheet, from large', seed: 202, camera: true, start: 32, note: 'The large sheet starting on its largest type, so the reel opens close in and pulls out to the fine sheet, then swells and settles four times as before. The same 64 second loop, begun half a swell (32 steps) later.' },
   { id: 'black', label: 'On black', seed: 202, camera: true, background: 'black', note: 'The large sheet in the pastel inks on black.' },
   { id: 'neon', label: 'Neon', seed: 202, camera: true, background: 'black', palette: 'neon', note: 'The large sheet in neon inks on black.' },
   { id: 'fire', label: 'Warm', seed: 202, camera: true, palette: 'fire', note: 'The large sheet in the warm inks only: reds, oranges and yellows.' },
@@ -146,6 +147,8 @@ function mixAt(v, t) {
  * of the frame's width and height.
  */
 function drawView(x, v, gf, t, guides = false) {
+  // A view can start part-way through the loop (`start`, in steps); the loop itself is unchanged.
+  if (v.start) t += v.start * base.hold;
   const p = { ...paramsOf(v, t), ...(v.camera ? mixAt(v, t) : {}) };
   if (v.camera) gf = faceOf(v);
   const seed = seedOf(v);
@@ -328,7 +331,7 @@ const caption = () =>
   [
     'Hiragana, katakana and Latin glyphs, set as one block of type.',
     '',
-    'A noise field is cut into organic shapes, and as each line is set the shape under it picks a repeated glyph, a letter’s accents or the copy, so sections meet at a single word space. In stop motion the map drifts while the glyphs boil, and over forty seconds the sheet travels through its variations: hiragana, Latin, katakana and every script at once, the type smaller and larger, the copy turning from English to Japanese word by word, the turbulence rising and settling, each change easing in shape by shape.',
+    'A noise field is cut into organic shapes, and as each line is set the shape under it picks a repeated glyph, a letter’s accents or the copy, so sections meet at a single word space. In stop motion the map drifts while the glyphs boil, and every shape changes its script at its own time: hiragana, katakana, Latin, capitals, accents and signs. On every flash the type steps a size larger or smaller, from fine to very large and back four times in 64 seconds, while the turbulence opens white space across the sheet and closes it again.',
     '',
     'Type: PP Kyoto by @pangrampangram',
     'Copy: Joseph Moxon, Mechanick Exercises on the Whole Art of Printing (1683), and original copy in hiragana and katakana',

@@ -65,8 +65,23 @@ const mod = (a, n) => ((a % n) + n) % n;
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 // Warm loop: salmon → pink → red → orange → back, at a similar lightness, so the last row meets the first.
+// ?palette= (owner, 2026-12-11: more vibrant, darker black, higher contrast) swaps the four OKLCH stops,
+// the ground (also the hairlines between squares) and the digits; every one keeps the warm loop's idea.
+const PALETTES = {
+  warm: { stops: [[0.79, 0.15, 25], [0.8, 0.15, 352], [0.67, 0.2, 27], [0.81, 0.16, 62]], ground: '#ffffff', digit: '#000000' },
+  vivid: { stops: [[0.72, 0.2, 25], [0.7, 0.22, 355], [0.6, 0.24, 27], [0.77, 0.18, 55]], ground: '#ffffff', digit: '#000000' },
+  'vivid-black': { stops: [[0.72, 0.2, 25], [0.7, 0.22, 355], [0.6, 0.24, 27], [0.77, 0.18, 55]], ground: '#000000', digit: '#000000' },
+  ember: { stops: [[0.55, 0.22, 25], [0.5, 0.2, 5], [0.46, 0.19, 28], [0.64, 0.2, 45]], ground: '#000000', digit: '#000000' },
+  sunset: { stops: [[0.63, 0.25, 29], [0.64, 0.26, 352], [0.74, 0.19, 52], [0.88, 0.17, 95]], ground: '#000000', digit: '#000000' },
+  neon: { stops: [[0.68, 0.27, 355], [0.64, 0.25, 25], [0.76, 0.19, 52], [0.7, 0.27, 335]], ground: '#000000', digit: '#000000' },
+  candy: { stops: [[0.76, 0.18, 2], [0.73, 0.19, 25], [0.83, 0.13, 58], [0.72, 0.17, 322]], ground: '#ffffff', digit: '#000000' },
+  scarlet: { stops: [[0.62, 0.24, 27], [0.72, 0.19, 30], [0.56, 0.22, 22], [0.67, 0.23, 34]], ground: '#000000', digit: '#000000' },
+  'warm-white-digits': { stops: [[0.62, 0.22, 25], [0.6, 0.23, 355], [0.52, 0.22, 27], [0.66, 0.19, 50]], ground: '#000000', digit: '#ffffff' },
+};
+const PAL = PALETTES[new URLSearchParams(location.search).get('palette')] ?? PALETTES.warm;
+if (PAL.ground !== '#ffffff') document.body.style.background = PAL.ground;
 const warm = (n) => {
-  const stops = [[0.79, 0.15, 25], [0.8, 0.15, 352], [0.67, 0.2, 27], [0.81, 0.16, 62]]; // OKLCH
+  const stops = PAL.stops; // OKLCH
   return Array.from({ length: n }, (_, j) => {
     const x = (j / n) * stops.length, i = Math.floor(x), f = x - i;
     const A = stops[i], B = stops[(i + 1) % stops.length];
@@ -83,7 +98,7 @@ const D = 9; // camera distance
 const ROWS = 10, R = 1, r = 1, TILT = Math.atan(1 / Math.SQRT2);
 const COLS = Math.round(ROWS * (R + 0.55 * r) / r);
 const du = (2 * Math.PI) / COLS, dv = (2 * Math.PI) / ROWS;
-const INKS = warm(ROWS), GROUND = '#ffffff', DIGIT = '#000000';
+const INKS = warm(ROWS), GROUND = PAL.ground, DIGIT = PAL.digit;
 const PAD = 0.19, GAP = 0.026; // hairline gaps, about a fifth of the digits' horizontal bars
 const BEAT = 1.1; // seconds per beat at row speed 1×
 const ROLL_MOVE = 0.56, DIGIT_MOVE = 0.45; // share of a beat spent moving
@@ -110,6 +125,7 @@ const state = Object.fromEntries(Object.entries(DEFAULTS).map(([k, v]) => [k, CH
 function remember() {
   const url = new URL(location.href);
   for (const k of Object.keys(DEFAULTS)) state[k] === DEFAULTS[k] ? url.searchParams.delete(k) : url.searchParams.set(k, state[k]);
+  // ?palette= stays as the page was opened with it.
   history.replaceState(null, '', url);
 }
 const st = { beat: 0, yaw: 0, pitch: 0, spin: 0 };

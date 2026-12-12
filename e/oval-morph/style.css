@@ -23,3 +23,13 @@ body {
 .is-thumb .poster {
   width: min(100vw, calc(100vh * 9 / 16));
 }
+
+/* ?format=post: a 3:4 post, 1080 x 1440. */
+[data-format='post'] .poster {
+  width: min(100cqw, 100cqh * 3 / 4);
+  aspect-ratio: 3 / 4;
+}
+[data-format='post'].is-thumb .poster {
+  width: min(100vw, 100vh * 3 / 4);
+  aspect-ratio: 3 / 4;
+}

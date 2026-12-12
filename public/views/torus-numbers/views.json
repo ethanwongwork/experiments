@@ -8,5 +8,15 @@
     { "id": "over", "label": "Over", "params": {"turn": "over"}, "video": true, "t": 7.3, "note": "The torus turns end over end, showing its hole face on and then its underside.", "moving": true },
     { "id": "both", "label": "360, 4×", "params": {"turn": "360", "turnSpeed": "4"}, "video": true, "t": 8.25, "note": "Sideways and over at once, at four times the speed so one loop takes 33 seconds.", "moving": true },
     { "id": "off", "label": "Turn off", "params": {"turn": "off"}, "video": true, "t": 4, "note": "The torus held at the isometric angle; only the rows and digits move, one loop in 11 seconds.", "moving": true }
+  ],
+  "explore": [
+    { "id": "pal-vivid", "label": "Vivid", "params": {"palette": "vivid"}, "video": true, "note": "The warm loop at fuller chroma and a little deeper: salmon, hot pink, red and orange, on white with black digits.", "moving": true },
+    { "id": "pal-vivid-black", "label": "Vivid on black", "params": {"palette": "vivid-black"}, "video": true, "note": "The vivid loop on a black ground: the hairlines between squares go black too, so the torus reads harder against the frame.", "moving": true },
+    { "id": "pal-ember", "label": "Ember", "params": {"palette": "ember"}, "video": true, "note": "Deeper reds and burgundy into amber, on black: darker and denser than the warm loop.", "moving": true },
+    { "id": "pal-sunset", "label": "Sunset", "params": {"palette": "sunset"}, "video": true, "note": "Red, magenta, orange and gold, on black: the brightest spread, with a gold row against deep red.", "moving": true },
+    { "id": "pal-neon", "label": "Neon", "params": {"palette": "neon"}, "video": true, "note": "Hot pink, red-orange, tangerine and magenta at full chroma, on black.", "moving": true },
+    { "id": "pal-candy", "label": "Candy", "params": {"palette": "candy"}, "video": true, "note": "Pink, coral, peach and lilac, on white: the warm loop shifted pinker and lighter.", "moving": true },
+    { "id": "pal-scarlet", "label": "Scarlet", "params": {"palette": "scarlet"}, "video": true, "note": "One red in four steps of lightness, on black: the most graphic version.", "moving": true },
+    { "id": "pal-warm-white-digits", "label": "White digits", "params": {"palette": "warm-white-digits"}, "video": true, "note": "A deeper warm loop on black with white digits, so the numbers lead instead of the colour.", "moving": true }
   ]
 }

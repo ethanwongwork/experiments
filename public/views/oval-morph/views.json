@@ -1,17 +1,30 @@
 {
   "views": [
-    { "id": "hero", "label": "Hero", "params": {}, "video": true, "t": 0, "note": "Snap: six centred lines, four sets of glyphs, a change every second; each oval swells, pulls into its dot and springs out past its size. A 4 second loop.", "moving": true },
-    { "id": "change", "label": "A change", "params": {}, "t": 0.14, "note": "The first set turning into the second, mid-snap: the middle of the block has sprung out while its edges are still pulling in.", "moving": true },
-    { "id": "sweep", "label": "Sweep", "params": {"motion": "sweep"}, "video": true, "t": 0.3, "note": "Each change runs in reading order, line by line, and left to right inside each glyph.", "moving": true },
-    { "id": "together", "label": "All at once", "params": {"motion": "together"}, "video": true, "t": 0.12, "note": "Every oval of every glyph changes at the same moment.", "moving": true },
-    { "id": "flip", "label": "Flip", "params": {"change": "flip"}, "video": true, "t": 0.3, "note": "Ovals flip over like coins, edge on halfway, instead of growing from their dots.", "moving": true },
-    { "id": "turn", "label": "Turn", "params": {"change": "turn"}, "video": true, "t": 0.3, "note": "Ovals turn and resize in place, never passing through the dot.", "moving": true },
-    { "id": "regular", "label": "Regular", "params": {"weight": "light"}, "t": 0, "note": "Geist Regular instead of Extrabold, in the same slots: thinner strokes, so fewer, smaller ovals.", "moving": true },
-    { "id": "pure-blue", "label": "Pure blue", "params": {"ground": "pure"}, "t": 0, "note": "The ground at pure display blue instead of the slightly green one.", "moving": true }
+    { "id": "hero", "label": "Post", "params": {"format": "post"}, "video": true, "t": 0.5, "note": "The post, 3:4, 1080 x 1440, on 30 by 40 dots (36 px): fewer, bigger dots. Each glyph fills the frame, centred on its own ink. Every cell is a clear oval, 0.4 to 0.62 as wide as it is long, lying along the stroke, the ovals nearly touching end to end. The change takes about 0.75 s and each glyph holds about a quarter of a second. Forty glyphs, a second each: a 40 second loop.", "moving": true },
+    { "id": "post-36", "label": "Post, 36 dots across", "params": {"format": "post", "grid": "36"}, "video": true, "t": 0.5, "note": "The post on 36 by 48 dots (30 px).", "moving": true },
+    { "id": "post-24", "label": "Post, 24 dots across", "params": {"format": "post", "grid": "24"}, "video": true, "t": 0.5, "note": "Fewer still: 24 by 32 dots (45 px).", "moving": true },
+    { "id": "post-45", "label": "Post, 45 dots across", "params": {"format": "post", "grid": "45"}, "video": true, "t": 0.5, "note": "The finer 45 by 60 dots (24 px) of the last round.", "moving": true },
+    { "id": "post-type", "label": "Post, one size", "params": {"format": "post", "grid": "36", "size": "type"}, "video": true, "t": 0.5, "note": "All forty at one size on one baseline instead of each filling the frame: the wide glyphs set the size, so narrow ones like g and ? are smaller.", "moving": true },
+    { "id": "post-open", "label": "Post, open gaps", "params": {"format": "post", "ovals": "open"}, "video": true, "t": 0.5, "note": "The post with the reel's ovals: smaller and more oval, wider gaps, for comparison.", "moving": true },
+    { "id": "post-soft", "label": "Post, milder ovals", "params": {"format": "post", "ovals": "soft"}, "video": true, "t": 0.5, "note": "The milder ovals of the last round: 0.5 to 0.8 as wide as long.", "moving": true },
+    { "id": "post-round", "label": "Post, rounder ovals", "params": {"format": "post", "ovals": "round"}, "video": true, "t": 0.5, "note": "Nearly circular ovals, for comparison.", "moving": true },
+    { "id": "post-snap", "label": "Post, quick snap", "params": {"format": "post", "pace": "snap"}, "video": true, "t": 0.5, "note": "The previous timing: a quick snap (about 0.45 s) and a longer hold on each glyph.", "moving": true },
+    { "id": "reel", "label": "One glyph, reel", "params": {}, "video": true, "t": 0.5, "note": "The 9:16 reel version: all forty in turn, a second each, on 18 by 32 dots, in #0040FF on white.", "moving": true },
+    { "id": "single-flip", "label": "One glyph, flip", "params": {"change": "flip"}, "video": true, "t": 0.3, "note": "The ovals flip over like coins between glyphs instead of growing from their dots.", "moving": true },
+    { "id": "single-sweep", "label": "One glyph, sweep", "params": {"motion": "sweep"}, "video": true, "t": 0.3, "note": "Each change runs left to right across the glyph.", "moving": true },
+    { "id": "single-regular", "label": "One glyph, Regular", "params": {"weight": "light"}, "t": 0.5, "note": "Geist Regular: thinner strokes, so fewer, smaller ovals.", "moving": true },
+    { "id": "lines", "label": "Six lines", "params": {"layout": "lines"}, "video": true, "t": 0, "note": "The six-line version it was before: six centred lines, four sets of glyphs, a change every second, white ovals on blue. A 4 second loop.", "moving": true },
+    { "id": "change", "label": "A change", "params": {"layout": "lines"}, "t": 0.14, "note": "The first set turning into the second, mid-snap: the middle of the block has sprung out while its edges are still pulling in.", "moving": true },
+    { "id": "sweep", "label": "Sweep", "params": {"layout": "lines", "motion": "sweep"}, "video": true, "t": 0.3, "note": "Each change runs in reading order, line by line, and left to right inside each glyph.", "moving": true },
+    { "id": "together", "label": "All at once", "params": {"layout": "lines", "motion": "together"}, "video": true, "t": 0.12, "note": "Every oval of every glyph changes at the same moment.", "moving": true },
+    { "id": "flip", "label": "Flip", "params": {"layout": "lines", "change": "flip"}, "video": true, "t": 0.3, "note": "Ovals flip over like coins, edge on halfway, instead of growing from their dots.", "moving": true },
+    { "id": "turn", "label": "Turn", "params": {"layout": "lines", "change": "turn"}, "video": true, "t": 0.3, "note": "Ovals turn and resize in place, never passing through the dot.", "moving": true },
+    { "id": "regular", "label": "Regular", "params": {"layout": "lines", "weight": "light"}, "t": 0, "note": "Geist Regular instead of Extrabold, in the same slots: thinner strokes, so fewer, smaller ovals.", "moving": true },
+    { "id": "pure-blue", "label": "Pure blue", "params": {"layout": "lines", "ground": "pure"}, "t": 0, "note": "The ground at pure display blue instead of the slightly green one.", "moving": true }
   ],
   "explore": [
-    { "id": "pace-pop", "label": "Pop", "params": {"pace": "pop"}, "video": true, "t": 0, "note": "Every glyph nearly at once, a harder, quicker spring: one sharp pop a second (4 s loop).", "moving": true },
-    { "id": "pace-press", "label": "Press", "params": {"pace": "press"}, "video": true, "t": 0, "note": "Each oval flattens like a pressed key before it springs back as the new glyph, a beat every 1.25 s (5 s loop).", "moving": true },
-    { "id": "pace-calm", "label": "Calm (before)", "params": {"pace": "calm"}, "video": true, "t": 0, "note": "The previous timing for comparison: a change every 2 s, slower spread and spring (8 s loop).", "moving": true }
+    { "id": "pace-pop", "label": "Pop", "params": {"layout": "lines", "pace": "pop"}, "video": true, "t": 0, "note": "Every glyph nearly at once, a harder, quicker spring: one sharp pop a second (4 s loop).", "moving": true },
+    { "id": "pace-press", "label": "Press", "params": {"layout": "lines", "pace": "press"}, "video": true, "t": 0, "note": "Each oval flattens like a pressed key before it springs back as the new glyph, a beat every 1.25 s (5 s loop).", "moving": true },
+    { "id": "pace-calm", "label": "Calm (before)", "params": {"layout": "lines", "pace": "calm"}, "video": true, "t": 0, "note": "The previous timing for comparison: a change every 2 s, slower spread and spring (8 s loop).", "moving": true }
   ]
 }

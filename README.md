@@ -92,7 +92,9 @@ widest it keeps), sRGB:
 - a still is a 3:4 post, 1080 × 1440 PNG: the tallest shape the feed shows and exactly the
   profile grid's tile (the reel's middle, or the piece composed for it with `?format=post`);
 - motion is a 9:16 reel, 1080 × 1920, or a 3:4 post as video: H.264 at 25 Mbit/s, whole
-  loops of at least 8 s at the piece's own frame rate (60 at most).
+  loops of at least 8 s at the piece's own frame rate (60 at most). Instagram takes 23 to 60
+  frames a second, so stop motion (8 or 12 fps) is written with every frame held a whole number
+  of times (24 fps): the same cadence, inside the range. Files are tagged BT.709.
 
 In the viewer, every view's tile has Export (a still, and for a view that moves a reel or a
 moving post), the panel has Export for the view on screen, and Export all at the top zips the
@@ -107,8 +109,12 @@ moves, its preview (`<id>.mp4`, 720 × 960 at 4 Mbit/s, whole loops up to 45 s, 
 dissolve into the start; git-ignored, so run it after a fresh clone or a change to a piece).
 The home page has two places (owner, 2026-12-03: one place to see, judge and post everything):
 - **Feed**: the profile as it will look, the posts newest first.
-- **Projects**: every project, drafts first. Each shows its **post** (the approved versions in
-  order, the first one the main post; the format, Reel, Carousel or Single image; Download all,
+- **Projects**: every project, drafts first. Each has two labelled blocks (owner, 2026-12-09:
+  keep finals and explorations clearly apart; only approved versions are exported). **Final
+  post** holds only what the owner approved, framed in its format; a project with nothing
+  approved has no post, no Download and no place in the Feed. **Explorations** is every other
+  version. The final post is (the approved versions in
+  order, the first one the main post; the format, Reel, Carousel or Single image; Download,
   Copy caption, licence warnings and a Posted mark, `studio/posted.json`) above a grid of
   **every version** made for it (views.json `views` and `explore` alike; `previews.mjs` makes
   their cards). A version opens a popup: the version live, one big feedback box, Approve (into
@@ -117,8 +123,17 @@ The home page has two places (owner, 2026-12-03: one place to see, judge and pos
   `studio/picks.json` (`<slug>/<id>` → note); the next round writes back `reply` and
   `applied`, shown in the popup and under the tile. Approving, reordering and the format
   write `profile/posts.json` (`as`: reel, carousel or single; `slides`: the approved ids).
-Selecting a post opens the viewer: the live piece at full size with its slides, caption and
-downloads (← → slides, ↑ ↓ posts).
+Selecting a post opens the viewer: the live piece at full size with its slides and caption
+(← → slides, ↑ ↓ posts), and the same three things posting takes as in Projects:
+- **Download** makes exactly what goes up, in order (a reel's MP4, a single PNG, or a carousel's
+  numbered slides, MP4 where a slide moves) with `caption.txt`, into
+  `exports/instagram/<number> <slug>/` in the main experiments checkout, git-ignored (`POST_DIR`
+  moves it); only for posts the owner has approved and asked to export and opens the folder in Finder,
+  ready to drag onto instagram.com or AirDrop to the phone. A build saves one zip instead.
+  A hidden window stalls the render; `node scripts/post-download.mjs 2 3` presses Download
+  for those posts in a headless browser instead (the dev server must be running).
+- **Copy caption** puts the caption on the clipboard.
+- **Posted** stamps the date in `studio/posted.json`.
 
 ## Reels and the profile preview
 

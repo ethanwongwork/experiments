@@ -1,12 +1,13 @@
 // 8 System Inspector. A design tool's inspector drawn in 1-bit, early-Mac pixels: six panels (Frame,
 // Position, Layout, Appearance, Typography, Fill), each alone on a dithered desktop, each doing one small
-// thing in stop motion: a corner redrawn as a staircase, a rotation clicked round, a resizing mode
+// thing at 24 frames a second: a corner redrawn as a staircase, a rotation clicked round, a resizing mode
 // swapped, an opacity scrubbed, a style picked from the menu, a fill stepped from black to white.
 //
 // The panels are real HTML and CSS (panels.html, inspector.css: the draft from 2026-11-19), kept live in
 // a hidden copy of the page. Each frame of a panel's loop is set on that copy, drawn through an SVG
-// foreignObject at 2 px per CSS pixel, cut to pure black and white, and kept; the piece shows those frames
-// at 4 px per CSS pixel, so every pixel of the panel is a 4 x 4 block in a 1080 px post.
+// foreignObject at 1 px per CSS pixel (its type snapped to that grid), cut to pure black and white, and
+// kept; the piece shows those frames at 4 px per CSS pixel, so every pixel of the panel is a 4 x 4 block
+// in a 1080 px post.
 import { shell } from '../../src/shell.js';
 import { exportable } from '../../src/export.js';
 import { W as FW, H as REEL_H, POST, STAGE, formatOf } from '../../src/frame.js';
@@ -18,11 +19,17 @@ const { thumb, panel, reduced } = shell('system-inspector', { viewer: true });
 const FORMAT = formatOf();
 const FH = FORMAT === 'post' ? POST.h : REEL_H;
 const PX = 4; // device pixels per CSS pixel of the panel in a 1080 px frame
-const R = 2; // the raster: 2 px per CSS pixel, then doubled
+// The raster: 1 px per CSS pixel, cut to 1-bit there, then scaled up in whole blocks. Every pixel of
+// the panel, type included, is one 4 x 4 block at 1080 (owner, 2026-12-10: at 2 px per CSS pixel the
+// 8–9 px type fell between pixels and came out in half pixels, a false grid).
+const R = 1;
 const CW = FW / PX, CH = FH / PX; // the frame in CSS pixels: 270 x 360 (post) or 270 x 480 (reel)
 // A panel sits in the middle of a post; in a reel, on the middle of STAGE (clear of the app's bars).
 const CY = FORMAT === 'post' ? CH / 2 : Math.round(STAGE.cy / PX);
-const FPS = 8; // stop motion
+// 24 frames a second (owner, 2026-12-10: the 8 fps stop motion read as choppy). The clicks keep their
+// eighth-of-a-second beats, each held three frames, while the cursor glides between its targets and
+// the scrubbed values (radius, opacity) run through every whole step.
+const FPS = 24, SUB = 3;
 
 const PANELS_ORDER = ['frame', 'position', 'layout', 'appearance', 'typography', 'fill'];
 const NAMES = { frame: 'Frame', position: 'Position', layout: 'Layout', appearance: 'Appearance', typography: 'Typography', fill: 'Fill', all: 'All six' };
@@ -71,7 +78,13 @@ const EXTRA = `
 .insp .win{width:198px}
 .pop-btn .st-b{font-weight:700} .pop-btn .st-i{font-style:italic} .pop-btn .st-u{text-decoration:underline}
 .pop-btn .st-o{color:#fff; text-shadow:1px 0 #000, -1px 0 #000, 0 1px #000, 0 -1px #000}
-.pop-btn .st-s{color:#fff; text-shadow:1px 0 #000, -1px 0 #000, 0 1px #000, 0 -1px #000, 2px 2px #000}`;
+.pop-btn .st-s{color:#fff; text-shadow:1px 0 #000, -1px 0 #000, 0 1px #000, 0 -1px #000, 2px 2px #000}
+/* Pixelify Sans draws on a grid of 13 pixels to 1.2 em: at 10.833 px each of its pixels is one CSS
+   pixel and its line is 13 px. One size, one weight. Its advances and side bearings are not whole
+   pixels, so each frame's letters are snapped onto the grid one by one (see snapped()). */
+.insp, .insp *{font-size:10.8333px !important; font-weight:400 !important}
+.insp .dl{height:13px; line-height:13px}
+.insp .st-b{text-shadow:1px 0 currentColor}`;
 const STYLE = CSS + EXTRA;
 root.innerHTML = `<style>${STYLE}</style><div class="insp">${PANELS}</div>`;
 const $ = (s, r = root) => r.querySelector(s);
@@ -142,7 +155,7 @@ function diagram() {
   for (const l of labs) {
     const k = l.dataset.f, key = alias[k] || k;
     l.value = F[key] === null ? '' : String(F[key]);
-    l.style.width = Math.max(1, (l.value || l.placeholder).length) * 5 + 4 + 'px';
+    l.style.width = Math.max(1, (l.value || l.placeholder).length) * 6 + 4 + 'px';
     if (pos[k]) at(l, ...pos[k]);
   }
   at($('#szl'), kx + kw / 2, ky + kh / 2);
@@ -176,7 +189,8 @@ const BITMAPS = {
   scrub: ['...o.......o', '..oXo.....oXo', '.oXXooooooXXo', 'oXXXXXXXXXXXXo', '.oXXooooooXXo', '..oXo.....oXo', '...o.......o'],
 };
 const HOT = { arrow: [0, 0], scrub: [7, 3] };
-function cursor(kind, x, y) {
+const cursor = (kind, x, y) => ({ kind, x, y });
+function cursorSvg({ kind, x, y }) {
   const rows = BITMAPS[kind], [hx, hy] = HOT[kind];
   let rects = '';
   rows.forEach((row, j) => [...row].forEach((c, i) => {
@@ -193,21 +207,30 @@ const centre = (el, sec, dx = 0, dy = 0) => {
 const clearMarks = (sec) => $$('.hot, .press, .hi', sec).forEach((e) => e.classList.remove('hot', 'press', 'hi'));
 
 // ── Each panel's loop: a list of frames; each frame sets the panel from scratch and may add a cursor ──
-// Every frame is held 1/8 s. `still` is the frame a motionless view shows.
+// Every frame is a beat of 1/8 s (held SUB frames at 24 fps, the cursor gliding), or with `fine` a
+// frame of its own at 24 fps. `still` is the frame a motionless view shows.
 const LOOPS = {
   frame: {
     still: 0,
+    fine: true, // already at 24 fps
     frames: (() => {
-      const down = [28, 22, 16, 10, 4, 0].flatMap((r) => [r, r]);
-      const up = [4, 10, 16, 22].flatMap((r) => [r, r]);
-      const list = [...down, 0, 0, 0, 0, ...up, ...Array(8).fill(28)];
-      return list.map((r, k) => () => {
+      // 4 s: the radius eases from 28 to 0 over 1.5 s, holds half a second, eases back over a
+      // second and holds a second; the staircase redraws at every whole pixel of radius.
+      const ease = (u) => (u < 0.5 ? 4 * u ** 3 : 1 - (-2 * u + 2) ** 3 / 2);
+      const list = Array.from({ length: 96 }, (_, i) => {
+        const t = i / FPS;
+        if (t < 1.5) return 28 * (1 - ease(t / 1.5));
+        if (t < 2) return 0;
+        if (t < 3) return 28 * ease(t - 2);
+        return 28;
+      });
+      return list.map((r, i) => () => {
         clearMarks(secs.frame);
-        F.tl = F.tr = F.br = F.bl = r;
+        F.tl = F.tr = F.br = F.bl = Math.round(r);
         diagram();
         // The radius being typed shows as selected, while it changes.
-        if ((k > 0 && k < 12) || (k >= 16 && k < 25)) $('.dl[data-f="tl"]').classList.add('hot');
-        ants.classList.toggle('ants1', Math.floor(k / 2) % 2 === 1);
+        if ((i >= 3 && i < 36) || (i >= 48 && i < 75)) $('.dl[data-f="tl"]').classList.add('hot');
+        ants.classList.toggle('ants1', Math.floor(i / 6) % 2 === 1);
       });
     })(),
   },
@@ -255,13 +278,22 @@ const LOOPS = {
     })(),
   },
   appearance: {
-    still: 16,
+    still: 48,
+    fine: true,
     frames: (() => {
-      const vals = [...Array(6).fill(100), 90, 80, 70, 60, 50, 40, 30, 20, 10, 0, ...Array(6).fill(0), 10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
+      // 4 s: holds at 100%, scrubbed down to 0 over 1.25 s, holds, scrubbed back up.
+      const ease = (u) => (u < 0.5 ? 2 * u * u : 1 - (-2 * u + 2) ** 2 / 2);
+      const vals = Array.from({ length: 96 }, (_, i) => {
+        const t = i / FPS;
+        if (t < 0.75) return 100;
+        if (t < 2) return 100 * (1 - ease((t - 0.75) / 1.25));
+        if (t < 2.75) return 0;
+        return 100 * ease((t - 2.75) / 1.25);
+      }).map(Math.round);
       return vals.map((v, k) => () => {
         clearMarks(secs.appearance);
         show($('#op'), v);
-        const scrubbing = (k >= 5 && k < 16) || k >= 21;
+        const scrubbing = (k >= 15 && k < 48) || k >= 63;
         if (scrubbing) $('#op').closest('.field').classList.add('hot');
         // the scrub cursor drags left as the value falls, right as it rises
         const [x, y] = centre($('#op').closest('.field').querySelector('.ico'), secs.appearance, (v - 100) * 0.12, 0);
@@ -323,15 +355,83 @@ const LOOPS = {
   },
 };
 
+// ── Snapping the type to the pixel grid ──
+// A copy of the panel is set beside the live one with every input turned into a plain box of the same
+// size and every character into its own box a whole number of pixels wide (its advance, rounded).
+// Each character is then nudged by the fraction of a pixel it sits off the grid, its left edge and
+// its baseline both, so every letter is drawn exactly on the panel's pixels.
+const SIZE = 1000 / (1200 / 13), ASC = 0.92 * SIZE, LINE = 13; // Pixelify Sans: size, ascent, line
+const meas = document.createElement('canvas').getContext('2d');
+const GLYPH = new Map();
+// A character's advance (rounded to whole pixels) and where its ink starts: left of the pen and above
+// the baseline.
+const glyph = (ch) => {
+  if (!GLYPH.has(ch)) {
+    meas.font = `400 ${SIZE}px "Pixelify Sans"`;
+    const m = meas.measureText(ch);
+    GLYPH.set(ch, { w: Math.max(1, Math.round(m.width)), l: -m.actualBoundingBoxLeft, a: m.actualBoundingBoxAscent });
+  }
+  return GLYPH.get(ch);
+};
+const scratch = Object.assign(document.createElement('div'), { className: 'insp', style: 'position:absolute;left:0;top:0' });
+root.append(scratch);
+const KEEP = ['color', 'backgroundColor', 'backgroundImage', 'backgroundSize', 'backgroundPosition', 'backgroundRepeat', 'webkitBackgroundClip', 'backgroundClip', 'textAlign', 'paddingLeft', 'paddingRight', 'paddingTop', 'paddingBottom', 'borderTop', 'borderRight', 'borderBottom', 'borderLeft', 'boxShadow', 'outline', 'position', 'left', 'top', 'right', 'bottom', 'zIndex', 'textShadow', 'fontStyle', 'textDecoration', 'alignSelf', 'margin'];
+function snapped(sec) {
+  const clone = sec.cloneNode(true);
+  const live = $$('input', sec), copy = [...clone.querySelectorAll('input')];
+  live.forEach((el, i) => {
+    const cs = getComputedStyle(el), r = el.getBoundingClientRect();
+    const box = document.createElement('span');
+    box.className = el.className;
+    box.textContent = el.value || el.placeholder || '';
+    for (const k of KEEP) box.style[k] = cs[k];
+    const bt = parseFloat(cs.borderTopWidth) || 0, bb = parseFloat(cs.borderBottomWidth) || 0, pt = parseFloat(cs.paddingTop) || 0, pb = parseFloat(cs.paddingBottom) || 0;
+    // A centred box (translate -50%) is set back by whole pixels.
+    const tr = cs.translate && cs.translate !== 'none' && cs.translate.includes('%') ? `${-Math.round(r.width / 2)}px ${-Math.round(r.height / 2)}px` : cs.translate;
+    Object.assign(box.style, {
+      display: 'inline-block', boxSizing: 'border-box', width: r.width + 'px', height: r.height + 'px', flex: 'none',
+      lineHeight: r.height - bt - bb - pt - pb + 'px', whiteSpace: 'pre', overflow: 'hidden', translate: tr ?? 'none',
+    });
+    copy[i].replaceWith(box);
+  });
+  // Every character its own box, a whole number of pixels wide.
+  const walker = document.createTreeWalker(clone, NodeFilter.SHOW_TEXT);
+  const texts = [];
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) if (n.data.trim() && !n.parentElement.closest('svg, style')) texts.push(n);
+  for (const n of texts) {
+    const under = n.parentElement.closest('.st-u');
+    const run = Object.assign(document.createElement('span'), { style: 'white-space:pre' }); // one flex item
+    // × is the one glyph drawn off the font's pixel grid: an x stands in, as on the old systems.
+    for (const ch of n.data.replace(/\s+/g, ' ').replace(/×/g, 'x')) {
+      const c = document.createElement('span');
+      c.className = 'ch';
+      c.textContent = ch;
+      c.style.cssText = `display:inline-block;width:${glyph(ch).w}px;height:${LINE}px;line-height:${LINE}px;white-space:pre;vertical-align:baseline${under ? ';text-decoration:underline' : ''}`;
+      run.append(c);
+    }
+    n.replaceWith(run);
+  }
+  scratch.style.width = sec.offsetWidth + 'px';
+  scratch.replaceChildren(clone);
+  const o = clone.getBoundingClientRect();
+  for (const c of clone.querySelectorAll('.ch')) {
+    const r = c.getBoundingClientRect(), g = glyph(c.textContent);
+    const x = r.left - o.left + g.l, y = r.top - o.top + ASC - g.a; // the ink's top left
+    c.style.position = 'relative';
+    c.style.left = Math.round(x) - x + 'px';
+    c.style.top = Math.round(y) - y + 'px';
+  }
+  scratch.replaceChildren();
+  return clone;
+}
+
 // ── Drawing a frame: the panel's live copy, serialised into an SVG foreignObject, cut to 1-bit ──
 let FONT = '';
 const xml = new XMLSerializer();
 async function rasterOf(name, extra) {
   const sec = secs[name];
   const w = sec.offsetWidth, h = sec.offsetHeight;
-  const clone = sec.cloneNode(true);
-  const live = $$('input', sec), copy = clone.querySelectorAll('input');
-  live.forEach((el, i) => copy[i].setAttribute('value', el.value));
+  const clone = snapped(sec);
   const x = Math.round((CW - w) / 2), y = Math.round(CY - h / 2);
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${CW * R}" height="${CH * R}" viewBox="0 0 ${CW} ${CH}"><foreignObject x="0" y="0" width="${CW}" height="${CH}"><div xmlns="http://www.w3.org/1999/xhtml" class="insp" style="position:relative;width:${CW}px;height:${CH}px;overflow:hidden;background:${GROUNDS[state.ground]}"><style><![CDATA[${FONT}\n${STYLE}]]></style>${DEFS}<div style="position:absolute;left:${x}px;top:${y}px">${xml.serializeToString(clone)}</div>${extra ? `<div style="position:absolute;z-index:10;left:${x}px;top:${y}px;width:0;height:0">${extra}</div>` : ''}</div></foreignObject></svg>`;
   const img = new Image();
@@ -357,15 +457,37 @@ let FRAMES = [];
 async function build() {
   const names = state.panel === 'all' ? PANELS_ORDER : [state.panel];
   const out = [], seen = new Map();
+  const keep = async (name, extra) => {
+    const r = await rasterOf(name, extra);
+    if (!seen.has(r.key)) seen.set(r.key, r.canvas);
+    out.push(seen.get(r.key));
+  };
   for (const name of names) {
     const L = LOOPS[name];
-    const list = state.motion === 'off' ? [L.frames[L.still]] : L.frames;
-    // set the frame before the still so its marks match (a still has no press flash to undo)
-    for (const set of list) {
-      const extra = set() ?? '';
-      const r = await rasterOf(name, extra);
-      if (!seen.has(r.key)) seen.set(r.key, r.canvas);
-      out.push(seen.get(r.key));
+    if (state.motion === 'off') {
+      const c = L.frames[L.still]();
+      await keep(name, c ? cursorSvg(c) : '');
+      continue;
+    }
+    if (L.fine) {
+      for (const set of L.frames) { const c = set(); await keep(name, c ? cursorSvg(c) : ''); }
+      continue;
+    }
+    // Each beat held SUB frames; where the cursor moves to the next beat's target it glides there
+    // over this beat's frames (eased in and out), arriving as the next beat begins.
+    const curs = L.frames.map((set) => set());
+    const ease = (u) => (u < 0.5 ? 2 * u * u : 1 - (-2 * u + 2) ** 2 / 2);
+    for (let k = 0; k < L.frames.length; k++) {
+      L.frames[k]();
+      const a = curs[k], b = curs[(k + 1) % curs.length];
+      for (let j = 0; j < SUB; j++) {
+        let c = a;
+        if (a && b && a.kind === b.kind && (a.x !== b.x || a.y !== b.y)) {
+          const e = ease((j + 1) / SUB);
+          c = { kind: a.kind, x: a.x + (b.x - a.x) * e, y: a.y + (b.y - a.y) * e };
+        }
+        await keep(name, c ? cursorSvg(c) : '');
+      }
     }
   }
   FRAMES = out;
@@ -382,13 +504,32 @@ stage.append(canvas);
 const ctx = canvas.getContext('2d');
 
 /** The frame at `t` seconds, `size` px wide, from the kept frames, scaled in whole pixels where it can. */
+// At a whole multiple of the raster (1080 is 4 x, 2160 is 8 x) each pixel is an exact block; at any
+// other width (the gallery's 720 px cards, the live view) the frame is blown up to the next whole
+// multiple and then scaled down smoothly, so the blocks stay even instead of 2 and 3 px at random.
+const big = document.createElement('canvas');
 function frameAt(t, size, c) {
   const k = FRAMES.length ? Math.floor(t * FPS + 1e-6) % FRAMES.length : 0;
   c.width = size;
   c.height = Math.round((size * FH) / FW);
   const g = c.getContext('2d');
-  g.imageSmoothingEnabled = false;
-  if (FRAMES[k]) g.drawImage(FRAMES[k], 0, 0, c.width, c.height);
+  const f = FRAMES[k];
+  if (!f) return c;
+  const n = size / f.width;
+  if (Math.abs(n - Math.round(n)) < 1e-6) {
+    g.imageSmoothingEnabled = false;
+    g.drawImage(f, 0, 0, c.width, c.height);
+    return c;
+  }
+  const m = Math.ceil(n);
+  big.width = f.width * m;
+  big.height = f.height * m;
+  const b = big.getContext('2d');
+  b.imageSmoothingEnabled = false;
+  b.drawImage(f, 0, 0, big.width, big.height);
+  g.imageSmoothingEnabled = true;
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(big, 0, 0, c.width, c.height);
   return c;
 }
 const loopSeconds = () => (state.motion === 'off' ? 0 : FRAMES.length / FPS);

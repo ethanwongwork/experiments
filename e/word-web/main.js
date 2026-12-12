@@ -66,7 +66,13 @@ stage.append(canvas);
 // The word's path as a loop of arrow steps, each timed by its length so packets move at one
 // speed; at the end the packet waits a moment, then carries on from the first letter, so it
 // loops with no restart. Packets ride it evenly spaced, about one every three steps.
-const SPEED = 720, TAIL = 340, WAIT = 0.18, FLARE = 0.28;
+// For review, ?pace= runs the packets faster (1.2 is a fifth faster; the loop shortens to match)
+// and ?glide= (0–1) eases each step: a packet launches from its letter, glides, and settles into
+// the next, its front easing in and out by that share of a smoothstep. Without them, the posted look.
+const PACE = Math.min(2, Math.max(0.5, Number(q.get('pace')) || 1));
+const GLIDE = Math.min(1, Math.max(0, Number(q.get('glide')) || 0));
+const SPEED = 720 * PACE, TAIL = 340, WAIT = 0.18 / PACE, FLARE = 0.28 / Math.sqrt(PACE);
+const glide = (u) => (GLIDE && u > 0 && u < 1 ? u + GLIDE * (u * u * (3 - 2 * u) - u) : u);
 function relayPath(p, web) {
   const steps = [];
   let t = 0;
@@ -76,7 +82,7 @@ function relayPath(p, web) {
       if (!i) return;
       const e = web.edges.find((x) => x.a.key === ls[i - 1] && x.b.key === l);
       const len = e.a === e.b ? 160 : Math.hypot(e.b.x - e.a.x, e.b.y - e.a.y);
-      const d = Math.max(0.24, len / SPEED);
+      const d = Math.max(0.24 / PACE, len / SPEED);
       steps.push({ e, t, d, tail: Math.min(0.9, TAIL / len) });
       t += d;
     });
@@ -95,7 +101,7 @@ function relay(R, t) {
   for (let k = 0; k * R.every < T - 1e-6; k++) {
     const tau = wrap(t - k * R.every); // where this packet's clock is on the path
     for (const s of R.steps) {
-      const u = wrap(tau - s.t) / s.d;
+      const u = glide(wrap(tau - s.t) / s.d);
       if (u <= 1 + s.tail) comets.push({ e: s.e, p: u, tail: s.tail });
       flare(s.e.b, wrap(tau - s.t - s.d));
       flare(s.e.a, wrap(tau - s.t));
@@ -116,16 +122,78 @@ const look = (t) => {
   return L;
 };
 
+// ── Morph (exploration, 2026-12-10) ──
+// ?morph= cycles the word through its four layouts in one Relay loop: each layout holds, then
+// every letter glides to its place in the next and every arrow re-routes with it, frame by frame
+// (its ends, stems, trunks and bend all blend from one layout's routing to the next's), while
+// the packets keep running along the moving lines. The four moves split the loop evenly, so the
+// piece at one loop is the piece at 0. The curve of the move:
+//   in     a quick ease in: launches slowly, accelerates hard and lands softly at the very end
+//   inout  eases in and out (quartic), quick in the middle
+// ?move= is the move's length in seconds (default 1.2).
+const MORPH = ['in', 'inout'].includes(q.get('morph')) ? q.get('morph') : q.has('morph') ? 'in' : null;
+const MOVE = Math.min(3, Math.max(0.4, Number(q.get('move')) || 1.2));
+// CSS-style cubic-bézier timing, solved for x by Newton's method.
+const bezier = (x1, y1, x2, y2) => (x) => {
+  const B = (t, a, b) => 3 * a * t * (1 - t) ** 2 + 3 * b * t * t * (1 - t) + t ** 3;
+  const dB = (t, a, b) => 3 * a * (1 - t) ** 2 + 6 * (b - a) * t * (1 - t) + 3 * (1 - b) * t * t;
+  let t = x;
+  for (let i = 0; i < 8; i++) t -= (B(t, x1, x2) - x) / (dB(t, x1, x2) || 1e-6);
+  return B(Math.min(1, Math.max(0, t)), y1, y2);
+};
+const EASE_MOVE = {
+  in: bezier(0.7, 0, 0.84, 1), // eases in hard, lands softly in the last few frames
+  inout: (u) => (u < 0.5 ? 8 * u ** 4 : 1 - (-2 * u + 2) ** 4 / 2),
+};
+const VECS = ['vS', 'uS', 'vB', 'uB', 'loopV'], NUMS = ['gin', 'gout', 'tin', 'tout', 'bend'];
+/** A layout's routing, frozen: each letter's place in the frame (logical px) and each arrow's shape. */
+function snapshot({ web, place }) {
+  const { k, ox, oy } = place;
+  return {
+    k, ox, oy, fw: web.fw, fh: web.fh,
+    nodes: new Map([...web.nodes.values()].map((n) => [n.key, [ox + n.x * k, oy + n.y * k]])),
+    edges: web.edges.map((e) => Object.fromEntries([...VECS, ...NUMS].map((f) => [f, Array.isArray(e[f]) ? [...e[f]] : e[f]]))),
+  };
+}
+const lerp = (a, b, f) => a + (b - a) * f;
+function turnVec(a, b, f) {
+  if (!a || !b) return f < 0.5 ? a ?? b : b ?? a;
+  const p = Math.atan2(a[1], a[0]), d = Math.atan2(Math.sin(Math.atan2(b[1], b[0]) - p), Math.cos(Math.atan2(b[1], b[0]) - p));
+  return [Math.cos(p + d * f), Math.sin(p + d * f)];
+}
+/** Shapes the live web for time `t` and returns its place in the frame. */
+function applyMorph(t) {
+  const S = piece.morph, n = S.length, T = piece.relay.period, stage = T / n;
+  const tau = ((t % T) + T) % T, j = Math.min(n - 1, Math.floor(tau / stage)), into = tau - j * stage;
+  const u = Math.max(0, (into - (stage - MOVE)) / MOVE);
+  const f = u <= 0 ? 0 : EASE_MOVE[MORPH](Math.min(1, u));
+  const A = S[j], B = S[(j + 1) % n], web = piece.web;
+  const k = lerp(A.k, B.k, f), ox = lerp(A.ox, B.ox, f), oy = lerp(A.oy, B.oy, f);
+  web.fw = lerp(A.fw, B.fw, f);
+  web.fh = lerp(A.fh, B.fh, f);
+  for (const node of web.nodes.values()) {
+    const a = A.nodes.get(node.key), b = B.nodes.get(node.key);
+    node.x = (lerp(a[0], b[0], f) - ox) / k;
+    node.y = (lerp(a[1], b[1], f) - oy) / k;
+  }
+  web.edges.forEach((e, i) => {
+    const a = A.edges[i], b = B.edges[i];
+    for (const key of VECS) e[key] = turnVec(a[key], b[key], f);
+    for (const key of NUMS) e[key] = a[key] == null || b[key] == null ? (f < 0.5 ? a[key] : b[key]) : lerp(a[key], b[key], f);
+    if (e.a !== e.b) e.r = web.raw(e);
+  });
+  return { k, ox, oy };
+}
+
 // ── Drawing ──
-const piece = { web: null, relay: null, word: null, face: '' };
+const piece = { web: null, relay: null, word: null, face: '', morph: null };
 window.__piece = piece; // for inspection and checks
 let clock = 0; // seconds of motion shown
 let playing = !thumb && !q.has('paused');
 
-async function build() {
-  const p = WORDS.find((w) => w.id === state.word);
-  const { sheet, name } = await sheetFor(state.weight);
-  const layout = p.layouts[Math.min(state.layout, p.layouts.length) - 1];
+/** One baked layout of word `p` (1-based `li`) as a web, stretched for a post, and its place in the frame. */
+function layoutWeb(p, sheet, li) {
+  const layout = p.layouts[Math.min(li, p.layouts.length) - 1];
   // Each arrow takes its own bend from the layout when it has one (routed by route.html).
   const make = (stretch = 1) =>
     stillWeb({
@@ -137,13 +205,27 @@ async function build() {
       merge: 'off',
       frame: stretch === 1 ? null : [SQ, SQ * stretch],
     });
-  piece.web = make();
-  piece.stretch = 1;
-  if (FORMAT === 'post') post(make);
+  const out = { web: make(), stretch: 1 };
+  if (FORMAT === 'post') post(make, out);
+  out.place = placeIn(out.web);
+  return out;
+}
+
+async function build() {
+  const p = WORDS.find((w) => w.id === state.word);
+  const { sheet, name } = await sheetFor(state.weight);
+  piece.morph = null;
+  if (MORPH) {
+    // Every layout, from the current one round to it again; the first is the live web, which the
+    // morph re-shapes every frame (the relay keeps its arrows, so packets ride the moving lines).
+    const order = Array.from({ length: p.layouts.length }, (_, i) => ((state.layout - 1 + i) % p.layouts.length) + 1);
+    const built = order.map((li) => layoutWeb(p, sheet, li));
+    piece.morph = built.map(snapshot);
+    Object.assign(piece, built[0]);
+  } else Object.assign(piece, layoutWeb(p, sheet, state.layout));
   piece.relay = relayPath(p, piece.web);
   piece.word = p;
   piece.face = name;
-  piece.place = placeIn(piece.web);
   canvas.setAttribute('aria-label', `${p.name}, spelled as a web of letters joined by arrows, ${p.letters.length} letters and ${p.edges.length} arrows.`);
   details();
   remember();
@@ -190,7 +272,7 @@ function placeIn(web) {
 // Letters only move apart, so nothing gets closer than in the square; the stretched web is
 // still checked by clear.js and, should it have any problem the square didn't, the stretch
 // steps back (by 0.02) until it has none. Pure geometry, so the same every time.
-function post(make) {
+function post(make, piece) {
   const b = inkBox(piece.web);
   if (!b) return;
   // The shape the ink should take; the stretch is found in a few steps, as the arrows' bends
@@ -227,7 +309,7 @@ function draw(x, scale, t, guides = GUIDES) {
   x.setTransform(scale, 0, 0, scale, 0, 0);
   x.fillStyle = (PALETTE_VARIANTS[state.ramp]?.ground ?? GROUNDS.black).ground;
   x.fillRect(0, 0, W, H);
-  const { k, ox, oy } = piece.place;
+  const { k, ox, oy } = piece.morph ? applyMorph(t) : piece.place;
   x.translate(ox, oy);
   piece.web.drawLook(x, k, look(t));
   x.setTransform(scale, 0, 0, scale, 0, 0);
@@ -277,6 +359,8 @@ function remember() {
   if (state.word !== 'pneumonoultramicroscopicsilicovolcanoconiosis') url.searchParams.set('word', state.word);
   if (state.layout !== 1) url.searchParams.set('layout', state.layout);
   if (FORMAT === 'post') url.searchParams.set('format', 'post');
+  // Review parameters stay in the address, so a reload shows the same version.
+  for (const k of ['morph', 'move', 'palette', 'pace', 'glide']) if (q.has(k)) url.searchParams.set(k, q.get(k));
   history.replaceState(null, '', url);
 }
 

@@ -1,0 +1,127 @@
+
+== n ==
+PASS  integer coordinates
+PASS  direction: outer counter-clockwise, counters clockwise  [112288]
+PASS  no zero-length segments or handles, no duplicate points
+PASS  no curve has an extreme inside it (every extreme carries a point)  0 offending
+PASS  handle share within 0.30-0.80 and short of the tangent intersection  []
+PASS  bracket squareness = 0.32 +-0.03 (rounding on a 28 x 34 curve)  range 0.321-0.324 over 5 brackets
+      large curves, handle shares: 0.576/0.720, 0.646/0.643, 0.582/0.579, 0.743/0.579
+PASS  smooth points are collinear (no join between 0.05 and 12 degrees)  []
+PASS  curvature jump at curve-to-curve joins <= 2.0x  (344, 486) 1.06x, (344, 530) 1.11x
+      line-to-curve joins (curvature steps from zero; radius of the curve at the join): (69, 52) r=5, (205, 52) r=5, (177, 86) r=10, (423, 360) r=351, (423, 86) r=10, (395, 52) r=5, (531, 52) r=5, (503, 86) r=10, (503, 360) r=219, (69, 468) r=5, (97, 434) r=10, (97, 86) r=10
+      on-curve points 27; Kyoto Regular n: 26
+PASS  advance is a width class  600
+      ink 21..579  bearings 21 / 21  height 0..530
+
+== o ==
+PASS  integer coordinates
+PASS  direction: outer counter-clockwise, counters clockwise  [215399, -116928]
+PASS  no zero-length segments or handles, no duplicate points
+PASS  no curve has an extreme inside it (every extreme carries a point)  0 offending
+PASS  handle share within 0.30-0.80 and short of the tangent intersection  []
+PASS  outer squareness 0.58 +-0.02  0.580-0.581
+PASS  inner squareness 0.63 +-0.02  0.628-0.633
+PASS  smooth points are collinear (no join between 0.05 and 12 degrees)  []
+PASS  curvature jump at curve-to-curve joins <= 2.0x  (300, 530) 1.00x, (50, 260) 1.00x, (300, -10) 1.00x, (550, 260) 1.00x, (300, 34) 1.00x, (142, 260) 1.00x, (300, 486) 1.00x, (458, 260) 1.00x
+      on-curve points 8; Kyoto Regular o: 8
+PASS  advance is a width class  600
+      ink 50..550  bearings 50 / 50  height -10..530
+
+== H ==
+PASS  integer coordinates
+PASS  direction: outer counter-clockwise, counters clockwise  [169430]
+PASS  no zero-length segments or handles, no duplicate points
+PASS  no curve has an extreme inside it (every extreme carries a point)  0 offending
+PASS  handle share within 0.30-0.80 and short of the tangent intersection  []
+PASS  bracket squareness = 0.32 +-0.03 (rounding on a 28 x 34 curve)  range 0.321-0.324 over 8 brackets
+PASS  smooth points are collinear (no join between 0.05 and 12 degrees)  []
+PASS  curvature jump at curve-to-curve joins <= 2.0x
+      line-to-curve joins (curvature steps from zero; radius of the curve at the join): (99, 52) r=5, (239, 52) r=5, (211, 86) r=10, (539, 86) r=10, (511, 52) r=5, (651, 52) r=5, (623, 86) r=10, (623, 614) r=10, (651, 648) r=5, (511, 648) r=5, (539, 614) r=10, (211, 614) r=10, (239, 648) r=5, (99, 648) r=5, (127, 614) r=10, (127, 86) r=10
+      on-curve points 36; Kyoto Regular H: 35
+PASS  advance is a width class  750
+      ink 35..715  bearings 35 / 35  height 0..700
+
+== O ==
+PASS  integer coordinates
+PASS  direction: outer counter-clockwise, counters clockwise  [378887, -241934]
+PASS  no zero-length segments or handles, no duplicate points
+PASS  no curve has an extreme inside it (every extreme carries a point)  0 offending
+PASS  handle share within 0.30-0.80 and short of the tangent intersection  []
+PASS  outer squareness 0.58 +-0.02  0.579-0.581
+PASS  inner squareness 0.63 +-0.02  0.628-0.630
+PASS  smooth points are collinear (no join between 0.05 and 12 degrees)  []
+PASS  curvature jump at curve-to-curve joins <= 2.0x  (375, 710) 1.00x, (45, 350) 1.00x, (375, -10) 1.00x, (705, 350) 1.00x, (375, 34) 1.00x, (141, 350) 1.00x, (375, 666) 1.00x, (609, 350) 1.00x
+      on-curve points 8; Kyoto Regular O: 8
+PASS  advance is a width class  750
+      ink 45..705  bearings 45 / 45  height -10..710
+
+== ladder, by raster scan (second method; tolerance 1 unit) ==
+PASS  n left stem = 80  80.0
+PASS  n right stem = 80  80.0
+PASS  n slab = 52  52.0
+PASS  n head slab = 52  52.0
+PASS  H left stem = 84  84.0
+PASS  H right stem = 84  84.0
+PASS  H slab foot = 52  52.0
+PASS  H slab head = 52  52.0
+PASS  H bar = 44  44.0
+PASS  H bar centre / cap within 0.505-0.525  0.510
+PASS  o thickest (normal distance) = 92  92.2
+PASS  o thin top = 44  44.5
+PASS  o thin bottom = 44  44.5
+PASS  o thickest (straight scan) = 92  92.0
+PASS  o thin (straight scan) = 44  44.0
+PASS  o stress 90 +-1 degrees  90.0
+      o squareness by raster: outer 0.581 0.581 0.581 0.581 | inner 0.631 0.631 0.631 0.631
+PASS  O thickest (normal distance) = 96  96.2
+PASS  O thin top = 44  44.5
+PASS  O thin bottom = 44  44.5
+PASS  O thickest (straight scan) = 96  96.0
+PASS  O thin (straight scan) = 44  44.0
+PASS  O stress 90 +-1 degrees  90.0
+      O squareness by raster: outer 0.577 0.577 0.577 0.577 | inner 0.629 0.629 0.629 0.629
+PASS  n branch thinnest (geometry, stations along the inner curve) = 24  24.0
+PASS  n branch thinnest (raster: distance from the counter edge to the outside) = 24  23.9
+PASS  n arch at its top (raster) = 44  44.0
+PASS  n left arch swells without a waist or bulge (monotone within 1 unit, max <= hairline + 1)  min 24.0 max 44.4
+PASS  n shoulder swells hairline -> stem (monotone within 1 unit, max <= stem + 1)  min 44.0 max 79.9
+PASS  n inner shoulder share within curve rule 0.63 +-0.02  0.643
+      n curvature ratio across the top (solved, smallest that removes the bulge): 1.10
+      n top handles, solved for curvature continuity: outer 0.739 inner 0.718
+PASS  n arch leaves the stem at 0.62-0.64 x-height  0.636
+
+== metrics and overshoot ==
+PASS  n: flat top at x-height, arch overshoots by OS  530
+PASS  o overshoot top and bottom = 10
+PASS  O overshoot top and bottom = 10
+PASS  H height = cap
+PASS  no kerning table
+
+== parts: identical local geometry ==
+PASS  arch [246.0, 80]: 1 instance(s) identical
+PASS  foot [76, 60, 52]: 1 instance(s) identical
+PASS  foot [60, 76, 52]: 1 instance(s) identical
+PASS  head [76, 0, 52]: 1 instance(s) identical
+PASS  ring [92, 44, 0.58, 0.63]: 1 instance(s) identical
+PASS  foot [92, 76, 52]: 1 instance(s) identical
+PASS  foot [76, 92, 52]: 1 instance(s) identical
+PASS  head [76, 92, 52]: 1 instance(s) identical
+PASS  head [92, 76, 52]: 1 instance(s) identical
+PASS  ring [96, 44, 0.58, 0.63]: 1 instance(s) identical
+PASS  every slab uses the ladder thickness
+
+== spacing (reported; rules come in phase 4) ==
+      white between nn, baseline to x-height: 92310
+      white between no, baseline to x-height: 99668
+      white between on, baseline to x-height: 91200
+      white between oo, baseline to x-height: 98558
+      white inside n: 113174   inside o: 116908
+      white between HH, baseline to cap: 157430
+      white between HO, baseline to cap: 152880
+      white between OH, baseline to cap: 152882
+      white between OO, baseline to cap: 148333
+      white inside H: 198126   inside O: 241940
+      n counter / white between two n stems: 1.27 (Kyoto 0.94, Even Mono 1.32)
+
+0 FAIL, 83 PASS

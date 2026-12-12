@@ -257,7 +257,9 @@ body {
   width: 100%;
   height: 100%;
   border: 0;
-  background: #fff;
+  /* Transparent: at fractional sizes the piece's page is a hair narrower than its frame, and a
+     white frame showed as a bright sliver down one edge of dark slides. */
+  background: transparent;
 }
 
 .ui .g-prev,
@@ -464,7 +466,7 @@ body {
 
 .g-strip > li:not(.g-empty) {
   position: relative;
-  width: 112px;
+  width: 168px;
   cursor: grab;
 }
 
@@ -671,4 +673,70 @@ body {
   .g-pop {
     grid-template-columns: 1fr;
   }
+}
+
+/* Posting: Download, Copy caption, Posted. Stacked in the viewer, in a row on a project's bar. */
+.g-side .g-actions {
+  display: grid;
+  gap: 6px;
+  align-items: stretch;
+}
+
+.g-side .g-check {
+  padding-top: 6px;
+}
+
+.g-post-actions {
+  align-items: center;
+}
+
+.g-post-actions .g-primary,
+.g-post-actions .g-secondary {
+  padding: 6px 12px;
+}
+
+.ui .g-primary:disabled {
+  opacity: 0.75;
+  cursor: progress;
+}
+
+.g-viewer:not(.g-pop) .g-side-foot {
+  display: grid;
+  gap: 6px;
+  justify-content: start;
+  justify-items: start;
+  margin-top: auto;
+}
+
+/* Final post vs explorations: two labelled blocks, the final one framed in its own format. */
+.g-block-head {
+  margin: 0;
+  font: inherit;
+  display: flex;
+  gap: 0.6em;
+  align-items: baseline;
+}
+
+.g-explore-head {
+  padding-top: calc(var(--ui-space) * 0.5);
+}
+
+.g-post {
+  border: 1px solid #dcdcdc;
+  background: #fafafa;
+}
+
+.g-post .g-strip .g-tile {
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+}
+
+.g-post[data-as='reel'] .g-strip > li:first-child .g-tile {
+  aspect-ratio: 9 / 16;
+}
+
+.g-post .g-strip .g-tile :is(img, video) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }

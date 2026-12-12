@@ -60,7 +60,12 @@ for (const slug of slugs) {
         let info = null;
         if (moving && !cardsOnly) {
           // Up to 45 s, so a long journey shows whole in the gallery (a longer loop dissolves).
-          const p = await r.preview({ cy, t0: v.t ?? 0, max: 45 });
+          // Each file at most about 4 MB: a browser opens only 6 connections to the dev server,
+          // and a preview it can't buffer whole (about 5 MB and up) keeps its connection open
+          // while it plays, so a seventh long preview on screen never started (6 Torus, 44 s at
+          // 4 Mbit/s, was 22 MB each). Long loops get a lower rate; short ones keep 4 Mbit/s.
+          const secs = ex.loop <= 45 ? ex.loop * Math.max(1, Math.floor(22.5 / ex.loop)) : 45;
+          const p = await r.preview({ cy, t0: v.t ?? 0, max: 45, bitrate: Math.min(4e6, (4e6 * 8) / secs) });
           files[`${v.id}.mp4`] = await b64(p.blob);
           info = `${p.seconds.toFixed(1)} s${p.whole ? '' : ', dissolved'}`;
         }

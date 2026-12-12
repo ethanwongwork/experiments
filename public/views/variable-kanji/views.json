@@ -1,5 +1,15 @@
 {
   "views": [
     { "id": "hero", "label": "Hero", "params": {}, "t": 23.4, "video": true, "note": "龍 over 驚 on chartreuse, the four axes swinging through one 39 second loop: posted as one looping reel.", "moving": true }
+  ],
+  "explore": [
+    { "id": "ease-out-more", "label": "Ease out, stronger", "params": {"ease": "out-more"}, "t": 23.4, "video": true, "note": "The post: ease out a step stronger: each axis winds up for an instant, darts away from an extreme and settles for longer into the next. Same 39 s loop.", "moving": true },
+    { "id": "ease-inout", "label": "Ease in and out", "params": {"ease": "inout"}, "t": 23.4, "video": true, "note": "Every axis lingers at its extremes and crosses quickly between them (cubic in and out). Same 39 s loop.", "moving": true },
+    { "id": "ease-out", "label": "Ease out", "params": {"ease": "out"}, "t": 23.4, "video": true, "note": "Every axis darts away from an extreme and settles softly into the next (cubic out, each way).", "moving": true },
+    { "id": "ease-in", "label": "Ease in", "params": {"ease": "in"}, "t": 23.4, "video": true, "note": "Every axis eases away from an extreme and arrives crisply at the next (cubic in, each way).", "moving": true },
+    { "id": "ease-back", "label": "Ease back", "params": {"ease": "back"}, "t": 23.4, "video": true, "note": "In and out with a little anticipation and overshoot: each axis pulls back before it leaves an extreme and runs a touch past the next before settling. The overshoot lands on each axis's limit. Same 39 s loop.", "moving": true },
+    { "id": "ease-back-quick", "label": "Ease back, quicker", "params": {"ease": "back-quick"}, "t": 23.4, "video": true, "note": "The back ease packed into the middle half of each swing: every axis holds, then snaps across with its anticipation and overshoot.", "moving": true },
+    { "id": "ease-quint", "label": "Ease in and out, steeper", "params": {"ease": "quint"}, "t": 23.4, "video": true, "note": "Quintic in and out: holds longer at each extreme and crosses faster than the cubic one.", "moving": true },
+    { "id": "ease-expo", "label": "Ease in and out, steepest", "params": {"ease": "expo"}, "t": 23.4, "video": true, "note": "Exponential in and out: nearly still at each extreme, then a quick dash across.", "moving": true }
   ]
 }

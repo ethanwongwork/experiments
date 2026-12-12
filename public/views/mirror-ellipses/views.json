@@ -1,80 +1,14 @@
 {
   "views": [
-    {
-      "id": "hero",
-      "label": "Hero",
-      "params": {},
-      "video": true,
-      "note": "The default: a whirl of e’s in counterflow, neighboring spokes running in and out, turned into four quarters and run out to every edge of the frame.",
-      "moving": true
-    },
-    {
-      "id": "spokes",
-      "label": "Spokes",
-      "params": {
-        "form": "spokes"
-      },
-      "note": "Straight spokes, the quadrant reflected rather than turned.",
-      "moving": true
-    },
-    {
-      "id": "petals",
-      "label": "Petals",
-      "params": {
-        "form": "petals"
-      },
-      "note": "Six spokes a quadrant, packed tighter, so the tokens close into petals.",
-      "moving": true
-    },
-    {
-      "id": "lens",
-      "label": "Lens",
-      "params": {
-        "form": "lens"
-      },
-      "note": "The burst squashed into a lens, its spokes running on into long ellipses at the top and bottom of the frame.",
-      "moving": true
-    },
-    {
-      "id": "inhale",
-      "label": "Inhale",
-      "params": {
-        "form": "inhale"
-      },
-      "video": true,
-      "note": "Straight spokes flowing inward, the e’s shrinking into the eye.",
-      "moving": true
-    },
-    {
-      "id": "counterflow",
-      "label": "Counterflow",
-      "params": {
-        "form": "counter"
-      },
-      "note": "Spokes in step, not staggered, each running against its neighbours.",
-      "video": true,
-      "moving": true
-    },
-    {
-      "id": "loose",
-      "label": "Loose",
-      "params": {
-        "pad": "0.42"
-      },
-      "note": "A wider gap between each e and its ellipse.",
-      "moving": true
-    }
+    { "id": "hero", "label": "Hero", "params": {"motion": "turn"}, "video": true, "note": "A denser whirl, six spokes a quarter, turning while every column streams outward, each surging a beat after the one beside it so a swell runs round. Fills the frame to its corners.", "moving": true },
+    { "id": "spokes", "label": "Spokes", "params": {"form": "spokes", "motion": "counter"}, "note": "Straight spokes, neighbours running against each other at two speeds, six steps a loop and four, surging in turn.", "moving": true },
+    { "id": "petals", "label": "Petals", "params": {"form": "petals", "motion": "out"}, "note": "Six spokes a quadrant closing into petals, all flowing out, the surge sweeping round each quarter three times a loop.", "moving": true },
+    { "id": "lens", "label": "Lens", "params": {"form": "lens", "motion": "beat"}, "note": "The burst squashed into a lens, a half step on every beat of Automatic (95 bpm): a quick launch, a 5% overshoot, a spring back, a press and release. Columns nearer the vertical lie on top, fixed.", "moving": true },
+    { "id": "inhale", "label": "Inhale", "params": {"form": "inhale", "motion": "in"}, "video": true, "note": "Straight spokes all drawn into the eye, alternate columns gulping in turn.", "moving": true },
+    { "id": "counterflow", "label": "Counterflow", "params": {"form": "counter", "motion": "fast"}, "note": "Spokes in step, not staggered, each running against its neighbours, faster, with a light ripple of pace across them.", "video": true, "moving": true },
+    { "id": "loose", "label": "Loose", "params": {"pad": "0.42", "motion": "drift"}, "note": "A wider gap in each ellipse; every column drawn in at its own speed (four, six or eight steps a loop), drifting apart and realigning, swelling as it surges.", "moving": true }
   ],
   "explore": [
-    {
-      "id": "outward",
-      "label": "Direction: normal",
-      "params": {
-        "dir": "normal"
-      },
-      "video": true,
-      "note": "The whirl with every spoke flowing outward together.",
-      "moving": true
-    }
+    { "id": "outward", "label": "Direction: normal", "params": {"dir": "normal", "motion": "out"}, "video": true, "note": "The whirl with every spoke flowing outward together.", "moving": true }
   ]
 }

@@ -44,11 +44,11 @@
       "fontkit",
       "Canvas 2D"
     ],
-    "description": "One block of type set edge to edge. A noise map underneath decides, line by line, whether each shape repeats a glyph, steps through a letter's accents or carries running copy. Over forty seconds the sheet travels through its variations: hiragana, Latin, katakana and every script at once, the type smaller and larger, the copy turning from English to Japanese word by word, the turbulence rising and settling.",
+    "description": "One block of type set edge to edge. A noise map underneath decides, line by line, whether each shape repeats a glyph, steps through a letter's accents or carries running copy. Every shape changes its script at its own time, and on every flash the type steps from fine to very large and back, four times in 64 seconds, while the turbulence opens and closes.",
     "colophon": [
       [
         "Typeface",
-        "PP Kyoto by Pangram Pangram Foundry. Extrabold for the patterns, Medium for the copy. Free for personal use."
+        "PP Kyoto by Pangram Pangram Foundry. Extrabold for the patterns, Medium for the copy. Licensed with the PP Font Starter Pack."
       ],
       [
         "Made with",
@@ -74,7 +74,7 @@
       "Atkinson Hyperlegible Next",
       "Canvas 2D"
     ],
-    "description": "Each token is an ellipse with a lowercase e stretched inside it, its ink an even gap from the edge on every side. Tokens sit at geometric radii along spokes and travel outward, growing from nothing as they leave the eye at the centre and shrinking away at the rim; in counterflow neighbouring spokes run in opposite directions. One quadrant is drawn from a rule and its layout is reflected, or turned a quarter at a time, into the other three, but the glyphs never are: every e is redrawn upright where it lands. Flow never stops, easing between a fast and a slow pace, and every speed loops seamlessly in eight seconds.",
+    "description": "Each token is an ellipse with a lowercase e stretched inside it, its ink an even gap from the edge on every side. Tokens sit at geometric radii along spokes and travel outward, growing from nothing as they leave the eye at the centre and shrinking away at the rim; in counterflow neighbouring spokes run in opposite directions. One quadrant is drawn from a rule and its layout is reflected, or turned a quarter at a time, into the other three, but the glyphs never are: every e is redrawn upright where it lands. Everything moves to the tempo of Hikaru Utada’s Automatic (95 bpm), one loop a 16-beat phrase. The lens steps on every beat with a small overshoot and a press; every other version grows out of the original flow, but each column keeps its own time: its own surge, sometimes its own speed, swelling as it surges, the columns all out, all in, or alternating against their neighbours, the whirl turning as it flows. Layering is fixed by column, so overlaps never swap.",
     "colophon": [
       [
         "Typeface",
@@ -174,18 +174,18 @@
   {
     "slug": "oval-morph",
     "number": 5,
-    "title": "Glyphs set in six centred lines on a grid of dots, each one an oval",
+    "title": "Forty glyphs, one at a time, drawn in ovals on a grid of dots",
     "kind": "Type",
     "year": 2026,
     "ratio": "9/16",
     "at": 0,
-    "hint": "Press → for the next set, ← for the last, space to pause",
+    "hint": "Press → for the next glyph, ← for the last, space to pause",
     "tools": [
       "Geist",
       "fontkit",
       "Canvas 2D"
     ],
-    "description": "Glyphs drawn at random from forty Geist glyphs (Latin, Cyrillic, Greek, figures and signs) are set in six centred lines on one grid of 64 by 114 dots. Each glyph takes its own block of the grid, 12 rows tall on a common baseline and as wide as its ink, one empty column from the next, and the lines are set solid. Every cell is one white oval: its size follows how much of the cell the glyph covers, and it turns to lie along the stroke. Every two seconds each glyph changes in place to another of about its width: each oval pulls back into its grid dot and springs out as the new glyph, the change spreading out from the glyph's centre, and the glyphs starting a moment apart, out from the middle of the block. Four sets make an 8 second loop.",
+    "description": "Forty Geist glyphs (Latin, Cyrillic, Greek, figures and signs) take turns on one grid of dots, each glyph as large as the frame allows. As a 3:4 post the grid is 30 by 40 dots, each glyph centred on its own ink, every cell a clear oval lying along the stroke, the ovals nearly touching end to end. Every cell is one oval in vivid blue on white: its size follows how much of the cell the glyph covers, and it turns to lie along the stroke. Every second each oval pulls back into its grid dot and springs out as the next glyph, the change spreading out from the centre. Forty glyphs make a 40 second loop. The six-line version on blue is kept as a view.",
     "colophon": [
       [
         "Typeface",
@@ -356,7 +356,7 @@
         "Carousel of 3:4 posts, 1080 × 1440; reel 9:16"
       ]
     ],
-    "description": "Six panels of a design tool's inspector (frame, position, layout, appearance, typography and fill), redrawn as early Mac system software would have drawn them: black and white only, every grey a dither, one pixel font. Each sits alone on a dithered desktop and does one small thing in stop motion at 8 frames a second: a corner radius typed down and redrawn as a pixel staircase, a rotation clicked round, a resizing mode swapped, an opacity scrubbed, a style picked from the Style menu, a fill stepped from black to white.",
+    "description": "Six panels of a design tool's inspector (frame, position, layout, appearance, typography and fill), redrawn as early Mac system software would have drawn them: black and white only, every grey a dither, one pixel font. Each sits alone on a dithered desktop and does one small thing at 24 frames a second: a corner radius typed down and redrawn as a pixel staircase, a rotation clicked round, a resizing mode swapped, an opacity scrubbed, a style picked from the Style menu, a fill stepped from black to white.",
     "slug": "system-inspector",
     "number": 8,
     "title": "A design inspector drawn in 1-bit pixels",
@@ -403,5 +403,39 @@
       "Canvas 2D"
     ],
     "date": "November 30, 2026"
+  },
+  {
+    "slug": "dot-cards",
+    "number": 9,
+    "title": "A library’s classes as a menu of cards, drawn in dots",
+    "kind": "Interface",
+    "year": 2026,
+    "ratio": "3/4",
+    "at": 0,
+    "hint": "The panel sets the cards, corners and ground",
+    "tools": [
+      "PP Neue Montreal",
+      "Canvas 2D"
+    ],
+    "description": "Four classes of the Dewey Decimal Classification (science, technology, arts and recreation, literature) set as a 2 × 2 grid of cards in a small interface, each card its own ink. Everything is drawn in dots: outlines, rules and pills are rows of small dots on a 12 px pitch, and each icon is a 9 × 9 matrix of larger dots whose pitch is set by the room its card leaves, so the icon fills the card. One card can open to list its divisions.",
+    "colophon": [
+      [
+        "Typeface",
+        "PP Neue Montreal by Pangram Pangram Foundry, Regular and Medium. Licensed with the PP Font Starter Pack."
+      ],
+      [
+        "Copy",
+        "Dewey Decimal Classification, classes 500–800 and their divisions (OCLC)."
+      ],
+      [
+        "Made with",
+        "Canvas 2D; icons as 9 × 9 dot matrices."
+      ],
+      [
+        "Format",
+        "Carousel of 3:4 posts, 1080 × 1440; reel 9:16"
+      ]
+    ],
+    "date": "December 8, 2026"
   }
 ]

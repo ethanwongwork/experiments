@@ -199,13 +199,15 @@ function toCanvas(sc, size) {
   }
   g.textBaseline = 'alphabetic';
   g.font = `${f1(TAG_F)}px ${MONO}`;
-  for (const { sx, sy, tw, text } of sc.placed) {
+  for (const { sx, sy, tw, text, alpha = 1 } of sc.placed) {
     const x = r1(sx), y = r1(sy);
+    g.globalAlpha = alpha;
     g.fillStyle = '#ffffff';
     g.fillRect(x, y, r1(tw), r1(TAG_H));
     g.fillStyle = '#1c1c1c';
     g.fillText(text, x + r1(2.5 * U), y + r1(TAG_F));
   }
+  g.globalAlpha = 1;
   g.fillStyle = c.ink;
   g.font = `${RO.size}px ${MONO}`;
   for (const r of readouts(sc.values)) {
@@ -231,6 +233,8 @@ function render() {
  * points, on both kanji at once. A tag keeps its side from the last frame (`prior`) while it
  * stays clear; then points before handles; a tag that would cover another is left out.
  */
+// For exports: the frames' sides around the one being drawn, with weights (see frameAt).
+let HIST = null;
 function labels(tags, prior) {
   const CH = 5.6 * U, TH = TAG_H, pad = 1.5 * U, placed = [], boxes = [], next = new Map();
   const B = TAG_BOX;
@@ -245,11 +249,25 @@ function labels(tags, prior) {
     const prev = prior.get(t.key);
     const order = prev != null ? [prev, 0, 1, 2, 3].filter((v, i, a) => a.indexOf(v) === i) : [0, 1, 2, 3];
     const side = order.find((i) => clear(t.x + sides[i][0], t.y + sides[i][1], tw));
-    if (side == null) continue;
-    const sx = t.x + sides[side][0], sy = t.y + sides[side][1];
-    boxes.push([sx, sy, tw]);
-    next.set(t.key, side);
-    placed.push({ sx, sy, tw, text });
+    if (side != null) {
+      const sx = t.x + sides[side][0], sy = t.y + sides[side][1];
+      boxes.push([sx, sy, tw]);
+      next.set(t.key, side);
+      if (!HIST) placed.push({ sx, sy, tw, text, alpha: 1 });
+    }
+    if (HIST) {
+      // Eased: the tag sits at the weighted mean of its sides over the frames around this one,
+      // and shows in proportion to how many of them placed it, so a change of side is a glide
+      // and a tag fades in and out instead of popping.
+      let w = 0, on = 0, ox = 0, oy = 0;
+      for (const [m, k] of HIST) {
+        w += k;
+        const v = m.get(t.key);
+        if (v == null) continue;
+        on += k; ox += k * sides[v][0]; oy += k * sides[v][1];
+      }
+      if (on / w > 0.02) placed.push({ sx: t.x + ox / on, sy: t.y + oy / on, tw, text, alpha: Math.min(1, on / w) });
+    }
   }
   return { placed, next };
 }
@@ -270,7 +288,51 @@ function readouts(values) {
 // The periods divide one loop of 39 s (6, 4, 5 and 3 swings), so the piece at 39 s is the
 // piece at 0 and a recording loops without a seam (they were 6.4, 10.2, 8.2 and 12.6 s).
 const LOOP = 39;
-const wave = (t, period, phase) => 0.5 - 0.5 * Math.cos((2 * Math.PI * t) / period + phase);
+// ?ease= shapes each swing between its extremes; without it the swing is a plain cosine.
+//   inout  lingers at each extreme and crosses quickly between (cubic, both ends)
+//   out    leaves an extreme quickly and settles softly into the next (cubic out, each way)
+//   in     eases away from an extreme and arrives crisply (cubic in, each way)
+//   out-more  ease out, stronger, with a short wind-up: the post
+//   quint  in and out, steeper: holds longer at each extreme and crosses faster (quintic)
+//   expo   in and out, steepest: nearly still, then a quick dash (exponential)
+//   back   in and out with a little anticipation and overshoot at each end (back, 1.70158)
+//   back-quick  the same packed into the middle half of each swing: a hold, then a quick snap
+// Every curve maps 0 to 0 and 1 to 1 on each half swing, so the periods, and the loop, are unchanged.
+const C2 = 1.70158 * 1.525;
+/** A CSS cubic-bezier(x1, y1, x2, y2) as a function of x, solved by bisection. */
+function bezier(x1, y1, x2, y2) {
+  const B = (a, b, t) => 3 * a * t * (1 - t) ** 2 + 3 * b * t * t * (1 - t) + t ** 3;
+  return (x) => {
+    let lo = 0, hi = 1;
+    for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (B(x1, x2, m) < x) lo = m; else hi = m; }
+    return B(y1, y2, (lo + hi) / 2);
+  };
+}
+const quick = (f, k) => (x) => f(Math.min(1, Math.max(0, (x - (1 - k) / 2) / k)));
+const back = (x) => (x < 0.5 ? ((2 * x) ** 2 * ((C2 + 1) * 2 * x - C2)) / 2 : ((2 * x - 2) ** 2 * ((C2 + 1) * (2 * x - 2) + C2) + 2) / 2);
+const EASES = {
+  inout: (x) => (x < 0.5 ? 4 * x ** 3 : 1 - (-2 * x + 2) ** 3 / 2),
+  out: (x) => 1 - (1 - x) ** 3,
+  // The post (owner, 2026-12-10): ease out, a step stronger, cubic-bezier(0.2, 0, 0, 1). A plain
+  // quintic out leaves each extreme at full speed in one frame, a jolt; this winds up over the
+  // first tenth of the swing, darts, and settles longer than the cubic out.
+  'out-more': bezier(0.2, 0, 0, 1),
+  in: (x) => x ** 3,
+  quint: (x) => (x < 0.5 ? 16 * x ** 5 : 1 - (-2 * x + 2) ** 5 / 2),
+  expo: (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x < 0.5 ? 2 ** (20 * x - 10) / 2 : (2 - 2 ** (-20 * x + 10)) / 2),
+  back,
+  'back-quick': quick(back, 0.5),
+};
+const EASE = EASES[new URLSearchParams(location.search).get('ease')];
+// A back ease runs past its ends (about a tenth): the swing is drawn in a little from each
+// extreme so the overshoot lands on the axis's own limit instead of past it.
+const OVER = EASE ? Math.max(0, ...Array.from({ length: 401 }, (_, i) => -EASE(i / 400))) : 0;
+const wave = (t, period, phase) => {
+  if (!EASE) return 0.5 - 0.5 * Math.cos((2 * Math.PI * t) / period + phase);
+  // The same swing as the cosine's (it starts where that one does), run as two half swings.
+  const p = ((t / period + phase / (2 * Math.PI)) % 1 + 1) % 1;
+  return ((p < 0.5 ? EASE(p * 2) : 1 - EASE(p * 2 - 1)) + OVER) / (1 + 2 * OVER);
+};
 function at(t) {
   const u = wave(t, LOOP / 4, 2.4);
   state.weight = 8 + 102 * wave(t, LOOP / 6, 0.9);
@@ -336,7 +398,9 @@ panel.controls(
 // For exports the loop is played once at FPS to settle, then again to record every frame's
 // sides; frame i is placed against frame i − 1's, so any `t` draws the same frame every time
 // and the last frame leads into the first.
-const FPS = 30, N = LOOP * FPS;
+const FPS = 60, N = LOOP * FPS;
+// Tags ease over the 13 frames around each (0.2 s), weighted 1 2 … 7 … 2 1.
+const EASE_K = 6;
 let sides = null;
 function settle() {
   const keep = { weight: state.weight, width: state.width, corners: state.corners, slant: state.slant };
@@ -358,7 +422,11 @@ function frameAt(t, size) {
   const f = t * FPS, i = Math.round(f);
   const prior = Math.abs(f - i) < 1e-6 ? sides[(((i - 1) % N) + N) % N] : sides[((Math.floor(f) % N) + N) % N];
   at(t);
+  const c = ((Math.floor(f + 1e-6) % N) + N) % N;
+  HIST = [];
+  for (let d = -EASE_K; d <= EASE_K; d++) HIST.push([sides[(((c + d) % N) + N) % N], EASE_K + 1 - Math.abs(d)]);
   const cv = toCanvas(scene(prior), size);
+  HIST = null;
   Object.assign(state, keep);
   return cv;
 }

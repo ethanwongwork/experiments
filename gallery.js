@@ -2,13 +2,14 @@
 //   Feed      how the profile will look: the posts in order, newest first, each moving.
 //   Projects  every project: its post (approved versions, order, format) above every version
 //             made for it; a version opens a popup with a feedback box and Approve.
-// Selecting a post opens the viewer: the live piece at full size, its slides, caption and
-// downloads; arrow keys move between slides and posts.
+// Selecting a post opens the viewer: the live piece at full size, its slides and caption, and
+// the three things posting takes: Download (the files, as Instagram wants them), Copy caption,
+// Posted. Arrow keys move between slides and posts.
 import experiments from './experiments.json';
 import postsFile from './profile/posts.json';
 import draftsFile from './profile/drafts.json';
 import { esc } from './src/ui.js';
-import { exportMenu, exportView, media, playWhenSeen } from './src/views.js';
+import { exportView, media, playWhenSeen } from './src/views.js';
 
 const main = document.querySelector('main');
 const tabs = document.querySelector('.g-tabs');
@@ -29,10 +30,8 @@ let posts = postsFile;
 
 /** The approved versions of a piece, in order. */
 function approvedOf(slug, set) {
-  const p = posts[slug] ?? {};
-  if (p.slides) return p.slides.slice();
-  if (p.as === 'carousel') return (set.views ?? []).map((v) => v.id);
-  return set.views?.length ? [set.views[0].id] : [];
+  // Only what was approved: nothing is posted, or downloaded, until it is.
+  return (posts[slug]?.slides ?? []).slice();
 }
 
 /** What goes up: a reel or single image of the main version, or a carousel of all of them. */
@@ -48,12 +47,22 @@ function postOf(e, set) {
 }
 const allPosts = async () => (await Promise.all(pieces.map(async (e) => postOf(e, await setOf(e.slug))))).filter(Boolean);
 
-/** What each slide is downloaded as: a reel's hero is a 9:16 MP4; a carousel slide a 3:4 MP4 when it moves, else a PNG. */
+/** What each slide is posted as: a reel's hero is a 9:16 MP4; a carousel slide a 3:4 MP4 when it moves, else a PNG. */
 const kindOf = (post, v) => (v.moving === false || post.single ? 'still' : post.carousel ? 'motion' : 'reel');
-const formatLabel = (post) => (post.carousel ? `Carousel, ${post.slides.length} slides, 3:4` : post.single ? 'Single image, 3:4' : 'Reel, 9:16');
+const formatLabel = (post) => (post.carousel ? `Carousel · ${post.slides.length} slides` : post.single ? 'Single image' : 'Reel');
+/** The files a post is made of, in words: what Download saves. */
+function filesLabel(post) {
+  if (!post.carousel) return post.single ? '1080 × 1440 PNG' : '1080 × 1920 MP4';
+  const videos = post.slides.filter((v) => kindOf(post, v) === 'motion').length, stills = post.slides.length - videos;
+  return `1080 × 1440 · ${[videos && `${videos} MP4`, stills && `${stills} PNG`].filter(Boolean).join(', ')}`;
+}
+/** The post's folder (and zip) name, and each slide's file name without its extension. */
+const folderOf = (post) => `${nn(post.e.number)} ${post.e.slug}`;
+const fileOf = (post, i) => (post.carousel ? `${nn(i + 1)} ${post.slides[i].id}` : post.e.slug);
 
 // The caption lives on the piece's own page (its panel builds it): read it from a hidden copy.
 const captions = {};
+const captionText = {}; // the ones read so far, for a copy that cannot wait
 function captionOf(slug) {
   return (captions[slug] ??= new Promise((resolve) => {
     const el = document.createElement('iframe');
@@ -68,7 +77,7 @@ function captionOf(slug) {
       } catch {}
       if (c || ++n > 200) {
         clearInterval(tick);
-        resolve(c ? String(c()).trim() : '');
+        resolve((captionText[slug] = c ? String(c()).trim() : ''));
         el.remove();
       }
     }, 100);
@@ -96,52 +105,111 @@ const store = {
 };
 
 // ── Downloads ──
-async function downloadPost(post, setLabel) {
-  const { zipSync, strToU8 } = await import('fflate');
-  const { save } = await import('./src/record.js');
+// A post is saved as exactly what goes up, in order, with its caption beside it: in dev into
+// exports/instagram/<post>/ in the experiments folder (vite.config.js, postFolder), which then opens in Finder ready
+// to drag to Instagram or AirDrop; in a build, as one zip.
+async function sinkFor(name) {
+  if (import.meta.env.DEV) {
+    const q = (o) => new URLSearchParams({ dir: name, ...o });
+    const call = async (path, body) => {
+      const r = await fetch(`/__post/${path}`, { method: 'POST', body });
+      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error ?? 'the folder could not be written');
+    };
+    await call(`begin?${q()}`);
+    return { add: (file, blob) => call(`file?${q({ name: file })}`, blob), done: () => call(`reveal?${q()}`).then(() => 'Saved · opened in Finder') };
+  }
+  const [{ zipSync }, { save }] = await Promise.all([import('fflate'), import('./src/record.js')]);
   const files = {};
+  return {
+    add: async (file, blob) => void (files[file] = [new Uint8Array(await blob.arrayBuffer()), { level: 0 }]),
+    done: () => (save(new Blob([zipSync(files)], { type: 'application/zip' }), `${name}.zip`), 'Saved'),
+  };
+}
+
+async function downloadPost(post, setLabel) {
+  const sink = await sinkFor(folderOf(post));
   const base = `./e/${post.e.slug}/`;
   for (const [i, v] of post.slides.entries()) {
-    const step = `${i + 1} of ${post.slides.length}`;
-    setLabel(`Exporting ${step}…`);
-    const { blob, name } = await exportView(post.e.slug, v, kindOf(post, v), { base, cy: post.cy, download: false, name: `${nn(i + 1)} ${v.id}`, onProgress: (p) => setLabel(`Exporting ${step}, ${Math.round(p * 100)}%`) });
-    files[name] = [new Uint8Array(await blob.arrayBuffer()), { level: 0 }];
+    const step = post.slides.length > 1 ? `Making ${i + 1} of ${post.slides.length}` : 'Making it';
+    setLabel(`${step}…`);
+    const { blob, name } = await exportView(post.e.slug, v, kindOf(post, v), { base, cy: post.cy, download: false, name: fileOf(post, i), onProgress: (p) => setLabel(`${step} · ${Math.round(p * 100)}%`) });
+    await sink.add(name, blob);
   }
-  setLabel('Reading the caption…');
   const caption = await captionOf(post.e.slug);
-  if (caption) files['caption.txt'] = strToU8(caption + '\n');
-  const credits = (post.e.colophon ?? []).map(([k, v]) => `${k}: ${v}`).join('\n');
-  if (credits) files['credits.txt'] = strToU8(credits + '\n');
-  setLabel('Zipping…');
-  save(new Blob([zipSync(files)], { type: 'application/zip' }), `${post.e.number} ${post.e.slug}, ${post.as}.zip`);
+  if (caption) await sink.add('caption.txt', new Blob([caption + '\n'], { type: 'text/plain' }));
+  return sink.done();
 }
+
+/** One slide alone, as the post would carry it, straight to the browser's downloads. */
+const downloadSlide = (post, i, setLabel) =>
+  exportView(post.e.slug, post.slides[i], kindOf(post, post.slides[i]), { base: `./e/${post.e.slug}/`, cy: post.cy, name: `${post.e.slug} ${fileOf(post, i)}`, onProgress: (p) => setLabel(`Making it · ${Math.round(p * 100)}%`) });
 
 const button = (text, onclick) => Object.assign(document.createElement('button'), { type: 'button', textContent: text, onclick });
 
-/** A button that runs a long job and shows its progress in its own label. */
+/** A button that runs a long job and shows its progress in its own label; the job may return its last word. */
 function jobButton(text, job) {
   const b = button(text, async () => {
     b.disabled = true;
     try {
-      await job((s) => (b.textContent = s));
-      b.textContent = 'Saved';
+      b.textContent = (await job((s) => (b.textContent = s))) || 'Saved';
     } catch (e) {
       b.textContent = `Couldn’t: ${e.message}`;
     } finally {
-      setTimeout(() => ((b.textContent = text), (b.disabled = false)), 2400);
+      setTimeout(() => ((b.textContent = text), (b.disabled = false)), 3000);
     }
   });
   return b;
 }
 
-async function copyText(btn, text, label) {
-  try {
-    await navigator.clipboard.writeText(text);
-    btn.textContent = 'Copied';
-  } catch {
-    btn.textContent = 'Couldn’t copy';
-  }
-  setTimeout(() => (btn.textContent = label), 1500);
+/** Copy caption. The text is handed over as a promise, so the click still counts while it is read. */
+function captionButton(slug) {
+  const label = 'Copy caption';
+  const b = button(label, async () => {
+    const text = captionOf(slug);
+    try {
+      if (window.ClipboardItem && navigator.clipboard.write) await navigator.clipboard.write([new ClipboardItem({ 'text/plain': text.then((t) => new Blob([t], { type: 'text/plain' })) })]);
+      else await navigator.clipboard.writeText(await text);
+      b.textContent = 'Copied';
+    } catch {
+      // Where the clipboard API is refused (an embedded browser), the old way, with the text in hand.
+      const t = Object.assign(document.createElement('textarea'), { value: captionText[slug] ?? '' });
+      (b.closest('dialog') ?? document.body).append(t);
+      t.select();
+      b.textContent = t.value && document.execCommand('copy') ? 'Copied' : 'Couldn’t copy';
+      t.remove();
+      b.focus();
+    }
+    setTimeout(() => (b.textContent = label), 1500);
+  });
+  b.onpointerenter = b.onfocus = () => void captionOf(slug); // read it ahead of the click
+  return b;
+}
+
+/** The Posted mark (studio/posted.json): ticking it stamps today's date. */
+function postedCheck(slug, posted, onChange) {
+  const el = Object.assign(document.createElement('label'), { className: 'g-check', innerHTML: `<input type="checkbox" ${posted[slug] ? 'checked' : ''}> Posted` });
+  el.querySelector('input').onchange = async (ev) => {
+    const now = await store.get('posted');
+    if (ev.target.checked) now[slug] = new Date().toISOString().slice(0, 10);
+    else delete now[slug];
+    for (const k of Object.keys(posted)) delete posted[k];
+    Object.assign(posted, now);
+    await store.put('posted', now);
+    onChange?.();
+  };
+  return el;
+}
+
+/** Everything it takes to put a post up, the same in Projects and the viewer: files, caption, posted. */
+function postActions(post, posted, onPosted) {
+  const dl = jobButton('Download', (set) => downloadPost(post, set));
+  dl.className = 'g-primary';
+  const copy = captionButton(post.e.slug);
+  copy.className = 'g-secondary';
+  const out = [dl, copy, postedCheck(post.e.slug, posted, onPosted)];
+  const warn = licence(post.e);
+  if (warn) out.push(Object.assign(document.createElement('span'), { className: 'g-warn-text', textContent: warn }));
+  return out;
 }
 
 // ── Feed ──
@@ -164,7 +232,7 @@ async function feed() {
         <span class="g-badge">${post.carousel ? `1/${post.slides.length}` : post.single ? 'Image' : 'Reel'}</span>
         ${posted[post.e.slug] ? '<span class="g-up">Posted</span>' : ''}
       </button>`;
-    li.querySelector('button').onclick = () => viewer(list, i);
+    li.querySelector('button').onclick = () => viewer(list, i, posted, () => main.querySelector('.g-feed') && feed());
     grid.append(li);
   }
   playWhenSeen(grid);
@@ -236,9 +304,9 @@ function projectSection(proj, picks, posted) {
     </header>
     ${
       canPost(proj)
-        ? `<div class="g-post">
+        ? `<div class="g-post" data-as="${as}">
+        <h3 class="g-block-head"><b>Final post</b> <span class="g-soft">${ids.length ? 'approved, in the format it goes up in' : ''}</span></h3>
         <div class="g-post-bar">
-          <b>Post</b>
           <div class="g-seg" role="group" aria-label="Format">${FORMATS.map(([id, l]) => `<button type="button" data-as="${id}" aria-pressed="${id === as}">${l}</button>`).join('')}</div>
           <span class="g-soft">${formatHint[as]}</span>
           <span class="g-post-actions"></span>
@@ -247,14 +315,15 @@ function projectSection(proj, picks, posted) {
       </div>`
         : ''
     }
-    <ol class="g-versions" aria-label="Versions"></ol>`;
+    <h3 class="g-block-head g-explore-head"><b>Explorations</b> <span class="g-soft"></span></h3>
+    <ol class="g-versions" aria-label="Explorations"></ol>`;
 
   const open = (id) => versionPopup(proj, Math.max(0, proj.versions.findIndex((v) => v.id === id)), picks, redraw);
 
   if (canPost(proj)) {
     for (const b of sec.querySelectorAll('[data-as]')) b.onclick = () => (setPost(e.slug, { as: b.dataset.as, slides: approvedIn(proj) }), redraw());
     const strip = sec.querySelector('.g-strip');
-    if (!ids.length) strip.innerHTML = '<li class="g-empty g-soft">Nothing approved yet: open a version and Approve it.</li>';
+    if (!ids.length) strip.innerHTML = '<li class="g-empty g-soft">Nothing approved yet, so nothing to download. Open an exploration below and Approve it.</li>';
     let dragged = null;
     for (const [k, id] of ids.entries()) {
       const v = proj.versions.find((x) => x.id === id);
@@ -295,27 +364,20 @@ function projectSection(proj, picks, posted) {
     if (ids.length > 1 && as !== 'carousel') strip.insertAdjacentHTML('beforeend', `<li class="g-empty g-soft">Only the main one is posted as a ${as === 'reel' ? 'reel' : 'single image'}; the rest wait. Switch to Carousel to post them all.</li>`);
 
     // Getting it up: files, caption, posted.
-    const actions = sec.querySelector('.g-post-actions');
     const post = !e.draft && postOf(e, proj.set);
     if (post) {
-      const copy = button('Copy caption', async () => copyText(copy, await captionOf(e.slug), 'Copy caption'));
-      const done = Object.assign(document.createElement('label'), { className: 'g-check', innerHTML: `<input type="checkbox" ${posted[e.slug] ? 'checked' : ''}> Posted` });
-      done.querySelector('input').onchange = async (ev) => {
-        const now = await store.get('posted');
-        if (ev.target.checked) now[e.slug] = new Date().toISOString().slice(0, 10);
-        else delete now[e.slug];
-        Object.assign(posted, now);
-        if (!ev.target.checked) delete posted[e.slug];
-        store.put('posted', now);
-      };
-      actions.append(jobButton('Download all', (set) => downloadPost(post, set)), copy, done);
-      const warn = licence(e);
-      if (warn) actions.insertAdjacentHTML('beforeend', `<span class="g-warn-text">${esc(warn)}</span>`);
+      sec.querySelector('.g-post-bar .g-soft').textContent = `${formatHint[as]} · ${filesLabel(post)}`;
+      sec.querySelector('.g-post-actions').append(...postActions(post, posted, redraw));
     }
   }
 
   const grid = sec.querySelector('.g-versions');
-  for (const v of proj.versions) {
+  // Explorations: every version not in the final post. Approved ones live above, in the post.
+  const rest = proj.versions.filter((v) => !ids.includes(v.id));
+  sec.querySelector('.g-explore-head .g-soft').textContent = rest.length
+    ? `${rest.length} ${rest.length === 1 ? 'version' : 'versions'}, not posted · open one to give feedback or Approve it`
+    : 'every version is in the post';
+  for (const v of rest) {
     const p = picks[`${e.slug}/${v.id}`] ?? {};
     const at = ids.indexOf(v.id);
     const li = document.createElement('li');
@@ -411,7 +473,9 @@ function versionPopup(proj, i, picks, onDone) {
 }
 
 // ── The viewer: one post, full size, the live piece ──
-function viewer(list, i, j = 0) {
+function viewer(list, i, posted = {}, onPosted) {
+  let j = 0;
+  let marked = false; // Posted was ticked or cleared here: the grid behind redraws on close
   const box = document.createElement('dialog');
   box.className = 'g-viewer ui';
   document.body.append(box);
@@ -420,27 +484,25 @@ function viewer(list, i, j = 0) {
     post = list[i];
     const slide = post.slides[j];
     const e = post.e;
+    const many = post.slides.length > 1;
     box.innerHTML = `<div class="g-stage">
         <div class="g-frame ${post.carousel || post.single ? 'is-post' : 'is-reel'}"><iframe tabindex="-1" title="${esc(slide.label)}" src="./e/${e.slug}/?${new URLSearchParams({ bare: '', ...slide.params })}"></iframe></div>
-        ${post.slides.length > 1 ? `<button type="button" class="g-prev" aria-label="Previous slide">‹</button><button type="button" class="g-next" aria-label="Next slide">›</button><ol class="g-dots" aria-hidden="true">${post.slides.map((_, k) => `<li ${k === j ? 'class="is-on"' : ''}></li>`).join('')}</ol>` : ''}
+        ${many ? `<button type="button" class="g-prev" aria-label="Previous slide">‹</button><button type="button" class="g-next" aria-label="Next slide">›</button><ol class="g-dots" aria-hidden="true">${post.slides.map((_, k) => `<li ${k === j ? 'class="is-on"' : ''}></li>`).join('')}</ol>` : ''}
       </div>
       <aside class="g-side">
         <div class="g-side-head"><span class="g-num">${e.number}</span><button type="button" class="g-close">Close</button></div>
         <b>${esc(e.title)}</b>
-        <span class="g-soft">${esc(formatLabel(post))}${post.slides.length > 1 ? ` · ${j + 1} of ${post.slides.length}, ${esc(slide.label)}` : ''}</span>
-        <p class="g-soft">${esc(slide.note ?? '')}</p>
+        <span class="g-soft">${esc(formatLabel(post))} · ${esc(filesLabel(post))}</span>
         <div class="g-actions"></div>
         <pre class="g-caption g-soft">Reading the caption…</pre>
-        <p class="g-soft">← → slides · ↑ ↓ posts · Esc closes</p>
+        <div class="g-side-foot">
+          ${many ? `<span class="g-soft">Slide ${j + 1} of ${post.slides.length} · ${esc(slide.label)}</span><span class="g-one"></span>` : ''}
+          <a class="g-link" href="./e/${e.slug}/?${new URLSearchParams(slide.params)}">Open the piece with its controls</a>
+          <span class="g-soft">${many ? '← → slides · ' : ''}↑ ↓ posts · Esc closes</span>
+        </div>
       </aside>`;
-    const kinds = slide.moving === false ? { still: 'Still · 3:4 post, PNG' } : { still: 'Still · 3:4 post, PNG', reel: 'Motion · 9:16 reel, MP4', motion: 'Motion · 3:4 post, MP4' };
-    const copy = button('Copy caption', async () => copyText(copy, await captionOf(e.slug), 'Copy caption'));
-    box.querySelector('.g-actions').append(
-      exportMenu({ label: 'Export this slide', kinds, run: (kind, set) => exportView(e.slug, slide, kind, { base: `./e/${e.slug}/`, cy: post.cy, onProgress: (p) => set(`Exporting ${Math.round(p * 100)}%`) }) }),
-      jobButton('Download all', (set) => downloadPost(post, set)),
-      copy,
-      Object.assign(document.createElement('a'), { href: `./e/${e.slug}/?${new URLSearchParams(slide.params)}`, textContent: 'Open the piece' }),
-    );
+    box.querySelector('.g-actions').append(...postActions(post, posted, () => (marked = true)));
+    if (many) box.querySelector('.g-one').append(jobButton('Download this slide only', (set) => downloadSlide(post, j, set).then(() => 'Saved to Downloads')));
     captionOf(e.slug).then((c) => {
       const pre = box.querySelector('.g-caption');
       if (pre && post.e === e) (pre.textContent = c || 'No caption yet.'), pre.classList.toggle('g-soft', !c);
@@ -456,13 +518,13 @@ function viewer(list, i, j = 0) {
   };
   // Keys on the window, so they work wherever focus is (the piece's frame never takes it).
   const onKey = (ev) => {
-    if (ev.target.closest?.('input, textarea, .x-export-menu')) return;
+    if (ev.target.closest?.('input, textarea')) return;
     const k = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0] }[ev.key];
     if (k) ev.preventDefault(), go(...k);
   };
   addEventListener('keydown', onKey);
   box.addEventListener('click', (ev) => ev.target === box && box.close());
-  box.addEventListener('close', () => (removeEventListener('keydown', onKey), box.remove()));
+  box.addEventListener('close', () => (removeEventListener('keydown', onKey), box.remove(), marked && onPosted?.()));
   show();
   box.showModal();
 }

@@ -11,7 +11,7 @@ const { gui, thumb, panel, reduced } = shell('metro-lanes', { viewer: true });
 
 // ── State ──
 // The open choices, read from the URL and written back when they change.
-const SIZES = ['11', '12', '13', '14', '16'];
+const SIZES = ['11', '12', '13', '14', '16', '18'];
 const MARGINS = {
   bleed: { label: 'Bleed', margin: -1.5, fade: 0 }, // the lanes run off every edge, cut by the frame
   tight: { label: 'Tight', margin: 0.15, fade: 0.5 }, // a hair of black, the copy fading in over half an em
@@ -19,9 +19,13 @@ const MARGINS = {
 };
 const LEADERS = { roll: 'Roll', creep: 'Creep', still: 'Still' };
 const GROUNDS = { black: ['#000000', '#ffffff'], white: ['#ffffff', '#000000'] };
-const LOOPS = ['60', '90', '120'];
-const DEFAULTS = { size: '16', margin: 'tight', leader: 'roll', ground: 'black', loop: '60' };
-const CHOICES = { size: SIZES, margin: Object.keys(MARGINS), leader: Object.keys(LEADERS), ground: Object.keys(GROUNDS), loop: LOOPS };
+const LOOPS = ['30', '40', '60', '90', '120'];
+// Line height, as a multiple of the size: the space from one lane of a bundle to the next.
+const LEADS = ['1.05', '1.1', '1.2'];
+// Owner, 2026-12-10, Drift approved: 18 px names, a tighter line height and a 40 s loop (it was 16 px,
+// 1.2 and 60 s; ?size=16&lead=1.2&loop=60 is that one).
+const DEFAULTS = { size: '18', lead: '1.1', margin: 'tight', leader: 'roll', ground: 'black', loop: '40' };
+const CHOICES = { size: SIZES, lead: LEADS, margin: Object.keys(MARGINS), leader: Object.keys(LEADERS), ground: Object.keys(GROUNDS), loop: LOOPS };
 const query = new URLSearchParams(location.search);
 const state = { ...DEFAULTS };
 for (const [k, list] of Object.entries(CHOICES)) if (list.includes(query.get(k))) state[k] = query.get(k);
@@ -34,15 +38,17 @@ function remember() {
 // One loop: every strip of copy moves a whole number of its own cycles in it, and every leader
 // makes a whole number of changes, so the piece at LOOP is the piece at 0. The longest strips
 // carry about 3000 px of copy, so a shorter loop makes them drift faster: at 90 s the strips run
-// 9 to 34 px/s (median 25), against the draft's 6 to 24.
-const FPS = 30;
+// 9 to 34 px/s (median 25), against the draft's 6 to 24. A strip moves at least one whole cycle
+// (its own length of copy, up to about 2400 px) per loop, so at 40 s they run 26 to 82 px/s (median 58).
+// 60 fps: at these paces a step of 1 to 3 px a frame at 30 fps read as a judder; at 60 it glides.
+const FPS = 60;
 let LOOP = +state.loop;
 const BASE = { lead: 1.2, corner: 1.5, measure: 28, step: 7, lanes: 3, track: 0.06, speed: 1 };
 let S = null;
 const make = () => {
   const m = MARGINS[state.margin];
   LOOP = +state.loop;
-  S = sheet({ ...BASE, loop: LOOP, size: +state.size, margin: m.margin, fade: m.fade, leader: state.leader }, W, H);
+  S = sheet({ ...BASE, lead: +state.lead, loop: LOOP, size: +state.size, margin: m.margin, fade: m.fade, leader: state.leader }, W, H);
 };
 make();
 const GUIDES = guidesOn();
@@ -74,7 +80,7 @@ const draw = () => size() && paint(ctx, clock);
 function loop(now) {
   requestAnimationFrame(loop);
   const dt = Math.min(0.1, (now - last) / 1000);
-  if (dt < 1 / 31) return; // drawn at 30 fps, the pace the motion was made for
+  if (dt < 1 / 61) return; // at most 60 fps, as exported
   last = now;
   if (playing) clock = (clock + dt) % LOOP;
   if (!playing && drawn === clock) return;
@@ -117,6 +123,7 @@ panel.share({
 const controls = panel.controls(
   [
     { key: 'size', label: 'Size', value: state.size, options: SIZES.map((s) => ({ value: s, label: `${s} px` })) },
+    { key: 'lead', label: 'Line height', value: state.lead, options: LEADS },
     { key: 'margin', label: 'Margin', value: state.margin, options: Object.entries(MARGINS).map(([value, m]) => ({ value, label: m.label })) },
     { key: 'leader', label: 'Leaders', value: state.leader, options: Object.entries(LEADERS).map(([value, label]) => ({ value, label })) },
     { key: 'loop', label: 'Loop', value: state.loop, options: LOOPS.map((s) => ({ value: s, label: `${s} s` })) },

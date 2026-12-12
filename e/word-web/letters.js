@@ -1369,6 +1369,15 @@ export const PALETTE_VARIANTS = {
   paper: { label: 'On paper', keys: ['#1237d6', '#d61f4e', '#0f9d6b', '#e08a00'], ground: { ground: '#f2efe8', ink: '#1a1a1a', light: true }, shade: 1, note: 'Light ground, black web, jewel-toned packets: blue, crimson, emerald, amber.' },
   cobalt: { label: 'On cobalt', keys: ['#ffd23f', '#ff8a5c', '#ff5fa2', '#ffd23f'], ground: { ground: '#1b2fd0', ink: '#ffffff' }, note: 'Color ground: white web on cobalt blue, warm gold-to-pink packets.' },
   acid: { label: 'On acid', keys: ['#3b1cff', '#ff1f6b', '#3b1cff'], ground: { ground: '#d9ff3a', ink: '#111111', light: true }, shade: 1, note: 'Color ground: black web on acid lime, violet and red packets.' },
+  // Per letter on other grounds (2026-12-10): the posted look (each packet in its letter's color)
+  // on white, paper and color. On a light ground the colors are deepened so they read.
+  'letters-white': { label: 'Per letter, on white', solid: true, c: 1.05, l: -0.08, ground: { ground: '#ffffff', ink: '#141413', light: true }, shade: 0.9, note: 'The posted look on pure white: black web, every letter sending its own Bloom color, a step deeper.' },
+  'letters-paper': { label: 'Per letter, on paper', solid: true, c: 1.05, l: -0.08, ground: { ground: '#f1ece2', ink: '#1a1814', light: true }, shade: 0.9, note: 'On warm paper: a softer white, the same deepened colors.' },
+  'letters-blush': { label: 'Per letter, on blush', solid: true, keys: ['#1237d6', '#7b2cff', '#d61f4e', '#e05a00', '#0f9d6b'], ground: { ground: '#ffd9e1', ink: '#1a1014', light: true }, shade: 1, note: 'Pale pink ground, black web, jewel tones per letter: blue, violet, crimson, orange, green.' },
+  'letters-navy': { label: 'Per letter, on navy', solid: true, ground: { ground: '#0a1240', ink: '#ffffff' }, note: 'Bloom per letter on deep navy instead of black: the blues sink, the golds and pinks lift.' },
+  'letters-plum': { label: 'Per letter, on plum', solid: true, keys: ['#ffd23f', '#ff8a5c', '#5fe0c8', '#8fb8ff', '#ff6fb0'], ground: { ground: '#2a0c2e', ink: '#ffffff' }, note: 'Deep plum ground, white web, gold, coral, mint, sky and pink per letter.' },
+  'letters-forest': { label: 'Per letter, on forest', solid: true, keys: ['#ffcf3a', '#ff7a45', '#ff5f8f', '#c9a6ff', '#9ff0ff'], ground: { ground: '#0b2a20', ink: '#ffffff' }, note: 'Dark green ground: warm golds, corals and pinks, with lilac and ice.' },
+  'letters-cobalt': { label: 'Per letter, on cobalt', solid: true, keys: ['#ffd23f', '#ff8a5c', '#ff5fa2', '#ffffff', '#9ff0d0'], ground: { ground: '#1b2fd0', ink: '#ffffff' }, note: 'Cobalt ground, white web, gold, coral, pink, white and mint per letter.' },
 };
 const RAMPS = {};
 {

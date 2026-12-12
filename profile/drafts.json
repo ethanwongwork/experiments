@@ -2,6 +2,19 @@
   "note": "Pieces still being worked on, not in experiments.json yet: the home page lists the active ones (href opens the draft), and the profile preview shows those with media, made with scripts/record-draft.mjs (see each entry's record line). active: false keeps a draft off both.",
   "drafts": [
     {
+      "slug": "blueprint-ui",
+      "title": "A library menu and four cards drawn in one dot",
+      "kind": "Vector",
+      "date": "2026-12-07",
+      "status": "Round 2 became the gallery piece Dot Cards (9), 2026-12-08",
+      "tools": [
+        "PP Neue Montreal",
+        "SVG"
+      ],
+      "href": "drafts/blueprint-ui/index.html",
+      "active": false
+    },
+    {
       "slug": "right-angle-lanes",
       "title": "Paris Métro stations set in bundles of right-angle lanes",
       "kind": "Type",

@@ -1,0 +1,40 @@
+/* Host Grotesk (OFL) stands in where PP Neue Montreal isn't installed in fonts/trial. */
+@font-face {
+  font-family: 'Host Grotesk';
+  src: url('../../fonts/ofl/HostGrotesk-wght.ttf') format('truetype');
+  font-weight: 300 800;
+}
+
+body {
+  background: #f2f1ec;
+}
+
+/* The piece as large as the stage allows: a 3:4 post by default, a 9:16 reel with ?format=reel. */
+#stage {
+  display: grid;
+  place-items: center;
+}
+
+.poster {
+  display: block;
+  width: min(100cqw, 100cqh * 3 / 4);
+  aspect-ratio: 3 / 4;
+}
+
+.is-thumb #stage {
+  position: fixed;
+  inset: 0;
+}
+
+.is-thumb .poster {
+  width: min(100vw, 100vh * 3 / 4);
+}
+
+[data-format='reel'] .poster {
+  width: min(100cqw, 100cqh * 9 / 16);
+  aspect-ratio: 9 / 16;
+}
+
+[data-format='reel'].is-thumb .poster {
+  width: min(100vw, 100vh * 9 / 16);
+}

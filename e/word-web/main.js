@@ -402,15 +402,11 @@ async function exportVideo() {
 }
 
 const caption = () => {
-  const p = piece.word ?? WORDS.find((w) => w.id === state.word);
   return [
-    `${p.name}, spelled as a web of letters.`,
-    '',
-    'Every letter the word uses is set once, and every time one letter follows another an arrow runs between them, so the letters it keeps returning to gather arrows. Packets of color run the whole path at once and loop without a restart; lines may cross but never touch. The set shows four layouts of the word and six more long words.',
+    'A study of words as networks. Each letter a word uses is set once, and every time one letter follows another an arrow runs between them, so the letters a word keeps returning to gather the most lines. Color travels the whole path at once, tracing the spelling as a loop.',
     '',
     'Type: JetBrains Mono by @jetbrains',
-    `Copy: ${p.about}`,
-    'Made with: Canvas 2D',
+    'Copy: pneumonoultramicroscopicsilicovolcanoconiosis, sesquipedalian, subdermatoglyphic, electroencephalographically, honorificabilitudinitatibus, pseudopseudohypoparathyroidism, hippopotomonstrosesquippedaliophobia',
   ].join('\n');
 };
 

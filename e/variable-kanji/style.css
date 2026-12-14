@@ -1,3 +1,10 @@
+/* Geist Mono (OFL) for the coordinate tags. */
+@font-face {
+  font-family: 'Geist Mono';
+  src: url('../../fonts/ofl/GeistMono-wght.ttf') format('truetype');
+  font-weight: 100 900;
+}
+
 body {
   background: #fff;
 }

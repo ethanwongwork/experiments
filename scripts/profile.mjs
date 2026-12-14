@@ -27,7 +27,7 @@ const viewsOf = (slug) => {
   const p = resolve(root, 'public/views', slug, 'views.json');
   return existsSync(p) ? JSON.parse(readFileSync(p, 'utf8')).views : null;
 };
-const pieces = registry.filter((e) => !e.draft && Number.isInteger(e.number)).sort((a, b) => b.number - a.number);
+const pieces = registry.filter((e) => !e.draft && !e.archived && Number.isInteger(e.number)).sort((a, b) => b.number - a.number);
 const SIZE = 720, BITRATE = 3.5e6, MAX_SECONDS = 20;
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
 

@@ -1,117 +1,254 @@
-// 4 Variable Kanji. Two kanji (龍 over 驚 by default, ?pair= for others), each drawn as one
+// 6 Variable Kanji. Two kanji (龍 over 驚 by default, ?pair= for others), each drawn as one
 // custom single line, with every point, handle and coordinate shown while four axes move on
-// their own: weight, width, corners and slant. The axes are readouts on the canvas, not
-// controls. The line's geometry is in ./curves.js; the strokes are in ./noto-complex.json.
-import '@fontsource-variable/jetbrains-mono';
+// their own: weight, width, corners and slant. No readouts (owner, 2026-12-13): the caption
+// names the axes. The line's geometry is in ./curves.js; the strokes are in ./noto-complex.json.
 import { shell, fontsReady } from '../../src/shell.js';
 import { exportable } from '../../src/export.js';
 import { W as FW, H as FH, SAFE, GRID, STAGE, reelCanvas, guidesOn } from '../../src/frame.js';
-import DATA from './noto-complex.json';
+import COMPLEX from './noto-complex.json';
+import BASIC from './noto-basic.json';
 import { parse, fillet, mergeCorners, segLen, trimStart, trimEnd, dot, endTan, startTan } from './curves.js';
 
 const { thumb, panel, reduced } = shell('variable-kanji', { viewer: true });
 
-// The kanji the strokes are drawn for, with what each means (for the caption).
-const MEANING = { 龍: 'dragon', 鶴: 'crane', 霧: 'fog', 麗: 'lovely', 響: 'echo', 藍: 'indigo', 鑑: 'mirror', 驚: 'surprise' };
-// Pairs offered in the panel; ?pair= takes any two of the eight.
-const PAIRS = ['龍驚', '霧響', '鶴麗', '藍鑑', '龍鶴'];
-const pairOf = (v) => { const a = [...(v ?? '')]; return a.length === 2 && a.every((ch) => ch in DATA) ? a.join('') : null; };
+// Every kanji with a single line: the eight complex ones drawn for the piece, and 67 more from
+// the same Noto Sans JP centrelines (scripts/noto-skeleton.mjs), among them the simple ones.
+const DATA = { ...BASIC, ...COMPLEX };
+const ALL = Object.keys(DATA);
 const AXES = [
-  { key: 'weight', label: 'Weight', min: 8, max: 110, show: (v) => `${Math.round(v)}` },
+  { key: 'weight', label: 'Weight', min: 26, max: 110, show: (v) => `${Math.round(v)}` },
   { key: 'width', label: 'Width', min: 70, max: 180, show: (v) => `${Math.round(v)}%` },
   { key: 'corners', label: 'Corners', min: 0, max: 130, show: (v) => `${Math.round(v)}` },
   { key: 'slant', label: 'Slant', min: 0, max: 26, show: (v) => `${v.toFixed(1)}°` },
 ];
-const GROUNDS = {
-  chartreuse: { ground: '#dcfa00', ink: '#1c1c1c', body: '#f6f4ea', blue: '#0030ff' },
-  black: { ground: '#0c0c0c', ink: '#efece2', body: '#efece2', blue: '#2f5bff' },
+// Colors (owner, 2026-12-13): one family of vibrant pastels, each with a deeper line of its own
+// hue, set on black, on white or on another pastel. ground; body (inside the line); blue (its
+// edge, centreline, points and handles; the name is the piece's first ink).
+const HUES = {
+  pink: ['#ffb3c4', '#ff2a5f'], // rose: warmer than post 2's magenta pink (#ff8fcb)
+  lilac: ['#c6b6ff', '#6a45ff'],
+  sky: ['#a3dcff', '#0a84ff'],
+  mint: ['#a3f2cb', '#00a466'],
+  peach: ['#ffc3a0', '#ff5418'],
 };
-const state = { weight: 46, width: 100, corners: 40, slant: 0, ground: 'chartreuse', pair: '龍驚' };
+const PASTEL = Object.fromEntries(Object.entries(HUES).map(([k, [p]]) => [k, p]));
+const pal = (ground, hue) => ({ ground, body: HUES[hue][0], blue: HUES[hue][1] });
+const GROUNDS = {
+  'black-pink': pal('#000000', 'pink'),
+  'black-mint': pal('#000000', 'mint'),
+  'black-lilac': pal('#000000', 'lilac'),
+  'white-sky': pal('#ffffff', 'sky'),
+  'white-peach': pal('#ffffff', 'peach'),
+  'lilac-pink': pal(PASTEL.lilac, 'pink'),
+  'mint-sky': pal(PASTEL.mint, 'sky'),
+  'peach-lilac': pal(PASTEL.peach, 'lilac'),
+};
+const DEFAULT_GROUND = 'black-pink'; // the hero (owner, 2026-12-14): 線 alone, rose on black
+
+// ── Layouts: one, two, four or sixteen kanji ──
+// Every kanji fills its cell edge to edge, whatever the axes do, and the cells sit a tight GAP
+// apart, so the block reads as one solid grid (owner, 2026-12-13). In one, two and four the
+// cells take the width axis as their proportion (narrow to wide), the block as large as the
+// stage allows; sixteen keeps square cells, each a step behind its neighbour so the grid shows
+// the axes' range at once.
+const GAP = 14;
+const LAYOUTS = {
+  1: { cols: 1, rows: 1, U: 2.4 },
+  2: { cols: 1, rows: 2, U: 2 },
+  // Four (the hero, owner 2026-12-14): larger, filling the reel's middle 3:4 (the profile tile,
+  // y 240 to 1680) less a hair, with a still tighter gap. The cells always fill that box; the width
+  // axis moves the gutter instead, so the left column widens as the right one narrows.
+  4: { cols: 2, rows: 2, U: 1.6, box: { x: 14, y: 254, w: 1052, h: 1412 }, gap: 6, gutter: true },
+  16: { cols: 4, rows: 4, U: 1, tags: false, stagger: 1.3, square: true },
+};
+// Sets offered in the panel, by count; ?chars= takes any of the kanji above.
+const SETS = {
+  1: ['線', '曲', '角', '丸', '風', '雲', '音', '字', '書', '筆', '龍'],
+  2: ['龍驚', '霧響', '鶴麗', '藍鑑', '龍鶴', '太細', '丸角'],
+  4: ['形場起筆', '点線曲直', '太細丸角', '文字言音', '空風雲明'],
+  16: ['点線曲直丸角太細一二小多文字言音', '一二小太点線丸角空風雲明立言音文'],
+};
+// The basic set's meanings, and the complex eight's, for the panel and the caption.
+const MEANING = { 書: 'write', 筆: 'brush', 龍: 'dragon', 鶴: 'crane', 霧: 'fog', 麗: 'lovely', 響: 'echo', 藍: 'indigo', 鑑: 'mirror', 驚: 'surprise', 点: 'dot', 線: 'line', 曲: 'curve', 直: 'straight', 丸: 'round', 角: 'corner', 太: 'thick', 細: 'thin', 一: 'one', 二: 'two', 小: 'small', 多: 'many', 文: 'writing', 字: 'character', 言: 'say', 音: 'sound', 空: 'sky', 風: 'wind', 雲: 'cloud', 明: 'bright', 立: 'stand' };
+const state = { weight: 46, width: 100, corners: 40, slant: 0, ground: DEFAULT_GROUND, count: 1, chars: '龍驚' };
+const charsOf = (v, n) => { const a = [...(v ?? '')].filter((ch) => ch in DATA); return a.length === n ? a.join('') : null; };
 
 // Mergers don't depend on the axes, so each kanji's paths are merged once.
 const merged = {};
 const mergedOf = (ch) => (merged[ch] ??= mergeCorners(DATA[ch].strokes.map((s) => ({ ...parse(s.d), joined: s.joined.slice() }))));
 
-/** The kanji's paths at the current width and slant (an affine map, exact on cubics), then rounded. */
-function strokesAt(ch) {
-  const sw = state.width / 100, sh = Math.tan((state.slant * Math.PI) / 180);
+/** The kanji's paths at axes `ax`'s width and slant (an affine map, exact on cubics), then rounded. */
+function strokesAt(ch, ax) {
+  const sw = ax.width / 100, sh = Math.tan((ax.slant * Math.PI) / 180);
   const map = (q) => [500 + (q[0] - 500) * sw + (500 - q[1]) * sh, q[1]];
-  return mergedOf(ch).map((st) => fillet({ ...st, segs: st.segs.map((s) => ({ c: s.c, p: s.p.map(map) })) }, state.corners));
+  return mergedOf(ch).map((st) => fillet({ ...st, segs: st.segs.map((s) => ({ c: s.c, p: s.p.map(map) })) }, ax.corners));
 }
 
 // ── The frame: 1080 x 1920, the reel's logical pixels ──
-// The piece sits in the frame: the pair, its tags and the readouts stay inside STAGE
-// (x 35 to 1045, y 240 to 1470); only the ground runs edge to edge. The two kanji stand one
-// over the other above the readouts, with a clear band between them (owner, 2026-11-30: the
-// controls read as their own row, apart from the characters). Their ink runs from -6 to 1004
-// in the em's 1000 units, so with a gap of 2% between them the stack is 2.03 em: an em of
-// 530 px, ink from y 241 to 1317, tags kept above y 1336, ~60 px clear of the readouts' type.
-// Width 70 to 180% (slant giving way as the letters widen) keeps every one of the eight kanji
-// within x 49 to 1022 over the whole loop.
-const G = 530; // each kanji's em in px
-const PITCH = 1.02 * G; // from the top kanji's em to the bottom one's
-const CX = STAGE.cx;
-const OX = CX - G / 2;
-const OY = STAGE.y + 4;
-const S = G / 1000;
-const U = G / 270; // marks, tags and hairlines grow with the em (they were drawn for an em of 270)
-const TAG_BOX = { x0: STAGE.x + 4, x1: STAGE.x + STAGE.w - 4, y0: STAGE.y + 2, y1: 1336 }; // above the band over the readouts
-// Four readouts under the pair, two by two: the name at the left and the value at the right
-// of a hairline track, in one small size of mono. The second row runs a little into the
-// Reels caption band (the owner's call, 2026-11-21): it is a gauge, not copy to read.
-const RO = { rows: [{ base: 1414, track: 1430 }, { base: 1466, track: 1482 }], x0: 49, x1: 1031, gap: 56, size: 22, mark: 12 };
-const px = (q, k) => [OX + q[0] * S, OY + k * PITCH + q[1] * S];
-const P = (q, k) => { const p = px(q, k); return `${p[0].toFixed(1)} ${p[1].toFixed(1)}`; };
-const MONO = 'JetBrains Mono Variable, ui-monospace, SF Mono, Menlo, monospace';
+// The kanji and their tags stay inside STAGE (x 35 to 1045, y 240 to 1470); only the ground
+// runs edge to edge.
+const TAG_BOX = { x0: STAGE.x + 4, x1: STAGE.x + STAGE.w - 4, y0: STAGE.y + 2, y1: STAGE.y + STAGE.h - 2 };
+// Geist Mono (OFL, fonts/ofl, loaded in style.css) for the coordinates (owner, 2026-12-14: not JetBrains).
+const MONO = "'Geist Mono', ui-monospace, SF Mono, Menlo, monospace";
+// Each tag's box sits an even TAG_P from the ink of its text on every side: measured, not estimated.
+let TAG_P = 0;
+const measurer = document.createElement('canvas').getContext('2d');
+let metricCache = new Map();
+function tagBox(text) {
+  const key = `${TAG_F}|${text}`;
+  let m = metricCache.get(key);
+  if (!m) {
+    measurer.font = `${f1(TAG_F)}px ${MONO}`;
+    const t = measurer.measureText(text), d = measurer.measureText('0123456789');
+    const left = t.actualBoundingBoxLeft, right = t.actualBoundingBoxRight, asc = d.actualBoundingBoxAscent, desc = Math.max(0, d.actualBoundingBoxDescent);
+    m = { tw: left + right + 2 * TAG_P, th: asc + desc + 2 * TAG_P, tx: TAG_P + left, ty: TAG_P + asc };
+    metricCache.set(key, m);
+  }
+  return m;
+}
+
+let L = null, U = 1;
+let TAG_H, TAG_F, HAIR, R_OFF, R_ON, SQ;
+function layout() {
+  L = LAYOUTS[state.count];
+  U = L.U; // marks, tags and hairlines by layout (they were drawn for an em of 270)
+  TAG_H = 12.5 * U; TAG_F = 9.3 * U; TAG_P = 2.2 * U; HAIR = 0.9 * U; R_OFF = 2.4 * U; R_ON = 3 * U; SQ = 2.8 * U;
+}
+/** The cells at axes `ax`: each kanji's box (x, y its top left, w, h), centred in the stage. */
+function cellsAt(ax) {
+  const { cols, rows } = L;
+  if (L.box) {
+    const B = L.box, g = L.gap, a = ax.width / 100 + Math.tan((ax.slant * Math.PI) / 180);
+    const left = L.gutter ? a / (a + 1 / a) : 0.5; // 0.33 to 0.77 of the width across the axis
+    const ws = [left * (B.w - g), (1 - left) * (B.w - g)], h = (B.h - g) / 2;
+    return [0, 1, 2, 3].map((k) => {
+      const c = k % 2, r = k >> 1;
+      return { x: B.x + (c ? ws[0] + g : 0), y: B.y + r * (h + g), w: ws[c], h, c, r };
+    });
+  }
+  const aw = (STAGE.w - (cols - 1) * GAP) / cols, ah = (STAGE.h - (rows - 1) * GAP) / rows;
+  // The cell's proportion: the width axis, plus the slant's lean.
+  const a = L.square ? 1 : ax.width / 100 + Math.tan((ax.slant * Math.PI) / 180);
+  // A soft minimum: where the cell stops being limited by the height and starts being limited by
+  // the width, a hard min would turn its growth off in one frame, a visible jolt.
+  const softMin = (p, q, k = 60) => (p + q - Math.sqrt((p - q) ** 2 + k * k)) / 2;
+  const h = softMin(ah, aw / a), w = h * a;
+  const bw = cols * w + (cols - 1) * GAP, bh = rows * h + (rows - 1) * GAP;
+  const x0 = STAGE.cx - bw / 2, y0 = STAGE.cy - bh / 2;
+  return Array.from({ length: cols * rows }, (_, k) => {
+    const c = k % cols, r = Math.floor(k / cols);
+    return { x: x0 + c * (w + GAP), y: y0 + r * (h + GAP), w, h, c, r };
+  });
+}
+/** Where a cell is in the grid, for the stagger (no axes needed). */
+const placeOf = (k) => ({ c: k % L.cols, r: Math.floor(k / L.cols) });
+
+/** The box the strokes' ink covers, drawn at scale sx, sy and a weight of hw either side. */
+function inkBox(strokes, sx, sy, hw) {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  const add = (x, y) => { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; };
+  for (const st of strokes) for (const sg of st.segs) {
+    const P = sg.p;
+    for (let i = 0; i <= 8; i++) {
+      const t = i / 8, u = 1 - t;
+      let x, y, dx, dy;
+      if (sg.c) {
+        x = u * u * u * P[0][0] + 3 * u * u * t * P[1][0] + 3 * u * t * t * P[2][0] + t * t * t * P[3][0];
+        y = u * u * u * P[0][1] + 3 * u * u * t * P[1][1] + 3 * u * t * t * P[2][1] + t * t * t * P[3][1];
+        dx = 3 * u * u * (P[1][0] - P[0][0]) + 6 * u * t * (P[2][0] - P[1][0]) + 3 * t * t * (P[3][0] - P[2][0]);
+        dy = 3 * u * u * (P[1][1] - P[0][1]) + 6 * u * t * (P[2][1] - P[1][1]) + 3 * t * t * (P[3][1] - P[2][1]);
+      } else {
+        x = u * P[0][0] + t * P[1][0]; y = u * P[0][1] + t * P[1][1];
+        dx = P[1][0] - P[0][0]; dy = P[1][1] - P[0][1];
+      }
+      x *= sx; y *= sy; dx *= sx; dy *= sy;
+      const n = Math.hypot(dx, dy);
+      if (n < 1e-9) { add(x, y); continue; }
+      const nx = (-dy / n) * hw, ny = (dx / n) * hw;
+      add(x + nx, y + ny); add(x - nx, y - ny);
+    }
+  }
+  return { x0, y0, x1, y1 };
+}
+/** The scale and offset that set the strokes' ink exactly in `cell`, at a weight of W px. */
+function fitTo(strokes, cell, W) {
+  const hw = W / 2;
+  const c = inkBox(strokes, 1, 1, 0);
+  const ex = c.x1 - c.x0, ey = c.y1 - c.y0;
+  // A flat kanji (一) has next to no height: that side takes the other's scale and the kanji
+  // sits in the middle of its cell.
+  const flatX = ex < 250, flatY = ey < 250;
+  let sx = cell.w / Math.max(ex, 1), sy = cell.h / Math.max(ey, 1);
+  for (let i = 0; i < 3; i++) { // the weight adds to the ink a little unevenly: correct a few times
+    if (flatY) sy = sx; if (flatX) sx = sy;
+    const b = inkBox(strokes, sx, sy, hw);
+    if (!flatX) sx = Math.max(0.01, cell.w - (b.x1 - b.x0 - sx * ex)) / ex;
+    if (!flatY) sy = Math.max(0.01, cell.h - (b.y1 - b.y0 - sy * ey)) / ey;
+  }
+  if (flatY) sy = sx; if (flatX) sx = sy;
+  const b = inkBox(strokes, sx, sy, hw);
+  return { sx, sy, ox: cell.x + (cell.w - (b.x1 - b.x0)) / 2 - b.x0, oy: cell.y + (cell.h - (b.y1 - b.y0)) / 2 - b.y0 };
+}
 
 const stage = document.getElementById('stage');
 const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
 svg.setAttribute('class', 'poster');
 svg.setAttribute('viewBox', `0 0 ${FW} ${FH}`);
 svg.setAttribute('role', 'img');
-const ariaLabel = () => `Two kanji, ${[...state.pair].join(' and ')}, drawn as single lines with their points and coordinates, while weight, width, corners and slant change`;
+const ariaLabel = () => `Kanji, ${[...state.chars].join(' ')}, drawn as single lines with their points and coordinates, while weight, width, corners and slant change`;
 stage.append(svg);
 
 let shown = new Map(); // tag key → side, kept from frame to frame so tags hold still
 
 /**
  * Everything one frame draws, at the current axes: the paths, the points, the tags (placed
- * against `prior`, the sides from the frame before) and the readouts. Drawn by toSVG (the page)
+ * against `prior`, the sides from the frame before). Drawn by toSVG (the page)
  * or toCanvas (exports), so both show the same frame.
  */
 function scene(prior) {
   const c = GROUNDS[state.ground];
-  const W = state.weight * S, e = 1.1 * U;
-  const body = [], inner = [], offs = [], ons = [];
+  const e = 1.1 * U;
+  const body = [], inner = [], offs = [], ons = [], hits = [];
   let centre = '', handles = '';
   const tags = []; // { key, x, y, q, pri }
-  [...state.pair].forEach((ch, k) => {
-    strokesAt(ch).forEach((st, si) => {
+  const cells = cellsAt(state);
+  [...state.chars].forEach((ch, k) => {
+    const cell = cells[k], ax = axesFor(k);
+    // The weight in px follows the cell's size; the drawing is then scaled to fill the cell.
+    const W = ax.weight * (Math.min(cell.w, cell.h) / 1000);
+    const strokes = strokesAt(ch, ax);
+    const { sx, sy, ox, oy } = fitTo(strokes, cell, W);
+    const k1 = Math.sqrt(sx * sy);
+    const px = (q) => [ox + q[0] * sx, oy + q[1] * sy];
+    const P = (q) => { const p = px(q); return `${p[0].toFixed(1)} ${p[1].toFixed(1)}`; };
+    hits.push({ x: cell.x, y: cell.y, w: cell.w, h: cell.h });
+    strokes.forEach((st, si) => {
       const segs = st.segs;
       const d = (list, closed) => {
-        let out = `M${P(list[0].p[0], k)}`;
-        for (const sg of list) out += sg.c ? `C${P(sg.p[1], k)} ${P(sg.p[2], k)} ${P(sg.p[3], k)}` : `L${P(sg.p[1], k)}`;
+        let out = `M${P(list[0].p[0])}`;
+        for (const sg of list) out += sg.c ? `C${P(sg.p[1])} ${P(sg.p[2])} ${P(sg.p[3])}` : `L${P(sg.p[1])}`;
         return closed ? `${out}Z` : out;
       };
       const full = d(segs, st.closed);
-      body.push(full);
+      body.push({ d: full, w: W });
       centre += full;
       // The inside of the edge: free flat ends drawn back by the edge's width.
       let inSegs = segs;
       if (!st.closed) {
-        const t = e / S;
+        const t = e / k1;
         inSegs = segs.slice();
         if (!st.joined[0] && segLen(inSegs[0]) > t * 2) inSegs[0] = trimStart(inSegs[0], t);
         if (!st.joined[1] && segLen(inSegs.at(-1)) > t * 2) inSegs[inSegs.length - 1] = trimEnd(inSegs.at(-1), t);
       }
-      inner.push(d(inSegs, st.closed));
+      inner.push({ d: d(inSegs, st.closed), w: Math.max(0, W - 2 * e) });
+      const tagged = L.tags !== false;
       segs.forEach((sg, j) => {
         if (!sg.c) return;
-        handles += `M${P(sg.p[0], k)}L${P(sg.p[1], k)}M${P(sg.p[3], k)}L${P(sg.p[2], k)}`;
+        handles += `M${P(sg.p[0])}L${P(sg.p[1])}M${P(sg.p[3])}L${P(sg.p[2])}`;
         [sg.p[1], sg.p[2]].forEach((hq, h) => {
-          const p = px(hq, k);
+          const p = px(hq);
           offs.push(p);
-          tags.push({ key: `${k}.${si}.h${j}.${h}`, x: p[0], y: p[1], q: hq, pri: 1 });
+          if (tagged) tags.push({ key: `${k}.${si}.h${j}.${h}`, x: p[0], y: p[1], q: hq, pri: 1 });
         });
       });
       const nodes = [segs[0].p[0], ...segs.map((sg) => sg.p.at(-1))];
@@ -120,33 +257,27 @@ function scene(prior) {
         const before = i > 0 ? segs[i - 1] : st.closed ? segs.at(-1) : null;
         const after = i < segs.length ? segs[i] : st.closed ? segs[0] : null;
         const smooth = before && after && dot(endTan(before), startTan(after)) > Math.cos((3 * Math.PI) / 180);
-        const p = px(nodes[i], k);
+        const p = px(nodes[i]);
         ons.push({ p, smooth });
-        tags.push({ key: `${k}.${si}.n${i}`, x: p[0], y: p[1], q: nodes[i], pri: 0 });
+        if (tagged) tags.push({ key: `${k}.${si}.n${i}`, x: p[0], y: p[1], q: nodes[i], pri: 0 });
       }
     });
   });
   const { placed, next } = labels(tags, prior);
-  return { c, W, e, body, inner, centre, handles, offs, ons, placed, next, values: AXES.map((a) => state[a.key]) };
+  return { c, e, body, inner, centre, handles, offs, ons, placed, next, hits };
 }
 
 const f1 = (v) => v.toFixed(1);
-const TAG_H = 12.5 * U, TAG_F = 9.3 * U, HAIR = 0.9 * U, R_OFF = 2.4 * U, R_ON = 3 * U, SQ = 2.8 * U;
 
 function toSVG(sc) {
-  const { c, W, e } = sc;
+  const { c } = sc;
   const attrs = 'fill="none" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4"';
   const offs = sc.offs.map((p) => `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${f1(R_OFF)}"/>`).join('');
   const ons = sc.ons.map(({ p, smooth }) => (smooth
     ? `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${f1(R_ON)}"/>`
     : `<rect x="${f1(p[0] - SQ)}" y="${f1(p[1] - SQ)}" width="${f1(2 * SQ)}" height="${f1(2 * SQ)}"/>`)).join('');
-  const tags = sc.placed.map(({ sx, sy, tw, text }) =>
-    `<g transform="translate(${f1(sx)} ${f1(sy)})"><rect width="${f1(tw)}" height="${f1(TAG_H)}" fill="#ffffff"/><text x="${f1(2.5 * U)}" y="${f1(TAG_F)}" fill="#1c1c1c" font-family="${MONO}" font-size="${f1(TAG_F)}">${text}</text></g>`).join('');
-  const readout = readouts(sc.values).map((r) =>
-    `<text x="${f1(r.x0)}" y="${r.base}" fill="${c.ink}" font-family="${MONO}" font-size="${RO.size}">${r.label}</text>` +
-    `<text x="${f1(r.x1)}" y="${r.base}" fill="${c.ink}" font-family="${MONO}" font-size="${RO.size}" text-anchor="end">${r.value}</text>` +
-    `<rect x="${f1(r.x0)}" y="${r.track - 1}" width="${f1(r.x1 - r.x0)}" height="2" fill="${c.ink}"/>` +
-    `<rect x="${f1(r.mx - RO.mark / 2)}" y="${r.track - RO.mark / 2}" width="${RO.mark}" height="${RO.mark}" fill="${c.ink}"/>`).join('');
+  const tags = sc.placed.map(({ sx, sy, tw, th, tx, ty, text }) =>
+    `<g transform="translate(${f1(sx)} ${f1(sy)})"><rect width="${f1(tw)}" height="${f1(th)}" fill="#ffffff"/><text x="${f1(tx)}" y="${f1(ty)}" fill="#1c1c1c" font-family="${MONO.replace(/"/g, '')}" font-size="${f1(TAG_F)}">${text}</text></g>`).join('');
   const guides = !guidesOn() ? '' :
     `<g fill="rgba(255,0,80,0.18)"><rect width="${FW}" height="${SAFE.top}"/><rect y="${FH - SAFE.bottom}" width="${FW}" height="${SAFE.bottom}"/>` +
     `<rect y="${SAFE.top}" width="${SAFE.left}" height="${FH - SAFE.top - SAFE.bottom}"/><rect x="${FW - SAFE.right}" y="${SAFE.top}" width="${SAFE.right}" height="${FH - SAFE.top - SAFE.bottom}"/></g>` +
@@ -155,18 +286,18 @@ function toSVG(sc) {
   svg.setAttribute('aria-label', ariaLabel());
   svg.innerHTML =
     `<rect width="${FW}" height="${FH}" fill="${c.ground}"/>` +
-    `<g ${attrs} stroke="${c.blue}" stroke-width="${W.toFixed(2)}">${sc.body.map((d) => `<path d="${d}"/>`).join('')}</g>` +
-    `<g ${attrs} stroke="${c.body}" stroke-width="${Math.max(0, W - 2 * e).toFixed(2)}">${sc.inner.map((d) => `<path d="${d}"/>`).join('')}</g>` +
+    `<g ${attrs} stroke="${c.blue}">${sc.body.map((b) => `<path d="${b.d}" stroke-width="${b.w.toFixed(2)}"/>`).join('')}</g>` +
+    `<g ${attrs} stroke="${c.body}">${sc.inner.map((b) => (b.w > 0 ? `<path d="${b.d}" stroke-width="${b.w.toFixed(2)}"/>` : '')).join('')}</g>` +
     `<path d="${sc.centre}" fill="none" stroke="${c.blue}" stroke-width="${f1(HAIR)}"/>` +
     `<path d="${sc.handles}" fill="none" stroke="${c.blue}" stroke-width="${f1(HAIR)}"/>` +
     `<g fill="${c.blue}">${offs}</g>` +
     `<g fill="#ffffff" stroke="${c.blue}" stroke-width="${f1(HAIR)}">${ons}</g>` +
-    tags + readout + guides;
+    tags + guides;
 }
 
 /** The same frame on a canvas `size` px wide and 9:16: the SVG's drawing, element by element. */
 function toCanvas(sc, size) {
-  const { c, W, e } = sc;
+  const { c } = sc;
   const cv = reelCanvas(size);
   const g = cv.getContext('2d');
   g.scale(size / FW, size / FW);
@@ -175,15 +306,13 @@ function toCanvas(sc, size) {
   g.lineCap = 'butt';
   g.lineJoin = 'miter';
   g.miterLimit = 4;
-  const strokeAll = (list, color, w) => {
-    if (!(w > 0)) return;
+  const strokeAll = (list, color) => {
     g.strokeStyle = color;
-    g.lineWidth = w;
-    for (const d of list) g.stroke(new Path2D(d));
+    for (const { d, w } of list) if (w > 0) (g.lineWidth = +w.toFixed(2)), g.stroke(new Path2D(d));
   };
-  strokeAll(sc.body, c.blue, +W.toFixed(2));
-  strokeAll(sc.inner, c.body, +Math.max(0, W - 2 * e).toFixed(2));
-  strokeAll([sc.centre, sc.handles].filter(Boolean), c.blue, +f1(HAIR));
+  strokeAll(sc.body, c.blue);
+  strokeAll(sc.inner, c.body);
+  strokeAll([sc.centre, sc.handles].filter(Boolean).map((d) => ({ d, w: +f1(HAIR) })), c.blue);
   const r1 = (v) => +f1(v);
   g.fillStyle = c.blue;
   for (const p of sc.offs) { g.beginPath(); g.arc(r1(p[0]), r1(p[1]), r1(R_OFF), 0, Math.PI * 2); g.fill(); }
@@ -199,31 +328,21 @@ function toCanvas(sc, size) {
   }
   g.textBaseline = 'alphabetic';
   g.font = `${f1(TAG_F)}px ${MONO}`;
-  for (const { sx, sy, tw, text, alpha = 1 } of sc.placed) {
+  for (const { sx, sy, tw, th, tx, ty, text, alpha = 1 } of sc.placed) {
     const x = r1(sx), y = r1(sy);
     g.globalAlpha = alpha;
     g.fillStyle = '#ffffff';
-    g.fillRect(x, y, r1(tw), r1(TAG_H));
+    g.fillRect(x, y, r1(tw), r1(th));
     g.fillStyle = '#1c1c1c';
-    g.fillText(text, x + r1(2.5 * U), y + r1(TAG_F));
+    g.fillText(text, x + r1(tx), y + r1(ty));
   }
   g.globalAlpha = 1;
-  g.fillStyle = c.ink;
-  g.font = `${RO.size}px ${MONO}`;
-  for (const r of readouts(sc.values)) {
-    g.textAlign = 'left';
-    g.fillText(r.label, r1(r.x0), r.base);
-    g.textAlign = 'right';
-    g.fillText(r.value, r1(r.x1), r.base);
-    g.fillRect(r1(r.x0), r.track - 1, r1(r.x1 - r.x0), 2);
-    g.fillRect(r1(r.mx - RO.mark / 2), r.track - RO.mark / 2, RO.mark, RO.mark);
-  }
   g.textAlign = 'left';
   return cv;
 }
 
 function render() {
-  const sc = scene(shown);
+  const sc = (lastScene = scene(shown));
   shown = sc.next;
   toSVG(sc);
 }
@@ -236,14 +355,14 @@ function render() {
 // For exports: the frames' sides around the one being drawn, with weights (see frameAt).
 let HIST = null;
 function labels(tags, prior) {
-  const CH = 5.6 * U, TH = TAG_H, pad = 1.5 * U, placed = [], boxes = [], next = new Map();
-  const B = TAG_BOX;
+  const TH = tagBox('0').th, pad = 1.5 * U, placed = [], boxes = [], next = new Map();
+  const B = L.box ? { x0: L.box.x + 2, x1: L.box.x + L.box.w - 2, y0: L.box.y + 2, y1: L.box.y + L.box.h - 2 } : TAG_BOX;
   const clear = (sx, sy, tw) => sx > B.x0 && sy > B.y0 && sx + tw < B.x1 && sy + TH < B.y1 &&
     !boxes.some(([x, y, w]) => sx < x + w + pad && sx + tw + pad > x && sy < y + TH + pad && sy + TH + pad > y);
   tags.sort((a, b) => (prior.has(b.key) - prior.has(a.key)) || a.pri - b.pri);
   for (const t of tags) {
     const text = `${Math.round(t.q[0])}.${Math.round(880 - t.q[1])}`;
-    const tw = text.length * CH + 5;
+    const { tw, th, tx, ty } = tagBox(text);
     const a = 5 * U, b = 3 * U;
     const sides = [[a, -TH - b], [a, b], [-tw - a, -TH - b], [-tw - a, b]];
     const prev = prior.get(t.key);
@@ -253,7 +372,7 @@ function labels(tags, prior) {
       const sx = t.x + sides[side][0], sy = t.y + sides[side][1];
       boxes.push([sx, sy, tw]);
       next.set(t.key, side);
-      if (!HIST) placed.push({ sx, sy, tw, text, alpha: 1 });
+      if (!HIST) placed.push({ sx, sy, tw, th, tx, ty, text, alpha: 1 });
     }
     if (HIST) {
       // Eased: the tag sits at the weighted mean of its sides over the frames around this one,
@@ -266,28 +385,19 @@ function labels(tags, prior) {
         if (v == null) continue;
         on += k; ox += k * sides[v][0]; oy += k * sides[v][1];
       }
-      if (on / w > 0.02) placed.push({ sx: t.x + ox / on, sy: t.y + oy / on, tw, text, alpha: Math.min(1, on / w) });
+      if (on / w > 0.02) placed.push({ sx: t.x + ox / on, sy: t.y + oy / on, tw, th, tx, ty, text, alpha: Math.min(1, on / w) });
     }
   }
   return { placed, next };
 }
 
-/**
- * The axes as readouts, two by two under the pair: the name at the left end and the value at
- * the right end of a hairline track with a square marker, in one size of mono. No plate.
- */
-function readouts(values) {
-  const w = (RO.x1 - RO.x0 - RO.gap) / 2;
-  return AXES.map((a, i) => {
-    const x0 = RO.x0 + (i % 2) * (w + RO.gap), x1 = x0 + w, v = values[i], row = RO.rows[i >> 1];
-    return { x0, x1, ...row, label: a.label, value: a.show(v), mx: x0 + ((v - a.min) / (a.max - a.min)) * (x1 - x0) };
-  });
-}
-
 // ── Motion: each axis swings on its own period ──
 // The periods divide one loop of 39 s (6, 4, 5 and 3 swings), so the piece at 39 s is the
 // piece at 0 and a recording loops without a seam (they were 6.4, 10.2, 8.2 and 12.6 s).
-const LOOP = 39;
+// ?pace= runs the whole loop faster (owner, 2026-12-14: quicker between the axes' states, eased in
+// and out): 1.5 or 2 or 3 times, so one loop is 26, 19.5 or 13 s, still a whole number of frames.
+const PACE = { '1.5': 1.5, 2: 2, 3: 3 }[new URLSearchParams(location.search).get('pace')] ?? 1;
+const LOOP = 39 / PACE;
 // ?ease= shapes each swing between its extremes; without it the swing is a plain cosine.
 //   inout  lingers at each extreme and crosses quickly between (cubic, both ends)
 //   out    leaves an extreme quickly and settles softly into the next (cubic out, each way)
@@ -313,6 +423,8 @@ const back = (x) => (x < 0.5 ? ((2 * x) ** 2 * ((C2 + 1) * 2 * x - C2)) / 2 : ((
 const EASES = {
   inout: (x) => (x < 0.5 ? 4 * x ** 3 : 1 - (-2 * x + 2) ** 3 / 2),
   out: (x) => 1 - (1 - x) ** 3,
+  // Soft (owner, 2026-12-14): quadratic in and out, the gentlest ease that still holds a moment.
+  soft: (x) => (x < 0.5 ? 2 * x * x : 1 - (-2 * x + 2) ** 2 / 2),
   // The post (owner, 2026-12-10): ease out, a step stronger, cubic-bezier(0.2, 0, 0, 1). A plain
   // quintic out leaves each extreme at full speed in one frame, a jolt; this winds up over the
   // first tenth of the swing, darts, and settles longer than the cubic out.
@@ -333,41 +445,61 @@ const wave = (t, period, phase) => {
   const p = ((t / period + phase / (2 * Math.PI)) % 1 + 1) % 1;
   return ((p < 0.5 ? EASE(p * 2) : 1 - EASE(p * 2 - 1)) + OVER) / (1 + 2 * OVER);
 };
-function at(t) {
+function axesAt(t) {
   const u = wave(t, LOOP / 4, 2.4);
-  state.weight = 8 + 102 * wave(t, LOOP / 6, 0.9);
-  state.width = 70 + 110 * u;
-  state.corners = 130 * wave(t, LOOP / 5, 1.3);
-  // Slant gives way as the letters widen, so the widest stays inside the frame's stage.
-  state.slant = 26 * wave(t, LOOP / 3, 0) * Math.min(1, (1 - u) * 1.6);
+  const ax = {
+    // Never thinner than 26 (owner, 2026-12-14: not so thin).
+    weight: 26 + 84 * wave(t, LOOP / 6, 0.9),
+    width: 70 + 110 * u,
+    // Corners swing slower than the rest (twice a loop) on a plain cosine, never eased harder:
+    // rounding reshapes every turn of the line, so it reads best as one slow, even change.
+    corners: 130 * (0.5 - 0.5 * Math.cos((4 * Math.PI * t) / LOOP + 1.3)),
+    // Slant gives way as the letters widen, so the widest stays inside the frame's stage.
+    // (a smooth curve, not a hard cap, so the slant never jolts as it gives way)
+    slant: 26 * wave(t, LOOP / 3, 0) * (1 - u ** 3),
+  };
+  return ax;
+}
+let T = 0;
+function at(t) {
+  T = t;
+  Object.assign(state, axesAt(t));
+}
+/** Kanji k's axes: the frame's, or in a staggered grid a moment behind, by its place. */
+function axesFor(k) {
+  if (!L.stagger) return state;
+  const { c, r } = placeOf(k);
+  return axesAt(T - (c + r) * L.stagger);
 }
 
-// ?ground=black, ?pair=霧響 (any two of the eight kanji) and ?at=<seconds> (opens paused at
-// that moment) come from the URL.
+// ?ground=, ?count=1|2|4|16, ?chars= (that many kanji) and ?at=<seconds> (opens paused at that
+// moment) come from the URL; ?pair= is the old name for two.
 const q = new URLSearchParams(location.search);
 if (q.get('ground') in GROUNDS) state.ground = q.get('ground');
-state.pair = pairOf(q.get('pair')) ?? state.pair;
+if (q.get('count') in LAYOUTS) state.count = +q.get('count');
+state.chars = charsOf(q.get('chars') ?? q.get('pair'), state.count) ?? SETS[state.count][0];
 const atParam = q.has('at') && Number.isFinite(+q.get('at')) ? +q.get('at') : null;
 function remember() {
   if (thumb) return;
   const url = new URL(location.href);
-  url.searchParams.delete('ground');
-  url.searchParams.delete('pair');
-  if (state.ground !== 'chartreuse') url.searchParams.set('ground', state.ground);
-  if (state.pair !== '龍驚') url.searchParams.set('pair', state.pair);
+  for (const k of ['ground', 'pair', 'count', 'chars']) url.searchParams.delete(k);
+  if (state.ground !== DEFAULT_GROUND) url.searchParams.set('ground', state.ground);
+  if (state.count !== 1) url.searchParams.set('count', state.count);
+  if (state.chars !== SETS[state.count][0]) url.searchParams.set('chars', state.chars);
   history.replaceState(null, '', url);
 }
+layout();
 
 const HERO = 23.4; // the gallery still: weight 61, width 115%, corners 48, slant 9°
 let playing = !reduced && !thumb && atParam == null, base = atParam ?? 3.2, mark = performance.now();
 const clock = () => (playing ? base + (performance.now() - mark) / 1000 : base);
 const setPlaying = (p) => { base = clock(); mark = performance.now(); playing = p; };
+let lastScene = null;
 const draw = () => { at(clock()); render(); };
 
 if (thumb) {
   base = atParam ?? HERO;
-  draw();
-  document.documentElement.dataset.rendered = String(Date.now());
+  draw(); // marked rendered once the tags' face has loaded (below)
 } else {
   const loop = () => { if (playing) draw(); requestAnimationFrame(loop); };
   draw();
@@ -379,19 +511,44 @@ addEventListener('keydown', (e) => {
   if (e.key === ' ') { e.preventDefault(); setPlaying(!playing); }
 });
 
-panel.controls(
-  [
-    { key: 'pair', label: 'Kanji', value: state.pair, options: [...new Set([...PAIRS, state.pair])].map((p) => ({ value: p, label: [...p].join(' ') })) },
-    { key: 'ground', label: 'Ground', value: state.ground, options: Object.entries(GROUNDS).map(([k, v]) => ({ value: k, swatch: [v.ground] })) },
-    { label: 'Play or pause (space)', action: () => setPlaying(!playing) },
-  ],
-  (key, value) => {
-    state[key] = value;
-    if (key === 'pair') { shown = new Map(); sides = null; } // new points: tags start afresh, exports settle again
-    remember();
-    render(); // at once, without waiting for the next frame
-  },
-);
+// ── The tool, on the page itself ──
+// Click a kanji to step it to the next one (shift: the one before).
+const toFrame = (ev) => {
+  const r = svg.getBoundingClientRect();
+  return [((ev.clientX - r.left) / r.width) * FW, ((ev.clientY - r.top) / r.height) * FH];
+};
+const hitAt = ([x, y]) => (lastScene?.hits ?? []).findIndex((h) => x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h);
+if (!thumb) {
+  svg.addEventListener('pointerdown', (ev) => {
+    const k = hitAt(toFrame(ev));
+    if (k < 0) return;
+    const list = [...state.chars], at0 = ALL.indexOf(list[k]);
+    list[k] = ALL[(at0 + (ev.shiftKey ? -1 : 1) + ALL.length) % ALL.length];
+    state.chars = list.join('');
+    shown = new Map(); sides = null;
+    remember(); render();
+  });
+  svg.addEventListener('pointermove', (ev) => { svg.style.cursor = hitAt(toFrame(ev)) >= 0 ? 'pointer' : ''; });
+}
+
+const setsFor = (n) => [...new Set([...SETS[n], state.count === n ? state.chars : SETS[n][0]])];
+const controls = () =>
+  panel.controls(
+    [
+      { key: 'count', label: 'Kanji', value: String(state.count), options: Object.keys(LAYOUTS).map((n) => ({ value: n, label: n })) },
+      { key: 'chars', label: 'Set', value: state.chars, options: setsFor(state.count).map((p) => ({ value: p, label: state.count > 4 ? `${[...p].slice(0, 4).join('')}…` : [...p].join(' ') })) },
+      { key: 'ground', label: 'Color', value: state.ground, options: Object.entries(GROUNDS).map(([k, v]) => ({ value: k, swatch: [v.ground, v.body] })) },
+      { label: 'Play or pause (space)', action: () => setPlaying(!playing) },
+    ],
+    (key, value) => {
+      if (key === 'count') { state.count = +value; state.chars = SETS[state.count][0]; layout(); controls(); }
+      else state[key] = value;
+      if (key !== 'ground') { shown = new Map(); sides = null; } // new points: tags start afresh, exports settle again
+      remember();
+      render(); // at once, without waiting for the next frame
+    },
+  );
+controls();
 
 // ── Share and export ──
 // The tags keep their sides from frame to frame, so a frame depends on the frames before it.
@@ -417,7 +574,8 @@ function settle() {
   Object.assign(state, keep);
 }
 function frameAt(t, size) {
-  if (!sides) settle();
+  // Without tags there are no sides to settle.
+  if (!sides) { if (L.tags === false) sides = Array.from({ length: N }, () => new Map()); else settle(); }
   const keep = { weight: state.weight, width: state.width, corners: state.corners, slant: state.slant };
   const f = t * FPS, i = Math.round(f);
   const prior = Math.abs(f - i) < 1e-6 ? sides[(((i - 1) % N) + N) % N] : sides[((Math.floor(f) % N) + N) % N];
@@ -433,23 +591,27 @@ function frameAt(t, size) {
 
 panel.share({
   caption: () => {
-    const [a, b] = [...state.pair];
+    const [a, b] = [...state.chars];
+    const who = state.count === 2
+      ? `Two kanji, ${[a, b].map((ch) => (MEANING[ch] ? `${ch} (${MEANING[ch]})` : ch)).join(' and ')}, are each`
+      : state.count === 1 ? `A kanji, ${a}${MEANING[a] ? ` (${MEANING[a]})` : ''}, is` : `Kanji such as ${[...state.chars].slice(0, 4).map((ch) => (MEANING[ch] ? `${ch} (${MEANING[ch]})` : ch)).join(', ')} are each`;
     return [
-      'Two kanji drawn as one line, with every point and coordinate as four axes move.',
+      `A study of a single line under change. ${who} drawn as one continuous stroke, its points and handles left visible, while weight, width, corner rounding and slant shift on their own rhythms.`,
       '',
-      `${a} (${MEANING[a]}) over ${b} (${MEANING[b]}), each a custom single line with the fewest points that keep every curve smooth. Weight, width, corners and slant each swing on their own period while every point, handle and coordinate stays on show; the set holds still at the axes’ extremes, on a black ground, close up and with other pairs.`,
-      '',
-      'Kanji: custom single-line strokes',
-      'Type: JetBrains Mono by @jetbrains',
-      'Made with: SVG',
+      'Type: an experimental variable single-line kanji, drawn on the centrelines of Noto Sans JP by @googlefonts',
+      'Coordinates: Geist Mono by @vercel',
     ].join('\n');
   },
   note: '2160 x 3840 png',
   exportImage: async () => {
     const cv = frameAt(clock(), 2160);
-    return { blob: await new Promise((r) => cv.toBlob(r, 'image/png')), name: `variable-kanji-${state.pair}-${state.ground}.png` };
+    return { blob: await new Promise((r) => cv.toBlob(r, 'image/png')), name: `variable-kanji-${state.chars}-${state.ground}.png` };
   },
 });
 
-await fontsReady(`${RO.size}px ${MONO}`, `${f1(TAG_F)}px ${MONO}`).catch(() => {});
+await fontsReady(`${f1(TAG_F)}px ${MONO}`).catch(() => {});
+// Measured again in the real face, now it has loaded.
+metricCache = new Map(); shown = new Map(); sides = null;
+render();
+if (thumb) document.documentElement.dataset.rendered = String(Date.now());
 exportable({ loop: LOOP, fps: FPS, render: frameAt });

@@ -135,7 +135,7 @@
   },
   {
     "slug": "variable-kanji",
-    "number": 4,
+    "number": 6,
     "title": "Two kanji drawn as one line, with every point and coordinate as four axes move",
     "kind": "Type",
     "year": 2026,
@@ -146,15 +146,15 @@
       "JetBrains Mono",
       "SVG"
     ],
-    "description": "龍 (dragon) over 驚 (surprise), each drawn as a single custom line with the fewest points that keep every curve smooth, as large as the frame allows. Every point, handle and coordinate stays on show while four axes move on their own periods: weight from a hairline to a heavy pen, width from 70 to 180%, corners from sharp to fully round, and slant, which gives way as the letters widen. The row of readouts below is the axes' values, not controls. The Kanji control (and ?pair= in the URL) sets any other two of the eight drawn for the piece, such as 霧 over 響 or 藍 over 鑑.",
+    "description": "Kanji drawn as single custom lines with the fewest points that keep every curve smooth: the post's 龍 (dragon) over 驚 (surprise), and a set of basic kanji such as 点 (dot), 線 (line), 曲 (curve), 直 (straight), 太 (thick) and 細 (thin). Every point, handle and coordinate stays on show while four axes move on their own periods: weight from a hairline to a heavy pen, width from 70 to 180%, corners from sharp to fully round, and slant. Every kanji stretches to fill its cell edge to edge, with tight gaps between them, so the grid reads as one solid block. It works as a tool: show one, two, four or sixteen kanji (the sixteen staggered in time so a wave of states runs through the grid), pick a set or click a kanji to step to the next, and choose a palette of vibrant pastels on black, white or another pastel.",
     "colophon": [
       [
         "Kanji",
-        "Custom single-line strokes, drawn for this piece: 龍 鶴 霧 麗 響 藍 鑑 驚."
+        "An experimental variable single-line kanji drawn for this piece on the centrelines of Noto Sans JP (SIL Open Font License 1.1): the complex 龍 鶴 霧 麗 響 藍 鑑 驚 and 67 basic kanji."
       ],
       [
         "Typeface",
-        "JetBrains Mono by JetBrains, SIL Open Font License 1.1, for the coordinates and readouts."
+        "Geist Mono by Vercel, SIL Open Font License 1.1, for the coordinates."
       ],
       [
         "Coordinates",
@@ -173,7 +173,8 @@
   },
   {
     "slug": "oval-morph",
-    "number": 5,
+    "number": 7,
+    "archived": true,
     "title": "Forty glyphs, one at a time, drawn in ovals on a grid of dots",
     "kind": "Type",
     "year": 2026,
@@ -204,7 +205,7 @@
   },
   {
     "slug": "torus-numbers",
-    "number": 6,
+    "number": 5,
     "title": "Squares on a turning torus, one warm colour a row, each counting 0 to 9",
     "kind": "3D",
     "year": 2026,
@@ -328,7 +329,7 @@
     ],
     "description": "Every station on the sixteen lines of the Paris Métro, with its town and the date it opened, set in bundles of three lanes that turn on tight right-angle arcs. Each line starts with its number in a box. The copy drifts slowly along its lanes, every strip at its own pace, and the leaders between the columns change symbol one at a time, each symbol rolling across its lane like a departure board. Every pace is rounded so the whole sheet returns to where it began after 90 seconds.",
     "slug": "metro-lanes",
-    "number": 7,
+    "number": 4,
     "title": "Paris Métro stations set in bundles of right-angle lanes",
     "kind": "Type",
     "tools": [

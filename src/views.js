@@ -40,7 +40,10 @@ export async function exportView(slug, v, kind, { name, cy, base, onProgress, do
   try {
     name = `${name ?? `${slug} ${v.id}`}${kind === 'reel' ? ' reel' : ''}.${EXT[kind]}`;
     if (kind === 'still') return await rec.still({ ex, cy, t: v.t ?? 0, name, download });
-    return await rec.video({ ex, cy, t0: v.t ?? 0, name, download, shape: kind === 'reel' ? 'reel' : 'post', onProgress });
+    // A view may set its own `bitrate` (bits/s) instead of the constant quality: for long, dense loops
+    // (the Métro's 90 s of small moving type came to 2.5 GB at QP 16, past what one Blob can hold).
+    const rate = v.bitrate ? { qp: null, bitrate: v.bitrate } : {};
+    return await rec.video({ ex, cy, t0: v.t ?? 0, name, download, shape: kind === 'reel' ? 'reel' : 'post', onProgress, ...rate });
   } finally {
     close();
   }

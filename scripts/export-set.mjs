@@ -36,7 +36,7 @@ const cropCy = (slug) => {
   return existsSync(p) ? JSON.parse(readFileSync(p, 'utf8')).cy : undefined;
 };
 const pieces = registry
-  .filter((e) => !e.draft && Number.isInteger(e.number) && viewsOf(e.slug))
+  .filter((e) => !e.draft && !e.archived && Number.isInteger(e.number) && viewsOf(e.slug))
   .filter((e) => !only.length || only.includes(e.slug))
   .sort((a, b) => a.number - b.number);
 // exports/experiments/<number>/: one folder per

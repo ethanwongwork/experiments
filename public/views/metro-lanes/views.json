@@ -1,14 +1,18 @@
 {
   "views": [
-    { "id": "hero", "label": "Drift", "params": {}, "video": true, "t": 5, "note": "Approved. 18 px names in bundles of three lanes on black, the lanes a tighter 1.1 apart (was 1.2), a 40 s seamless loop at 60 fps; the leaders roll to a new symbol every 3 to 7 s.", "moving": true }
+    { "id": "hero", "label": "Drift", "params": {}, "video": true, "t": 5, "bitrate": 40000000, "note": "White ground, each lane of a bundle in its own vibrant blue (cobalt, electric, azure). The rows drift slowly over a 90 s loop while the symbols roll quickly.", "moving": true }
   ],
   "explore": [
-    { "id": "drift-before", "label": "Drift as approved (16 px, 60 s)", "params": {"size": "16", "lead": "1.2", "loop": "60"}, "video": true, "t": 5, "note": "The version the owner approved, for comparison: 16 px, line height 1.2, a 60 s loop.", "moving": true },
+    { "id": "blue-leaders", "label": "Black copy, blue symbols", "params": {"ground": "blue-leaders"}, "video": true, "t": 5, "note": "White ground, the copy in black and only the rolling symbols in vibrant blue.", "moving": true },
+    { "id": "blue-both", "label": "Blue lanes, azure symbols", "params": {"ground": "blue-both"}, "video": true, "t": 5, "note": "Lanes in deep blues, the rolling symbols in a bright azure, so the two motions read apart.", "moving": true },
+    { "id": "black", "label": "White on black", "params": {"ground": "black"}, "video": true, "t": 5, "note": "The previous hero: white on black.", "moving": true },
+    { "id": "drift-40", "label": "Drift as approved (40 s)", "params": {"loop": "40", "symbols": "slow"}, "video": true, "t": 5, "note": "The approved Drift before this round, for comparison: a 40 s loop (median 58 px/s), symbols every 3 to 7 s.", "moving": true },
+    { "id": "quick-60", "label": "60 s, quick symbols", "params": {"loop": "60"}, "video": true, "t": 5, "note": "Between the two: the rows at a 60 s pace (median 40 px/s) with the quick symbols.", "moving": true },
+    { "id": "drift-before", "label": "Drift as approved (16 px, 60 s)", "params": {"size": "16", "lead": "1.2", "loop": "60", "symbols": "slow"}, "video": true, "t": 5, "note": "The version the owner approved, for comparison: 16 px, line height 1.2, a 60 s loop.", "moving": true },
     { "id": "lead-105", "label": "Tighter still (1.05)", "params": {"lead": "1.05"}, "video": true, "t": 5, "note": "Line height 1.05: the lanes of each bundle nearly touching.", "moving": true },
-    { "id": "loop-30", "label": "Loop 30 s", "params": {"loop": "30"}, "video": true, "t": 5, "note": "Half the approved length: the copy drifts about twice as fast as it did (median 77 px/s).", "moving": true },
-    { "id": "loop-60", "label": "Loop 60 s at 18 px", "params": {"loop": "60"}, "video": true, "t": 5, "note": "The new size and line height at the approved pace (median 40 px/s).", "moving": true },
+    { "id": "loop-30", "label": "Loop 30 s", "params": {"loop": "30"}, "video": true, "t": 5, "note": "A 30 s loop: the rows about three times as fast as the new hero (median 77 px/s).", "moving": true },
     { "id": "size-14", "label": "14 px, as before", "params": {"size": "14"}, "video": true, "t": 5, "note": "The previous size: more copy, smaller names.", "moving": true },
-    { "id": "loop-120", "label": "Loop 120 s", "params": {"loop": "120"}, "video": true, "t": 5, "note": "The draft's pace (median 20 px/s), but a two-minute reel.", "moving": true },
+    { "id": "loop-120", "label": "Loop 120 s", "params": {"loop": "120"}, "video": true, "t": 5, "note": "A two-minute loop: the rows slower still (median 20 px/s), with the quick symbols.", "moving": true },
     { "id": "leaders-creep", "label": "Leaders creep", "params": {"leader": "creep"}, "video": true, "t": 5, "note": "No symbol changes: the leaders' symbols slide along a little faster than the copy, like conveyors.", "moving": true },
     { "id": "leaders-still", "label": "Leaders still", "params": {"leader": "still"}, "video": true, "t": 5, "note": "Only the drift: every leader keeps its symbol.", "moving": true }
   ]

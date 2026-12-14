@@ -170,6 +170,18 @@ body {
   gap: 2px;
 }
 
+.g-cap-draft {
+  display: grid;
+  gap: 6px;
+}
+
+.g-cap-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ui-space);
+}
+
 .g-caption {
   margin: 0;
   font: inherit;

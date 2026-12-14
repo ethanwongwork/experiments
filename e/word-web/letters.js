@@ -326,39 +326,38 @@ export class Sheet {
     return lay.ink;
   }
   /**
-   * Draws a label in a colour that changes every frame, without caching a tinted sheet per
-   * colour: the white letters go into a scratch canvas the letter's size, are filled with the
-   * colour there, and that is copied in.
+   * Draws a label in a colour that changes every frame. Letters are set as live text, so the
+   * colour is just the fill: nothing is cached per colour.
    */
   drawLive(x, lay, cx, cy, color) {
-    const T = x.getTransform(), sc = Math.hypot(T.a, T.b);
-    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-    for (const { g, x: px } of lay.parts) {
-      const dx = cx + px - lay.cx, dy = cy - lay.cy - g.a * lay.s;
-      (x0 = Math.min(x0, dx)), (y0 = Math.min(y0, dy)), (x1 = Math.max(x1, dx + g.w * lay.s)), (y1 = Math.max(y1, dy + g.h * lay.s));
-    }
-    const X0 = Math.floor(x0 * sc + T.e) - 1, Y0 = Math.floor(y0 * sc + T.f) - 1;
-    const w = Math.ceil(x1 * sc + T.e) + 1 - X0, h = Math.ceil(y1 * sc + T.f) + 1 - Y0;
-    const c = (this.scratch ??= document.createElement('canvas'));
-    if (c.width < w || c.height < h) (c.width = Math.max(c.width, w)), (c.height = Math.max(c.height, h));
-    const s = (this.sx ??= c.getContext('2d', { colorSpace: 'display-p3' }));
-    s.setTransform(1, 0, 0, 1, 0, 0);
-    s.globalCompositeOperation = 'source-over';
-    s.clearRect(0, 0, w, h);
-    s.setTransform(sc, 0, 0, sc, T.e - X0, T.f - Y0);
-    this.draw(s, lay, cx, cy, '#ffffff');
-    s.setTransform(1, 0, 0, 1, 0, 0);
-    s.globalCompositeOperation = 'source-in';
-    s.fillStyle = color;
-    s.fillRect(0, 0, w, h);
-    x.save();
-    x.setTransform(1, 0, 0, 1, 0, 0);
-    x.drawImage(c, 0, 0, w, h, X0, Y0, w, h);
-    x.restore();
+    this.draw(x, lay, cx, cy, color);
   }
+  /**
+   * Draws a label as vector text from the typeface itself (2026-12-12), placed by the sheet's
+   * metrics, so letters stay sharp at any size and never blur from scaling a bitmap. The sheet
+   * image is kept only for measuring the ink (ink()). Falls back to the bitmap without a font.
+   */
   draw(x, lay, cx, cy, color, k = 1) {
-    const img = this.tint(color);
     const s = lay.s * k;
+    if (this.face.font) {
+      x.save();
+      x.font = this.face.font;
+      x.fillStyle = color;
+      x.textBaseline = 'alphabetic';
+      x.textAlign = 'left';
+      for (const { g, x: px } of lay.parts) {
+        const dx = cx + (px - lay.cx) * k;
+        const dy = cy - lay.cy * k - g.a * s;
+        x.save();
+        x.translate(dx - g.l * s, dy + g.a * s);
+        x.scale(s, s);
+        x.fillText(g.ch, 0, 0);
+        x.restore();
+      }
+      x.restore();
+      return;
+    }
+    const img = this.tint(color);
     for (const { g, x: px } of lay.parts) {
       const dx = cx + (px - lay.cx) * k;
       const dy = cy - lay.cy * k - g.a * s;

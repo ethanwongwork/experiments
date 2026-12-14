@@ -179,7 +179,7 @@ export function sheet(v, W, H) {
       }
       const C = x, want = (1.5 + 4.5 * hash(laneNo, 5)) * 4 * v.speed;
       const turns = v.speed > 0 ? Math.max(1, Math.round((want * LOOP) / C)) : 0;
-      strips.push({ P, a, Lb, C, els, turns, want, speed: (turns * C) / LOOP });
+      strips.push({ P, a, Lb, C, els, turns, want, speed: (turns * C) / LOOP, lane: laneNo - 1 });
     }
   }
 
@@ -188,12 +188,12 @@ export function sheet(v, W, H) {
   // and after the last change of the loop it is back to the symbol it began with.
   const SYMS = (el) => {
     if (el.syms) return el.syms;
-    const per = 3 + 4 * hash(el.id, 1), n = Math.max(1, Math.round(LOOP / per));
+    const [p0, p1] = v.symPer ?? [3, 7], per = Math.max(p0 + (p1 - p0) * hash(el.id, 1), (el.w + WIPE.W) / WIPE.v + 0.4), n = Math.max(1, Math.round(LOOP / per));
     const list = [el.sym];
     for (let k = 1; k < n; k++) { let s, q = 0; do s = ALL[Math.floor(hash(el.id, 40 + k * 7 + q++) * ALL.length)]; while (s === list[k - 1]); list.push(s); }
     return (el.syms = { list, per: LOOP / n, ph: hash(el.id, 2) * (LOOP / n) * 0.9 });
   };
-  const WIPE = { v: 48, W: 0.8 * size };
+  const WIPE = { v: v.wipeV ?? 48, W: 0.8 * size };
   const ADV = (sym) => wOf(sym);
   const leadGlyphs = (sym, w) => { const gid = leadGid(sym), ws = leadW(sym), out = []; for (let x = 0; x + ws - TRK <= w + 1e-6; x += ws) out.push([gid, x]); return out; };
   function wipeState(el, t) {
@@ -288,19 +288,24 @@ export function sheet(v, W, H) {
   // a glyph fades by its own ink edges, so with a margin no glyph is ever cut by it
   const fadeInk = (x, gid, Lb) => { if (!FADE) return 1; const B = bb(gid); const a = x + B.x0 * sc, b = x + B.x1 * sc; return clamp01(a / FADE) * clamp01((Lb - b) / FADE); };
 
-  /** Draws the sheet at time t into ctx, whose canvas is `k` px per frame px; ground and ink are colours. */
+  /**
+   * Draws the sheet at time t into ctx, whose canvas is `k` px per frame px. ground is a colour; ink
+   * a colour, or { rows: [colours, one a lane, in turn], lead: colour for the leaders (optional) }.
+   */
   function draw(ctx, t, k, ground = '#000', ink = '#fff') {
+    const rows = typeof ink === 'string' ? [ink] : ink.rows, leadInk = typeof ink === 'string' ? null : ink.lead;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalAlpha = 1;
     ctx.fillStyle = ground;
     ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
-    ctx.fillStyle = ink; ctx.strokeStyle = ink;
     const tm = mod(t, LOOP);
     for (const st of strips) {
-      const u = st.speed * tm, P = st.P;
+      const u = st.speed * tm, P = st.P, rowInk = rows[st.lane % rows.length];
+      ctx.fillStyle = rowInk; ctx.strokeStyle = rowInk;
       for (const el of st.els) {
         const xp = mod(el.x + u + delta, st.C) - delta;
         if (xp > st.Lb || xp + el.w < 0) continue;
+        if (leadInk) ctx.fillStyle = el.k === 'lead' ? leadInk : rowInk;
         const s = st.a + xp, edge = FADE ? xp < FADE || xp + el.w > st.Lb - FADE : xp < 0 || xp + el.w > st.Lb;
         if (el.k === 'box') {
           const al = fadeAt(xp + el.w / 2, st.Lb); if (al <= 0) continue;
@@ -310,7 +315,10 @@ export function sheet(v, W, H) {
           else { ctx.setTransform(k, 0, 0, k, 0, 0); ctx.stroke(boxOutline(P, s, s + el.w)); }
           continue;
         }
-        if (el.k === 'lead') { const list = leadList(el, t); if (list) { ctx.setTransform(k, 0, 0, k, 0, 0); drawLeadList(ctx, P, s, xp, st.Lb, list); continue; } }
+        if (el.k === 'lead') {
+          const list = leadList(el, t);
+          if (list) { ctx.setTransform(k, 0, 0, k, 0, 0); drawLeadList(ctx, P, s, xp, st.Lb, list); continue; }
+        }
         let glyphs, key;
         if (el.k === 'run') { glyphs = el.g || (el.g = glyphsOf(el.r)); key = el.r; }
         else { key = el.sym + '|' + Math.round(el.w * 10); glyphs = el.gs?.[key] || ((el.gs ||= {})[key] = leadGlyphs(el.sym, el.w)); }

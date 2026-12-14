@@ -34,8 +34,7 @@
       "electro",
       "honorific",
       "pseudo",
-      "hippopoto",
-      "pal-letters"
+      "hippopoto"
     ],
     "alts": [
       {
@@ -56,10 +55,11 @@
     ]
   },
   "torus-numbers": {
-    "as": "carousel",
-    "ratio": 1.3333,
+    "as": "reel",
     "cy": 0.4453,
-    "slides": []
+    "slides": [
+      "hero"
+    ]
   },
   "system-inspector": {
     "as": "carousel",
@@ -85,7 +85,7 @@
   "variable-kanji": {
     "as": "reel",
     "slides": [
-      "ease-out-more"
+      "hero"
     ]
   },
   "metro-lanes": {

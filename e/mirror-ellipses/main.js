@@ -352,9 +352,7 @@ function still() {
 }
 panel.share({
   caption: () => [
-    'Lowercase e’s stretched into ellipses, flowing from a center and mirrored four ways',
-    '',
-    'Each e is stretched to fill an ellipse that flows along a spoke out of the center, growing from nothing as it leaves the eye and shrinking away at the rim. One quadrant is drawn from a rule and its layout reflected or turned into the other three, but no glyph is ever mirrored. Everything moves to the tempo of Automatic by Hikaru Utada: the lens steps on every beat, and in the rest every column keeps its own time, running in, out or against its neighbours, swelling as it surges. The set varies the spokes: a lens, straight spokes, petals, an inhale, counterflow and a whirl.',
+    'A study in radial motion and symmetry. Small ellipses emerge from a central point, travel outward along spokes and dissolve at the edge of the frame, one quadrant reflected into four while every form stays upright. Keeping that structure fixed, I explored rhythm, easing, direction and speed, and how small shifts in timing change whether the field reads as breathing, blinking or turning.',
     '',
     'Type: Atkinson Hyperlegible Next by @brailleinstitute',
     'Made with: Canvas 2D',

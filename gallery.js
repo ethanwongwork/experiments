@@ -16,7 +16,7 @@ const tabs = document.querySelector('.g-tabs');
 const nn = (n) => String(n).padStart(2, '0');
 
 // ── Data ──
-const pieces = experiments.filter((e) => !e.draft && Number.isInteger(e.number)).sort((a, b) => b.number - a.number);
+const pieces = experiments.filter((e) => !e.draft && !e.archived && Number.isInteger(e.number)).sort((a, b) => b.number - a.number);
 const sets = {};
 const setOf = (slug) =>
   (sets[slug] ??= fetch(`./views/${slug}/views.json`)
@@ -430,8 +430,18 @@ function versionPopup(proj, i, picks, onDone) {
         </div>`
             : ''
         }
+        ${proj.outside ? '' : '<div class="g-cap-draft"><div class="g-cap-head"><b>Caption draft</b></div><pre class="g-caption g-soft">Reading the caption…</pre></div>'}
         <div class="g-side-foot"><a class="g-link" href="${v.href ?? `./e/${e.slug}/?${new URLSearchParams(v.params ?? {})}`}" target="_blank">Open with its controls ↗</a><span class="g-saved g-soft" aria-live="polite"></span></div>
       </aside>`;
+    // The post's caption as drafted on the piece's page, so it can be read (and copied) beside the work.
+    const cap = box.querySelector('.g-cap-draft');
+    if (cap) {
+      cap.querySelector('.g-cap-head').append(captionButton(e.slug));
+      captionOf(e.slug).then((c) => {
+        const pre = cap.querySelector('.g-caption');
+        if (pre && box.contains(pre)) (pre.textContent = c || 'No caption yet.'), pre.classList.toggle('g-soft', !c);
+      });
+    }
     const text = box.querySelector('.g-feedback');
     text.oninput = () => {
       const next = { ...picks[key], note: text.value, at: new Date().toISOString() };

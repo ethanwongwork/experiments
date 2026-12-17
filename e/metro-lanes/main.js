@@ -16,6 +16,17 @@ const MARGINS = {
   bleed: { label: 'Bleed', margin: -1.5, fade: 0 }, // the lanes run off every edge, cut by the frame
   tight: { label: 'Tight', margin: 0.15, fade: 0.5 }, // a hair of black, the copy fading in over half an em
   space: { label: 'Word space', margin: 0.25, fade: 1 }, // the draft's: a word space, fading over an em
+  // Owner, 2026-12-14: the copy right to the frame's edge, and no fade: each glyph grows in place
+  // over 0.6 em where its lane comes in, and shrinks away where it leaves.
+  edge: { label: 'Edge', margin: 0, fade: 0.6, grow: true },
+  // Owner, 2026-12-15: letters must not fade or grow in. The lanes run on past the frame, so the copy
+  // slides in from beyond the edge, cut cleanly by it, with nothing appearing in place.
+  past: { label: 'Past the edge', margin: -1.5, fade: 0 },
+  // Owner, 2026-12-15: the fade is fine, but no line cropped: whole bundles fit the frame, and a lane
+  // ends (fading over half an em) only where it has to leave it.
+  fit: { label: 'Fit', margin: 0.2, fade: 0.5, fit: true },
+  // Owner, 2026-12-16: the same margin all round, and only a very short fade.
+  even: { label: 'Even', margin: 0.6, fade: 0.25, fit: true },
 };
 const LEADERS = { roll: 'Roll', creep: 'Creep', still: 'Still' };
 // Blue (owner, 2026-12-14): white ground, each lane of a bundle in its own vibrant blue (deep cobalt,
@@ -28,7 +39,40 @@ const GROUNDS = {
   blue: ['#ffffff', { rows: BLUES }],
   'blue-leaders': ['#ffffff', { rows: ['#000000'], lead: '#1238ff' }],
   'blue-both': ['#ffffff', { rows: ['#0a1cff', '#2a3fd6', '#1c2fa8'], lead: '#00a2ff' }],
+  // Cascade (owner, 2026-12-14/16): every lane its own shade, from one end of a wide ramp at the top
+  // right to the other at the bottom left, and each change of a leader's symbol sends a new shade
+  // near its lane's along the copy after it (see lanes.js), so the colours keep cascading.
+  cascade: ['#ffffff', { shades: ramp(48, ['#8a00ff', '#3a00ff', '#0018ff', '#0070ff', '#00a8ff']), spread: 0.5 }],
+  // Grounds to try (owner, 2026-12-16): all blue, indigo and violet, vibrant and high contrast.
+  'cascade-night': ['#0a0030', { shades: ramp(48, ['#ff5cf0', '#b46bff', '#7b8cff', '#40c8ff', '#7ffcff']), spread: 0.5 }],
+  'cascade-indigo': ['#1d00a8', { shades: ramp(48, ['#ff8af2', '#d6b0ff', '#ffffff', '#9fe8ff', '#3fe0ff']), spread: 0.5 }],
+  'cascade-violet': ['#5a00f0', { shades: ramp(48, ['#ffb0f6', '#ffffff', '#b8f4ff', '#5cf0ff', '#00ffe0']), spread: 0.5 }],
+  'cascade-ultra': ['#0022ff', { shades: ramp(48, ['#ff9cf5', '#ffd6ff', '#ffffff', '#a8ffff', '#4dfff0']), spread: 0.5 }],
+  // Black copy, blue symbols (owner, 2026-12-16: the favourite, with its tight margins), explored:
+  // a more vibrant single blue, and symbols that move through a purple-indigo-blue ramp as they change.
+  'leaders-electric': ['#ffffff', { rows: ['#000000'], lead: '#0a2dff' }],
+  'leaders-ultra': ['#ffffff', { rows: ['#000000'], lead: '#2a00ff' }],
+  'leaders-cascade': ['#ffffff', { shades: ramp(48, ['#8a00ff', '#4a00ff', '#1400ff', '#0036ff', '#0068ff']), spread: 0.5, leadOnly: true, copy: '#000000' }],
+  'leaders-cycle': ['#ffffff', { shades: ramp(48, ['#8a00ff', '#4a00ff', '#1400ff', '#0036ff', '#0068ff']), cycle: 3, wave: 1, leadOnly: true, copy: '#000000' }],
+  'leaders-cycle-indigo': ['#ffffff', { shades: ramp(48, ['#6200ff', '#2a00ff', '#0030ff']), cycle: 2, wave: 1, leadOnly: true, copy: '#000000' }],
+  // Owner, 2026-12-16: every symbol in a run a different colour, purple through indigo to blue and
+  // back along the run, the whole gradient moving on at each change; the copy stays black.
+  'leaders-chars': ['#ffffff', { shades: ramp(48, ['#9a00ff', '#5a00ff', '#2200ff', '#0030ff', '#0070ff']), cycle: 3, wave: 1, span: 120, leadOnly: true, copy: '#000000' }],
+  'cascade-lilac': ['#e4dcff', { shades: ramp(48, ['#b000e8', '#6a00ff', '#2a00ff', '#0040ff', '#0088ff']), spread: 0.5 }],
 };
+/**
+ * n colours through saturated sRGB stops, mixed in linear light so no step goes grey or muddy.
+ */
+function ramp(n, stops) {
+  const STOPS = stops.map((h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)));
+  const lin = (c) => ((c /= 255) <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+  const enc = (c) => Math.round(255 * (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055));
+  return Array.from({ length: n }, (_, i) => {
+    const x = (i / (n - 1)) * (STOPS.length - 1), j = Math.min(STOPS.length - 2, Math.floor(x)), f = x - j;
+    const rgb = STOPS[j].map((c, k) => enc(lin(c) + (lin(STOPS[j + 1][k]) - lin(c)) * f));
+    return `#${rgb.map((c) => c.toString(16).padStart(2, '0')).join('')}`;
+  });
+}
 const LOOPS = ['30', '40', '60', '90', '120'];
 const PACES = { slow: 'Slow', quick: 'Quick' };
 // Line height, as a multiple of the size: the space from one lane of a bundle to the next.
@@ -38,7 +82,7 @@ const LEADS = ['1.05', '1.1', '1.2'];
 // Owner, 2026-12-13: the rows moved too fast but the symbols could be quicker, for a contrast: a 90 s
 // loop halves the drift (median 25 px/s against 58), and the leaders change every 1.2 to 2.4 s with a
 // wipe three and a half times as fast. ?loop=40&symbols=slow is the approved Drift as it was.
-const DEFAULTS = { size: '18', lead: '1.1', margin: 'tight', leader: 'roll', ground: 'blue', loop: '90', symbols: 'quick' };
+const DEFAULTS = { size: '18', lead: '1.1', margin: 'tight', leader: 'roll', ground: 'leaders-chars', loop: '90', symbols: 'quick' };
 const CHOICES = { size: SIZES, lead: LEADS, margin: Object.keys(MARGINS), leader: Object.keys(LEADERS), ground: Object.keys(GROUNDS), loop: LOOPS, symbols: Object.keys(PACES) };
 const query = new URLSearchParams(location.search);
 const state = { ...DEFAULTS };
@@ -62,7 +106,7 @@ let S = null;
 const make = () => {
   const m = MARGINS[state.margin];
   LOOP = +state.loop;
-  S = sheet({ ...BASE, lead: +state.lead, loop: LOOP, size: +state.size, margin: m.margin, fade: m.fade, leader: state.leader, ...(state.symbols === 'quick' ? { symPer: [1.2, 2.4], wipeV: 170 } : {}) }, W, H);
+  S = sheet({ ...BASE, lead: +state.lead, loop: LOOP, size: +state.size, margin: m.margin, fade: m.fade, grow: m.grow, fit: m.fit, leader: state.leader, ...(state.symbols === 'quick' ? { symPer: [1.2, 2.4], wipeV: 170 } : {}) }, W, H);
 };
 make();
 const GUIDES = guidesOn();
@@ -124,7 +168,7 @@ addEventListener('keydown', (e) => {
 
 panel.share({
   caption: () => [
-    'A study of a city’s stations as moving text. Every station of the Paris Métro, with its town and opening date, runs along bundles of lanes that turn on tight right angles, the copy drifting slowly while the symbols between them roll quickly, like a departure board.',
+    'Trying to make a whole city’s stations move like a departure board. Every station of the Paris Métro, with its town and opening date, runs along bundles of lanes that turn on tight right angles; the names drift slowly while the symbols between them keep rolling over, each one a different shade from purple to blue.',
     '',
     `Type: ${F.name.replace(/ Regular$/, '')} by @elementtype`,
     'Copy: List of Paris Métro stations, Wikipedia',
@@ -139,7 +183,7 @@ const controls = panel.controls(
     { key: 'leader', label: 'Leaders', value: state.leader, options: Object.entries(LEADERS).map(([value, label]) => ({ value, label })) },
     { key: 'loop', label: 'Loop', value: state.loop, options: LOOPS.map((s) => ({ value: s, label: `${s} s` })) },
     { key: 'symbols', label: 'Symbols', value: state.symbols, options: Object.entries(PACES).map(([value, label]) => ({ value, label })) },
-    { key: 'ground', label: 'Ground', value: state.ground, options: Object.entries(GROUNDS).map(([value, [g, ink]]) => ({ value, swatch: [g, typeof ink === 'string' ? ink : ink.lead ?? ink.rows[0]] })) },
+    { key: 'ground', label: 'Ground', value: state.ground, options: Object.entries(GROUNDS).map(([value, [g, ink]]) => ({ value, swatch: [g, typeof ink === 'string' ? ink : ink.lead ?? ink.rows?.[0] ?? ink.shades[20]] })) },
     { key: 'play', label: 'Play', value: playing ? 'play' : 'pause', options: ['play', 'pause'] },
   ],
   (key, value) => {

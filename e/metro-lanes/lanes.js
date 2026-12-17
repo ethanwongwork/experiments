@@ -65,9 +65,9 @@ function lanePath(way, Rc, d) {
   return p;
 }
 // Staircase running right then down with step s; copy k is moved by k·(−Q, +Q), so neighbours sit one bundle apart.
-function stairs(box, s, Q, k) {
+function stairs(box, s, Q, k, org) {
   const [L, T, R, B] = box;
-  let x = (L + R) / 2 - k * Q, y = (T + B) / 2 + k * Q;
+  let x = (org ? org[0] : (L + R) / 2) - k * Q, y = (org ? org[1] : (T + B) / 2) + k * Q;
   while (x > L - 2 * s && y > T - 2 * s) { x -= s; y -= s; }
   const way = [[x - s, y]];
   while (x < R + 2 * s && y < B + 2 * s) { way.push([x, y]); y += s; way.push([x, y]); x += s; }
@@ -81,15 +81,38 @@ function stairs(box, s, Q, k) {
 export function build(v, W, H) {
   const size = v.size, sc = size / F.upm;
   const asc = F.yMax * sc, desc = -F.yMin * sc, h = (asc + desc) / 2, mid = (asc - desc) / 2;
-  const pitch = size * v.lead, space = F.layouts[' '][0] * sc, m = v.margin * size;
-  const box = [m, m, W - m, H - m];
-  const N = v.lanes, Hb = ((N - 1) / 2) * pitch + h;
-  const gap = space; // between bundles: one word space of clear paper beyond the leading
-  const Q = 2 * Hb + gap + (pitch - 2 * h);
+  let pitch = size * v.lead; const space = F.layouts[' '][0] * sc, m = v.margin * size;
+  const N = v.lanes; let Hb = ((N - 1) / 2) * pitch + h;
+  let box = [m, m, W - m, H - m];
+  let gap = space; // between bundles: one word space of clear paper beyond the leading
+  let Q = 2 * Hb + gap + (pitch - 2 * h), org = null;
+  // v.fit (owner, 2026-12-15/16): no lane cut along its length by the frame, and the same margin on
+  // all four sides. The leading (within ±3%) and the space between bundles (0.6 to 1.6 word spaces)
+  // are eased until a whole number of bundles fills the width and the height with equal margins as
+  // near v.margin as can be; the bundle grid is then set flush to that box, so every lane along an
+  // edge is whole, and lanes end (fading over the same short distance) only where they leave it.
+  if (v.fit) {
+    const p0 = pitch;
+    let best = null;
+    for (let pf = 0.97; pf <= 1.0301; pf += 0.0025) {
+      const pt = p0 * pf, hb = ((N - 1) / 2) * pt + h, lo = 2 * hb + pt - 2 * h;
+      for (let g = 0.6 * space; g <= 1.6 * space; g += 0.01 * space) {
+        const q = lo + g, span = (n) => (n - 1) * q + 2 * hb;
+        const nW = Math.floor((W - 2 * m - 2 * hb) / q) + 1, nH = Math.floor((H - 2 * m - 2 * hb) / q) + 1;
+        const mx = (W - span(nW)) / 2, my = (H - span(nH)) / 2;
+        const cost = 8 * Math.abs(mx - my) + Math.abs(mx - m) + Math.abs(my - m) + 0.3 * Math.abs(g - space) + 20 * Math.abs(pf - 1);
+        if (!best || cost < best.cost) best = { cost, g, q, mx, my, pt, hb };
+      }
+    }
+    pitch = best.pt; Hb = best.hb; gap = best.g; Q = best.q;
+    box = [best.mx - 0.5, best.my - 0.5, W - best.mx + 0.5, H - best.my + 0.5];
+    org = [best.mx + Hb, best.my + Hb]; // a vertical run's and a horizontal run's centre, flush to the box
+    if (typeof window !== 'undefined') window.__fit = { mx: best.mx, my: best.my, lead: best.pt / size, gap: best.g / space };
+  }
   const Rc = ((N - 1) / 2) * pitch + h + v.corner * size; // inner lane turns on (ink half height + corner) em
   const routes = [];
   const s = v.step * Q, K = Math.ceil(Math.max(W, H) / Q) + v.step * 2 + 4;
-  for (let k = -K; k <= K; k++) routes.push(stairs(box, s, Q, k));
+  for (let k = -K; k <= K; k++) routes.push(stairs(box, s, Q, k, org));
   const lanes = [];
   for (const w of routes) {
     let sgn = 1; // outside of the first turn reads first
@@ -263,7 +286,7 @@ export function sheet(v, W, H) {
     for (let i = 0; i <= n; i++) { const s = fwd ? lo + ((hi - lo) * i) / n : hi - ((hi - lo) * i) / n; P.at(s, O);
       const X = O.x + O.nx * y, Y = O.y + O.ny * y; i || join ? p2.lineTo(X, Y) : p2.moveTo(X, Y); }
   }
-  function boxOutline(P, s0, s1) { const p2 = new Path2D(), k = L.h - boxLW / 2; addSpan(p2, P, s0, s1, k, 0.5, false); addSpan(p2, P, s1, s0, -k, 0.5, true); p2.closePath(); return p2; }
+  function boxOutline(P, s0, s1, hs = 1) { const p2 = new Path2D(), k = (L.h - boxLW / 2) * hs; addSpan(p2, P, s0, s1, k, 0.5, false); addSpan(p2, P, s1, s0, -k, 0.5, true); p2.closePath(); return p2; }
   const localCache = new Map();
   function localPath(key, glyphs) {
     let p2 = localCache.get(key); if (p2) return p2;
@@ -272,18 +295,59 @@ export function sheet(v, W, H) {
     localCache.set(key, p2); return p2;
   }
   const boxLocal = new Map();
-  function boxPath(w) { const k = Math.round(w * 100); let p2 = boxLocal.get(k); if (p2) return p2; const y = L.h - boxLW / 2; p2 = new Path2D(); p2.rect(0, -y, w, 2 * y); boxLocal.set(k, p2); return p2; }
+  function boxPath(w, hs = 1) { const k = Math.round(w * 100) + '|' + Math.round(hs * 100); let p2 = boxLocal.get(k); if (p2) return p2; const y = (L.h - boxLW / 2) * hs; p2 = new Path2D(); p2.rect(0, -y, w, 2 * y); boxLocal.set(k, p2); return p2; }
   const glyphsOf = (r) => { const out = []; for (let g = 0; g < r[1].length; g += 2) out.push([r[1][g], r[1][g + 1] * sc]); return out; };
-  function drawLeadList(ctx, P, s, xp, Lb, list) {
-    let full = null;
-    for (const [gid, x, sig, dy, a, adv] of list) {
-      const al = a * fadeInk(xp + x, gid, Lb);
-      if (al <= 0.002) continue;
-      if (al >= 0.998) { full ||= new Path2D(); addGlyph(full, P, s, gid, x / sc, sig, dy); }
-      else { const p2 = new Path2D(); addGlyph(p2, P, s, gid, x / sc, sig, dy); ctx.globalAlpha = al; ctx.fill(p2); }
+  // v.grow (owner, 2026-12-14): at a strip's ends a glyph grows in place from nothing as it comes
+  // in, and shrinks away as it leaves, instead of fading: no transparency at the edges.
+  const GROW = !!v.grow;
+  const smooth01 = (x) => x * x * (3 - 2 * x);
+  // `colourAt(x)` (x px from the leader's start) colours each glyph, for the cascade; else the fill as set.
+  function drawLeadList(ctx, P, s, xp, Lb, list, colourAt) {
+    const full = new Map();
+    for (const [gid, x, sig, dy, a] of list) {
+      const e = fadeInk(xp + x, gid, Lb);
+      const al = GROW ? a : a * e, sg = GROW ? sig * smooth01(e) : sig;
+      if (al <= 0.002 || sg <= 0.01) continue;
+      const col = colourAt ? colourAt(x) : '';
+      if (al >= 0.998) { let p2 = full.get(col); if (!p2) full.set(col, (p2 = new Path2D())); addGlyph(p2, P, s, gid, x / sc, sg, dy); }
+      else { const p2 = new Path2D(); addGlyph(p2, P, s, gid, x / sc, sg, dy); ctx.globalAlpha = al; if (col) ctx.fillStyle = col; ctx.fill(p2); }
     }
-    if (full) { ctx.globalAlpha = 1; ctx.fill(full); }
+    ctx.globalAlpha = 1;
+    for (const [col, p2] of full) { if (col) ctx.fillStyle = col; ctx.fill(p2); }
   }
+
+  // ---------- the cascade (owner, 2026-12-14) ----------
+  // Every lane has its own shade on a ramp from the top right (t 0) to the bottom left (t 1). Each
+  // time a leader changes symbol it takes a new shade near its lane's, and that shade runs on from
+  // it at the wipe's own speed, through the leader and on along the copy after it, until the next
+  // leader's: each stretch of copy is coloured by the leader before it, a moment late by its
+  // distance. The shades are set by each change in the loop, so the cascade loops with it.
+  let laneLo = Infinity, laneHi = -Infinity;
+  for (const st of strips) { laneLo = Math.min(laneLo, st.lane); laneHi = Math.max(laneHi, st.lane); }
+  for (const st of strips) {
+    st.laneT = laneHi > laneLo ? (st.lane - laneLo) / (laneHi - laneLo) : 0;
+    const leads = st.els.filter((e) => e.k === 'lead');
+    for (const el of st.els) {
+      let best = null, bd = Infinity;
+      for (const ld of leads) { const d = mod(el.x - ld.x, st.C); if (d < bd) { bd = d; best = ld; } }
+      el.lead = best; el.dl = best ? bd : 0;
+    }
+  }
+  /** The shade (0–1 on the ramp) at `D` px past leader `ld`'s start, in strip st, at time t. */
+  // c.cycle (owner, 2026-12-16): instead of a shade near its lane's, each change steps a leader on
+  // along the ramp and back (purple to indigo to blue and back), c.cycle times a loop, offset by
+  // the lane's place on the diagonal so the steps run across the frame as a wave.
+  function shadeAt(st, ld, D, t, c) {
+    if (!ld) return st.laneT;
+    const S = SYMS(ld), n = S.list.length;
+    if (n < 2) return st.laneT;
+    const tt = mod(t - D / WIPE.v, LOOP), kk = mod(Math.floor((tt + S.ph) / S.per), n);
+    // c.span (owner, 2026-12-16): every character of a run of symbols its own colour, the ramp running
+    // along the run there and back over c.span px, and moving on with each change.
+    if (c.cycle) { const x = mod(st.laneT * (c.wave ?? 1) + (c.cycle * kk) / n + (c.span ? D / c.span : 0), 1); return 1 - Math.abs(2 * x - 1); }
+    return clamp01(st.laneT + (hash(ld.id, 300 + kk) - 0.5) * c.spread);
+  }
+
   const fadeAt = (xc, Lb) => (FADE ? clamp01(xc / FADE) * clamp01((Lb - xc) / FADE) : 1);
   // a glyph fades by its own ink edges, so with a margin no glyph is ever cut by it
   const fadeInk = (x, gid, Lb) => { if (!FADE) return 1; const B = bb(gid); const a = x + B.x0 * sc, b = x + B.x1 * sc; return clamp01(a / FADE) * clamp01((Lb - b) / FADE); };
@@ -293,7 +357,13 @@ export function sheet(v, W, H) {
    * a colour, or { rows: [colours, one a lane, in turn], lead: colour for the leaders (optional) }.
    */
   function draw(ctx, t, k, ground = '#000', ink = '#fff') {
-    const rows = typeof ink === 'string' ? [ink] : ink.rows, leadInk = typeof ink === 'string' ? null : ink.lead;
+    // ink: a colour; { rows, lead }; or { shades: [colours along the ramp], spread } for the cascade.
+    const casc = typeof ink === 'object' && ink.shades ? ink : null;
+    // casc.leadOnly (owner, 2026-12-16): only the symbols take the ramp; the copy stays in casc.copy.
+    const cc = casc && !casc.leadOnly ? casc : null;
+    const rows = typeof ink === 'string' ? [ink] : casc ? [casc.copy ?? casc.shades[0]] : ink.rows, leadInk = typeof ink === 'string' || casc ? null : ink.lead;
+    const NS = casc ? casc.shades.length - 1 : 0;
+    const shadeOf = (st, ld, D) => casc.shades[Math.round(shadeAt(st, ld, D, t, casc) * NS)];
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalAlpha = 1;
     ctx.fillStyle = ground;
@@ -308,22 +378,32 @@ export function sheet(v, W, H) {
         if (leadInk) ctx.fillStyle = el.k === 'lead' ? leadInk : rowInk;
         const s = st.a + xp, edge = FADE ? xp < FADE || xp + el.w > st.Lb - FADE : xp < 0 || xp + el.w > st.Lb;
         if (el.k === 'box') {
-          const al = fadeAt(xp + el.w / 2, st.Lb); if (al <= 0) continue;
-          ctx.globalAlpha = al; ctx.lineWidth = boxLW;
-          const g0 = P.seg(s), g1 = P.seg(s + el.w);
-          if (g0 === g1 && g0.t === 0) { P.at(s, O); ctx.setTransform(k * g0.tx, k * g0.ty, k * O.nx, k * O.ny, k * O.x, k * O.y); ctx.stroke(boxPath(el.w)); }
-          else { ctx.setTransform(k, 0, 0, k, 0, 0); ctx.stroke(boxOutline(P, s, s + el.w)); }
+          const e = fadeAt(xp + el.w / 2, st.Lb); if (e <= 0) continue;
+          const sg = GROW ? smooth01(e) : 1, w = el.w * sg, s0 = s + (el.w - w) / 2;
+          if (sg <= 0.01) continue;
+          ctx.globalAlpha = GROW ? 1 : e; ctx.lineWidth = boxLW;
+          if (cc) ctx.strokeStyle = shadeOf(st, el.lead, el.dl + el.w / 2);
+          const g0 = P.seg(s0), g1 = P.seg(s0 + w);
+          if (g0 === g1 && g0.t === 0) { P.at(s0, O); ctx.setTransform(k * g0.tx, k * g0.ty, k * O.nx, k * O.ny, k * O.x, k * O.y); ctx.stroke(boxPath(w, sg)); }
+          else { ctx.setTransform(k, 0, 0, k, 0, 0); ctx.stroke(boxOutline(P, s0, s0 + w, sg)); }
+          ctx.globalAlpha = 1;
           continue;
         }
         if (el.k === 'lead') {
           const list = leadList(el, t);
-          if (list) { ctx.setTransform(k, 0, 0, k, 0, 0); drawLeadList(ctx, P, s, xp, st.Lb, list); continue; }
+          if (list) { ctx.setTransform(k, 0, 0, k, 0, 0); drawLeadList(ctx, P, s, xp, st.Lb, list, casc ? (x) => shadeOf(st, el, x) : null); continue; }
         }
         let glyphs, key;
         if (el.k === 'run') { glyphs = el.g || (el.g = glyphsOf(el.r)); key = el.r; }
         else { key = el.sym + '|' + Math.round(el.w * 10); glyphs = el.gs?.[key] || ((el.gs ||= {})[key] = leadGlyphs(el.sym, el.w)); }
-        if (!edge) {
+        // The cascade: one shade for the whole element, unless its front is passing through it.
+        let one = null;
+        const cs = el.k === 'lead' ? casc : cc;
+        if (casc && !cs) ctx.fillStyle = rowInk; // a symbol before it may have left its own shade set
+        if (cs) { const a0 = shadeOf(st, el.lead, el.dl), a1 = shadeOf(st, el.lead, el.dl + el.w); if (a0 === a1) one = a0; }
+        if (!edge && (!cs || one)) {
           ctx.globalAlpha = 1;
+          if (one) ctx.fillStyle = one;
           const g0 = P.seg(s), g1 = P.seg(s + el.w);
           if (g0 === g1 && g0.t === 0) { P.at(s, O); ctx.setTransform(k * g0.tx, k * g0.ty, k * O.nx, k * O.ny, k * O.x, k * O.y); ctx.fill(localPath(key, glyphs)); }
           else { const p2 = new Path2D(); for (const [gid, gx] of glyphs) addGlyph(p2, P, s, gid, gx / sc); ctx.setTransform(k, 0, 0, k, 0, 0); ctx.fill(p2); }
@@ -331,9 +411,13 @@ export function sheet(v, W, H) {
         }
         ctx.setTransform(k, 0, 0, k, 0, 0);
         for (const [gid, gx] of glyphs) {
-          const al = fadeInk(xp + gx, gid, st.Lb); if (al <= 0) continue;
-          ctx.globalAlpha = al; const p2 = new Path2D(); addGlyph(p2, P, s, gid, gx / sc); ctx.fill(p2);
+          const e = edge ? fadeInk(xp + gx, gid, st.Lb) : 1; if (e <= 0) continue;
+          const sg = GROW ? smooth01(e) : 1; if (sg <= 0.01) continue;
+          ctx.globalAlpha = GROW ? 1 : e;
+          if (cs) ctx.fillStyle = one ?? shadeOf(st, el.lead, el.dl + gx);
+          const p2 = new Path2D(); addGlyph(p2, P, s, gid, gx / sc, sg); ctx.fill(p2);
         }
+        ctx.globalAlpha = 1;
       }
     }
     ctx.globalAlpha = 1; ctx.setTransform(1, 0, 0, 1, 0, 0);

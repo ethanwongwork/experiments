@@ -83,9 +83,19 @@
     "slides": []
   },
   "variable-kanji": {
-    "as": "reel",
+    "as": "carousel",
+    "ratio": 1.3333,
+    "params": {
+      "format": "post"
+    },
+    "allVideo": true,
     "slides": [
-      "hero"
+      "slide-line",
+      "slide-thick-thin",
+      "slide-round-corner",
+      "slide-lovely",
+      "slide-dragon-crane",
+      "slide-wind-cloud"
     ]
   },
   "metro-lanes": {

@@ -29,3 +29,14 @@ body {
 .is-thumb .poster {
   width: min(100vw, 100vh * 9 / 16);
 }
+
+/* ?format=post: a 3:4 carousel slide. */
+[data-format='post'] .poster {
+  width: min(100cqw, 100cqh * 3 / 4);
+  aspect-ratio: 3 / 4;
+}
+
+.is-thumb[data-format='post'] .poster,
+[data-format='post'] .is-thumb .poster {
+  width: min(100vw, 100vh * 3 / 4);
+}

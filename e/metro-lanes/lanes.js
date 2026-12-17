@@ -241,14 +241,15 @@ export function sheet(v, W, H) {
       return out;
     }
     const st = wipeState(el, t);
-    if (!st.from) return st.sym === el.sym ? null : leadGlyphs(st.sym, el.w).map(([gid, x]) => [gid, x, 1, 0, 1, ADV(st.sym)]);
+    if (!st.from) return st.sym === el.sym && !STEP ? null : leadGlyphs(st.sym, el.w).map(([gid, x], j, all) => [gid, x, 1, 0, 1, ADV(st.sym), j, 1, all.length]);
     const R = 0.55 * L.h;
     for (const [which, sym] of [[0, st.from], [1, st.to]]) {
       const a0 = ADV(sym);
-      for (const [gid, x] of leadGlyphs(sym, el.w)) {
+      const all = leadGlyphs(sym, el.w);
+      for (const [j, [gid, x]] of all.entries()) {
         const m = quint(clamp01((st.front - (x + a0 / 2)) / st.W)), q = which ? m : 1 - m; // how present this glyph is
         if (q <= 0.002) continue;
-        out.push([gid, x, 1, which ? (1 - m) * R : -m * R, q, a0]);
+        out.push([gid, x, 1, which ? (1 - m) * R : -m * R, q, a0, j, which, all.length]);
       }
     }
     return out;
@@ -304,11 +305,12 @@ export function sheet(v, W, H) {
   // `colourAt(x)` (x px from the leader's start) colours each glyph, for the cascade; else the fill as set.
   function drawLeadList(ctx, P, s, xp, Lb, list, colourAt) {
     const full = new Map();
-    for (const [gid, x, sig, dy, a] of list) {
+    for (const item of list) {
+      const [gid, x, sig, dy, a] = item;
       const e = fadeInk(xp + x, gid, Lb);
       const al = GROW ? a : a * e, sg = GROW ? sig * smooth01(e) : sig;
       if (al <= 0.002 || sg <= 0.01) continue;
-      const col = colourAt ? colourAt(x) : '';
+      const col = colourAt ? colourAt(item) : '';
       if (al >= 0.998) { let p2 = full.get(col); if (!p2) full.set(col, (p2 = new Path2D())); addGlyph(p2, P, s, gid, x / sc, sg, dy); }
       else { const p2 = new Path2D(); addGlyph(p2, P, s, gid, x / sc, sg, dy); ctx.globalAlpha = al; if (col) ctx.fillStyle = col; ctx.fill(p2); }
     }
@@ -348,6 +350,19 @@ export function sheet(v, W, H) {
     return clamp01(st.laneT + (hash(ld.id, 300 + kk) - 0.5) * c.spread);
   }
 
+  // c.step (owner, 2026-12-17): no gradient laid over the symbols. Each glyph of a run holds one
+  // solid shade and keeps it while it rolls; it changes only when the next symbol's glyph replaces
+  // it. From one end of a run to the other the shades make one continuous transition, purple to
+  // blue (never back again within a run); each change of symbol turns the run's direction round,
+  // offset by lane so neighbouring lanes alternate.
+  let STEP = false; // set by draw from its ink
+  function glyphShade(st, ld, j, which, N, t) {
+    const S = SYMS(ld);
+    const k = Math.floor((mod(t, LOOP) + S.ph) / S.per) - (which ? 0 : 1);
+    const x = N > 1 ? j / (N - 1) : 0.5;
+    return mod(k + st.lane, 2) ? 1 - x : x;
+  }
+
   const fadeAt = (xc, Lb) => (FADE ? clamp01(xc / FADE) * clamp01((Lb - xc) / FADE) : 1);
   // a glyph fades by its own ink edges, so with a margin no glyph is ever cut by it
   const fadeInk = (x, gid, Lb) => { if (!FADE) return 1; const B = bb(gid); const a = x + B.x0 * sc, b = x + B.x1 * sc; return clamp01(a / FADE) * clamp01((Lb - b) / FADE); };
@@ -361,6 +376,7 @@ export function sheet(v, W, H) {
     const casc = typeof ink === 'object' && ink.shades ? ink : null;
     // casc.leadOnly (owner, 2026-12-16): only the symbols take the ramp; the copy stays in casc.copy.
     const cc = casc && !casc.leadOnly ? casc : null;
+    STEP = !!casc?.step;
     const rows = typeof ink === 'string' ? [ink] : casc ? [casc.copy ?? casc.shades[0]] : ink.rows, leadInk = typeof ink === 'string' || casc ? null : ink.lead;
     const NS = casc ? casc.shades.length - 1 : 0;
     const shadeOf = (st, ld, D) => casc.shades[Math.round(shadeAt(st, ld, D, t, casc) * NS)];
@@ -391,7 +407,7 @@ export function sheet(v, W, H) {
         }
         if (el.k === 'lead') {
           const list = leadList(el, t);
-          if (list) { ctx.setTransform(k, 0, 0, k, 0, 0); drawLeadList(ctx, P, s, xp, st.Lb, list, casc ? (x) => shadeOf(st, el, x) : null); continue; }
+          if (list) { ctx.setTransform(k, 0, 0, k, 0, 0); drawLeadList(ctx, P, s, xp, st.Lb, list, casc?.step ? (it) => casc.shades[Math.round(glyphShade(st, el, it[6], it[7], it[8], t) * NS)] : casc ? (it) => shadeOf(st, el, it[1]) : null); continue; }
         }
         let glyphs, key;
         if (el.k === 'run') { glyphs = el.g || (el.g = glyphsOf(el.r)); key = el.r; }

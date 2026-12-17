@@ -1,12 +1,13 @@
 {
   "views": [
-    { "id": "hero", "label": "Drift", "params": {}, "video": true, "t": 5, "bitrate": 40000000, "note": "Black copy; in every run of symbols each character is its own colour, purple through indigo to blue and back along the run, and the gradient moves on with each change of symbol, in a wave across the frame. Tight margins. 90 s loop.", "moving": true }
+    {"id": "hero", "label": "Drift", "params": {}, "video": true, "t": 5, "bitrate": 100000000, "note": "Black copy, every run of symbols one solid, saturated electric blue (#0a2dff), no colour change (owner, 2026-12-17). Tight margins. Posted as the first 30 s of its 90 s loop (owner, 2026-12-17: shorter, need not loop).", "moving": true, "seconds": 30}
   ],
   "explore": [
+    { "id": "leaders-steps", "label": "Purple to blue along each run", "params": {"ground": "leaders-steps"}, "video": true, "t": 5, "note": "Each glyph one solid shade, one purple-to-blue transition from end to end of a run, turning round with each change of symbol.", "moving": true },
+    { "id": "leaders-chars", "label": "Smooth gradient over the symbols", "params": {"ground": "leaders-chars"}, "video": true, "t": 5, "note": "The previous hero: the shade follows the position along the run, so the symbols roll through a gradient.", "moving": true },
     { "id": "leaders-cycle", "label": "Purple to blue cycle", "params": {"ground": "leaders-cycle"}, "video": true, "t": 5, "note": "The previous hero: each run of symbols one colour, stepping along a purple–indigo–blue ramp at every change.", "moving": true },
     { "id": "leaders-cycle-indigo", "label": "Indigo to blue cycle", "params": {"ground": "leaders-cycle-indigo"}, "video": true, "t": 5, "note": "A narrower ramp, indigo to blue, twice round a loop.", "moving": true },
     { "id": "leaders-cascade", "label": "Symbols, scattered shades", "params": {"ground": "leaders-cascade"}, "video": true, "t": 5, "note": "Each change gives a symbol a shade near its lane's on the purple-to-blue ramp, instead of stepping in a wave.", "moving": true },
-    { "id": "leaders-electric", "label": "Electric blue symbols", "params": {"ground": "leaders-electric"}, "video": true, "t": 5, "note": "Black copy, symbols in one vivid electric blue.", "moving": true },
     { "id": "leaders-ultra", "label": "Ultramarine symbols", "params": {"ground": "leaders-ultra"}, "video": true, "t": 5, "note": "Black copy, symbols in one ultramarine with a touch of violet.", "moving": true },
     { "id": "cascade-white", "label": "Cascade, even margins", "params": {"ground": "cascade", "margin": "even"}, "video": true, "t": 5, "note": "The previous hero: every lane its own shade on a wide violet-to-azure ramp, the shades cascading along the copy from each symbol, with even margins.", "moving": true },
     { "id": "cascade-night", "label": "Night", "params": {"ground": "cascade-night", "margin": "even"}, "video": true, "t": 5, "note": "Near-black indigo ground; magenta, lilac, periwinkle, sky and aqua. The same cascade as the hero.", "moving": true },

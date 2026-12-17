@@ -58,6 +58,8 @@ const GROUNDS = {
   // Owner, 2026-12-16: every symbol in a run a different colour, purple through indigo to blue and
   // back along the run, the whole gradient moving on at each change; the copy stays black.
   'leaders-chars': ['#ffffff', { shades: ramp(48, ['#9a00ff', '#5a00ff', '#2200ff', '#0030ff', '#0070ff']), cycle: 3, wave: 1, span: 120, leadOnly: true, copy: '#000000' }],
+  // Each glyph one solid shade, one purple-to-blue transition from end to end of a run (owner, 2026-12-17).
+  'leaders-steps': ['#ffffff', { shades: ramp(48, ['#9a00ff', '#5a00ff', '#2200ff', '#0030ff', '#0070ff']), cycle: 3, wave: 1, step: 0.08, leadOnly: true, copy: '#000000' }],
   'cascade-lilac': ['#e4dcff', { shades: ramp(48, ['#b000e8', '#6a00ff', '#2a00ff', '#0040ff', '#0088ff']), spread: 0.5 }],
 };
 /**
@@ -82,7 +84,7 @@ const LEADS = ['1.05', '1.1', '1.2'];
 // Owner, 2026-12-13: the rows moved too fast but the symbols could be quicker, for a contrast: a 90 s
 // loop halves the drift (median 25 px/s against 58), and the leaders change every 1.2 to 2.4 s with a
 // wipe three and a half times as fast. ?loop=40&symbols=slow is the approved Drift as it was.
-const DEFAULTS = { size: '18', lead: '1.1', margin: 'tight', leader: 'roll', ground: 'leaders-chars', loop: '90', symbols: 'quick' };
+const DEFAULTS = { size: '18', lead: '1.1', margin: 'tight', leader: 'roll', ground: 'leaders-electric', loop: '90', symbols: 'quick' };
 const CHOICES = { size: SIZES, lead: LEADS, margin: Object.keys(MARGINS), leader: Object.keys(LEADERS), ground: Object.keys(GROUNDS), loop: LOOPS, symbols: Object.keys(PACES) };
 const query = new URLSearchParams(location.search);
 const state = { ...DEFAULTS };
@@ -168,7 +170,7 @@ addEventListener('keydown', (e) => {
 
 panel.share({
   caption: () => [
-    'Every station of the Paris Métro, set as one long list that bends through bundles of lanes. The names drift slowly; the symbols between them keep changing and shift from purple to blue.',
+    'Every station of the Paris Métro, set as one long list that bends through bundles of lanes. The names drift slowly while the bright blue symbols between them keep changing.',
     '',
     `Type: ${F.name.replace(/ Regular$/, '')} by @elementtype`,
     'Copy: List of Paris Métro stations, Wikipedia',

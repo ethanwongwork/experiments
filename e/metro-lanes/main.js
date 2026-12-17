@@ -168,7 +168,7 @@ addEventListener('keydown', (e) => {
 
 panel.share({
   caption: () => [
-    'Trying to make a whole city’s stations move like a departure board. Every station of the Paris Métro, with its town and opening date, runs along bundles of lanes that turn on tight right angles; the names drift slowly while the symbols between them keep rolling over, each one a different shade from purple to blue.',
+    'Every station of the Paris Métro, set as one long list that bends through bundles of lanes. The names drift slowly; the symbols between them keep changing and shift from purple to blue.',
     '',
     `Type: ${F.name.replace(/ Regular$/, '')} by @elementtype`,
     'Copy: List of Paris Métro stations, Wikipedia',

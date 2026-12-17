@@ -592,11 +592,12 @@ function frameAt(t, size) {
 panel.share({
   caption: () => {
     const [a, b] = [...state.chars];
+    const name = (ch) => (MEANING[ch] ? `${ch} (${MEANING[ch]})` : ch);
     const who = state.count === 2
-      ? `Two kanji, ${[a, b].map((ch) => (MEANING[ch] ? `${ch} (${MEANING[ch]})` : ch)).join(' and ')}, are each`
-      : state.count === 1 ? `A kanji, ${a}${MEANING[a] ? ` (${MEANING[a]})` : ''}, is` : `Kanji such as ${[...state.chars].slice(0, 4).map((ch) => (MEANING[ch] ? `${ch} (${MEANING[ch]})` : ch)).join(', ')} are each`;
+      ? `${name(a)} and ${name(b)} are each`
+      : state.count === 1 ? `${name(a)} is` : `${[...state.chars].slice(0, 4).map(name).join(', ')} and the rest are each`;
     return [
-      `Playing with how much one line can change. ${who} drawn as a single continuous stroke with its points and handles left showing, while weight, width, corner rounding and slant drift in and out on their own rhythms.`,
+      `An exploration of one line. ${who} drawn as a single continuous stroke, and ${state.count === 1 ? 'its' : 'their'} weight, width, corners and slant change on separate rhythms.`,
       '',
       'Type: an experimental variable single-line kanji, drawn on the centrelines of Noto Sans JP by @googlefonts',
       'Coordinates: Geist Mono by @vercel',

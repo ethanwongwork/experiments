@@ -526,7 +526,7 @@ function still() {
 }
 panel.share({
   caption: () => [
-    'An experiment in making numbers feel like an object. I wrapped a grid of counting squares around a torus, bent every digit to the surface, and let each change of number throw the whole form around in space while yellows, limes, greens and mints roll through the rows.',
+    'An exploration of numbers as a surface. Rows of digits count up across a torus, every change sends it tumbling, and the background drifts to match one of the rows.',
     '',
     GLYPH.name.startsWith('PP') ? 'Type: PP Neue Corp by @pangrampangram' : 'Type: Roboto Flex by @googlefonts',
   ].join('\n'),

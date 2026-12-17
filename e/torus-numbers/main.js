@@ -92,24 +92,54 @@ const PALETTES = {
   'shift-purple': { stops: [[0.85, 0.09, 300], [0.88, 0.08, 318], [0.82, 0.1, 285], [0.9, 0.07, 330]], bg: [0.6, 0.27, 298], follow: 1, sweep: 22, line: '#000000', digit: '#000000' },
   'shift-pink': { stops: [[0.88, 0.09, 355], [0.91, 0.07, 5], [0.85, 0.1, 345], [0.92, 0.06, 20]], bg: [0.68, 0.26, 352], follow: 1, sweep: 22, line: '#000000', digit: '#000000' },
   'shift-candy': { stops: [[0.88, 0.1, 352], [0.95, 0.1, 100], [0.85, 0.1, 305], [0.9, 0.09, 55]], bg: [0.68, 0.26, 350], follow: 1, sweep: 30, line: '#000000', digit: '#000000' },
+  // Neon (owner, 2026-12-16): a vibrant dark neon-green ground, held still, and every row swinging
+  // among yellow, lime and green gradients at each change. `lift: 0` keeps the ground as set.
+  // shift-neon (owner, 2026-12-16): rotate instead of sweep. Yellow, lime, green and mint go round
+  // the rows as one loop of colour, moving on a row at each change, so after ten changes every row
+  // has been every colour and there are always several on the torus at once. The ground is the
+  // colour of one row (`groundAt`, half way round from row 0), easing on with it at each change.
+  'shift-neon': { stops: [[0.96, 0.2, 108], [0.92, 0.23, 124], [0.88, 0.24, 142], [0.9, 0.17, 165]], rotate: 1, groundAt: 0.5, line: '#000000', digit: '#000000' },
+  'shift-neon-deep': { stops: [[0.95, 0.19, 102], [0.92, 0.23, 120], [0.86, 0.25, 138], [0.93, 0.22, 112]], bg: [0.4, 0.135, 146], follow: 0, lift: 0, sweep: 14, line: '#000000', digit: '#000000' },
+  'shift-neon-green-lines': { stops: [[0.95, 0.19, 102], [0.92, 0.23, 120], [0.86, 0.25, 138], [0.93, 0.22, 112]], bg: [0.5, 0.17, 145], follow: 0, lift: 0, sweep: 14, digit: '#000000' },
+  'shift-neon-bright': { stops: [[0.95, 0.19, 102], [0.92, 0.23, 120], [0.86, 0.25, 138], [0.93, 0.22, 112]], bg: [0.56, 0.21, 142], follow: 0, lift: 0, sweep: 14, line: '#000000', digit: '#000000' },
   'warm-white-digits': { stops: [[0.62, 0.22, 25], [0.6, 0.23, 355], [0.52, 0.22, 27], [0.66, 0.19, 50]], ground: '#000000', digit: '#ffffff' },
 };
 const PAL = PALETTES[new URLSearchParams(location.search).get('palette')] ?? PALETTES.warm;
-const SHIFT = !!PAL.sweep;
+const SHIFT = !!PAL.sweep || !!PAL.rotate;
 const okl = ([l, c, h]) => `oklch(${l} ${c} ${(((h % 360) + 360) % 360).toFixed(1)})`;
-if (SHIFT) PAL.ground = PAL.black ? '#000000' : okl(PAL.bg);
+if (SHIFT && !PAL.rotate) PAL.ground = PAL.black ? '#000000' : okl(PAL.bg);
 if (PAL.ground !== '#ffffff') document.body.style.background = PAL.ground;
-const warm = (n, hue = 0) => {
+/**
+ * OKLCH to an sRGB string, with the chroma eased down to the gamut's edge if it lies beyond it, so
+ * a colour moving round the ramp never clips a channel in a step (owner, 2026-12-16: smooth ground).
+ */
+function inGamut(l, c, h) {
+  const rgb = (C) => {
+    const a = C * Math.cos((h * Math.PI) / 180), b = C * Math.sin((h * Math.PI) / 180);
+    const L_ = (l + 0.3963377774 * a + 0.2158037573 * b) ** 3, M_ = (l - 0.1055613458 * a - 0.0638541728 * b) ** 3, S_ = (l - 0.0894841775 * a - 1.291485548 * b) ** 3;
+    return [4.0767416621 * L_ - 3.3077115913 * M_ + 0.2309699292 * S_, -1.2684380046 * L_ + 2.6097574011 * M_ - 0.3413193965 * S_, -0.0041960863 * L_ - 0.7034186147 * M_ + 1.707614701 * S_];
+  };
+  const ok = (C) => rgb(C).every((x) => x >= -1e-4 && x <= 1 + 1e-4);
+  let C = c;
+  if (!ok(C)) { let lo = 0, hi = c; for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2; if (ok(m)) lo = m; else hi = m; } C = lo; }
+  const enc = (x) => Math.round(255 * Math.min(1, Math.max(0, x <= 0.0031308 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - 0.055)));
+  return `rgb(${rgb(C).map(enc).join(',')})`;
+}
+/** The colour `p` of the way round the loop of stops (cyclic), its hue moved by `hue`. */
+function rampAt(p, hue = 0) {
   const stops = PAL.stops.map(([l, c, h]) => [l, c, h + hue]); // OKLCH
-  return Array.from({ length: n }, (_, j) => {
-    const x = (j / n) * stops.length, i = Math.floor(x), f = x - i;
+  {
+    const x = (((p % 1) + 1) % 1) * stops.length, i = Math.floor(x) % stops.length, f = x - Math.floor(x);
     const A = stops[i], B = stops[(i + 1) % stops.length];
     let dh = B[2] - A[2];
     if (dh > 180) dh -= 360;
     if (dh < -180) dh += 360;
-    return `oklch(${(A[0] + (B[0] - A[0]) * f).toFixed(3)} ${(A[1] + (B[1] - A[1]) * f).toFixed(3)} ${((A[2] + dh * f + 360) % 360).toFixed(1)})`;
-  });
-};
+    const l = A[0] + (B[0] - A[0]) * f, c = A[1] + (B[1] - A[1]) * f, h = (A[2] + dh * f + 360) % 360;
+    return PAL.rotate ? inGamut(l, c, h) : `oklch(${l.toFixed(3)} ${c.toFixed(3)} ${h.toFixed(1)})`;
+  }
+}
+/** n row colours round the loop of stops, starting `off` rows along it. */
+const warm = (n, hue = 0, off = 0) => Array.from({ length: n }, (_, j) => rampAt((j + off) / n, hue));
 
 // ── The piece ──
 const D = 9; // camera distance
@@ -120,12 +150,14 @@ const du = (2 * Math.PI) / COLS, dv = (2 * Math.PI) / ROWS;
 let INKS = warm(ROWS), GROUND = PAL.ground;
 const DIGIT = PAL.digit;
 // Shift: the inks and the ground moved on by `x` changes of the digits (eased between them).
-function shiftTo(x) {
+function shiftTo(x, xg = x) {
+  // the ground eases over the whole beat (xg), gentler than the rows' throw, as it fills the frame
+  if (PAL.rotate) { INKS = warm(ROWS, 0, x * PAL.rotate); GROUND = rampAt((xg * PAL.rotate) / ROWS + PAL.groundAt); return; }
   const hue = PAL.sweep === 'full' ? 36 * x : PAL.sweep * Math.sin((2 * Math.PI * x) / 10);
   INKS = warm(ROWS, hue);
   // Yellows and greens read muddy at the same lightness as reds and blues: lift them, so every
   // ground stays bright.
-  const h = PAL.bg[2] + PAL.follow * hue, lift = 0.12 * Math.max(0, Math.cos(((h - 100) * Math.PI) / 180));
+  const h = PAL.bg[2] + PAL.follow * hue, lift = (PAL.lift ?? 0.12) * Math.max(0, Math.cos(((h - 100) * Math.PI) / 180));
   GROUND = PAL.black ? '#000000' : okl([PAL.bg[0] + lift, PAL.bg[1], h]);
 }
 if (SHIFT) shiftTo(0);
@@ -205,7 +237,7 @@ function digitState(i, j, beat) {
   return [mod(base + n, 10), mod(base + n + 1, 10), f];
 }
 
-const M = new Float64Array(9), P = [0, 0], E = 8, STRIPS = 12;
+const M = new Float64Array(9), P = [0, 0], E = 20, STRIPS = 12;
 const cells = [];
 function setOrientation(yaw, pitch) {
   // M = Rz(yaw) · Rx(TILT + pitch): model → camera (camera on −y, z up the screen)
@@ -230,6 +262,28 @@ function proj(u, v, out) {
   out[1] = CY - Z * s;
 }
 // Sutherland–Hodgman against one horizontal line, in cell units.
+const FACE_EPS = 0.015;
+/** Keeps the part of a polygon (cell-local a, b) where fc[0] + fc[1]·(a − ½) + fc[2]·(b − ½) ≥ 0. */
+function clipLin(pts, fc) {
+  const F = (a, b) => fc[0] + fc[1] * (a - 0.5) + fc[2] * (b - 0.5), out = [];
+  for (let i = 0; i < pts.length; i += 2) {
+    const ax = pts[i], ay = pts[i + 1], j = (i + 2) % pts.length, bx = pts[j], by = pts[j + 1];
+    const fa = F(ax, ay), fb = F(bx, by);
+    if (fa >= 0) out.push(ax, ay);
+    if ((fa >= 0) !== (fb >= 0)) { const t = fa / (fa - fb); out.push(ax + (bx - ax) * t, ay + (by - ay) * t); }
+  }
+  return out;
+}
+/** Adds points along any edge longer than `step` (cell units), so straight strokes bend with the surface. */
+function dense(pts, step) {
+  const out = [];
+  for (let i = 0; i < pts.length; i += 2) {
+    const ax = pts[i], ay = pts[i + 1], j = (i + 2) % pts.length, bx = pts[j], by = pts[j + 1];
+    const k = Math.ceil(Math.hypot(bx - ax, by - ay) / step);
+    for (let m = 0; m < k; m++) out.push(ax + ((bx - ax) * m) / k, ay + ((by - ay) * m) / k);
+  }
+  return out;
+}
 function half(pts, keep, edge) {
   const out = [];
   for (let i = 0; i < pts.length; i += 2) {
@@ -244,7 +298,7 @@ function half(pts, keep, edge) {
 function render(ctx, s) {
   setOrientation(s.yaw, s.pitch);
   ZOOM = s.zoom ?? 1;
-  if (SHIFT) { const n = Math.floor(s.beat); shiftTo(n + THROW(s.beat - n)); }
+  if (SHIFT) { const n = Math.floor(s.beat), f = s.beat - n; shiftTo(n + THROW(f), n + (1 - Math.cos(Math.PI * f)) / 2); }
   const spin = s.spin;
   const n = Math.floor(s.beat), roll = n + quint(clamp01((s.beat - n) / ROLL_MOVE));
   ctx.fillStyle = GROUND;
@@ -276,12 +330,19 @@ function render(ctx, s) {
   // A digit in this cell, shifted up by `sh` cells and squashed vertically by `sq`. A shifted digit is
   // clipped to its square on the surface itself, not on screen, so the part rolling out can never
   // fold back into view where the surface curves away.
-  const glyph = (d, u0, v0, ku, kv, sh, sq) => {
+  // Owner, 2026-12-16: every digit clear of the hairlines, and no fading. A rolling digit is cut at a
+  // window inset by half the padding, so it never meets the lines; and where the surface turns away
+  // near the outline the digit is cut, fully opaque, along the line where its box stops facing us
+  // (`fc`: facing fitted as a plane over the box), as print on a real surface would be.
+  const WIN = 0.5 * PAD;
+  const glyph = (d, u0, v0, ku, kv, sh, sq, fc) => {
     for (const ct of GLYPH.g[d]) {
       let pts = new Array(ct.length);
       for (let p = 0; p < ct.length; p += 2) { pts[p] = 0.5 + ct[p] * ku; pts[p + 1] = 0.5 + sh + ct[p + 1] * kv * sq; }
-      if (sh !== 0) { pts = half(pts, (t) => t >= 0, 0); if (pts.length) pts = half(pts, (t) => t <= 1, 1); }
+      if (sh !== 0) { pts = half(pts, (t) => t >= WIN, WIN); if (pts.length) pts = half(pts, (t) => t <= 1 - WIN, 1 - WIN); }
+      if (fc && pts.length) pts = clipLin(pts, fc);
       if (pts.length < 6) continue;
+      pts = dense(pts, 0.02);
       for (let p = 0; p < pts.length; p += 2) {
         proj(u0 + pts[p] * du, v0 + pts[p + 1] * dv, P);
         p ? ctx.lineTo(P[0], P[1]) : ctx.moveTo(P[0], P[1]);
@@ -302,7 +363,8 @@ function render(ctx, s) {
       // and across, so a fold running either way round the tube is filled to the outline
       for (let e = 0; e < STRIPS; e++) { quad(u0 + (e * du) / STRIPS, du / STRIPS, v0, dv); ctx.fill(); ctx.stroke(); }
     };
-    if (c.facing < 0) { strips(); continue; }
+    const back = c.facing < 0;
+    if (back) strips(); // and its digit, cut to the part that faces us, so a digit comes into view by degrees
 
     const lenU = c.q * du, lenV = r * dv;
     let kv = 1 - 2 * PAD, ku = (kv * lenV) / lenU;
@@ -310,34 +372,38 @@ function render(ctx, s) {
 
     // The whole cell in its ink, then its outline as a hairline in the ground colour. A later
     // neighbour's fill covers half of an earlier stroke, and its own stroke redraws the full width.
-    if (c.facing < 0.4) strips();
-    else { quad(u0, du, v0, dv); ctx.fillStyle = ink; ctx.fill(); }
-    quad(u0, du, v0, dv);
-    ctx.strokeStyle = PAL.line ?? GROUND;
-    ctx.lineWidth = Math.max(0.7, (GAP * kv * lenV * K * ZOOM) / c.depth);
-    ctx.stroke();
+    if (!back) {
+      if (c.facing < 0.4) strips();
+      else { quad(u0, du, v0, dv); ctx.fillStyle = ink; ctx.fill(); }
+      quad(u0, du, v0, dv);
+      ctx.strokeStyle = PAL.line ?? GROUND;
+      ctx.lineWidth = Math.max(0.7, (GAP * kv * lenV * K * ZOOM) / c.depth);
+      ctx.stroke();
+    }
 
     // Fade the digit by the worst-facing point of the box it fills, so no part of an outline is drawn
     // where the surface turns away and the digit would fold over on itself.
     const hu = 0.5 * GLYPH.w * ku, hv = 0.5 * kv;
     const ua = u0 + (0.5 - hu) * du, ub = u0 + (0.5 + hu) * du, um = u0 + 0.5 * du;
     const va = v0 + (0.5 - hv) * dv, vb = v0 + (0.5 + hv) * dv;
-    const worst = Math.min(facingAt(ua, va), facingAt(ub, va), facingAt(ua, vb), facingAt(ub, vb), facingAt(um, va), facingAt(um, vb));
-    const a = smooth(0.02, 0.16, worst) * smooth(0.04, 0.2, c.facing);
-    if (a <= 0.003) continue;
+    const f00 = facingAt(ua, va), f10 = facingAt(ub, va), f01 = facingAt(ua, vb), f11 = facingAt(ub, vb);
+    const worst = Math.min(f00, f10, f01, f11, facingAt(um, va), facingAt(um, vb));
+    if (Math.max(f00, f10, f01, f11) <= FACE_EPS) continue;
+    // facing as a plane over the cell's local square (a across, b up), from the box's corners
+    const ka = (f10 + f11 - f00 - f01) / 2 / (ub - ua) * du, kb = (f01 + f11 - f00 - f10) / 2 / (vb - va) * dv;
+    const fc = worst > FACE_EPS ? null : [(f00 + f10 + f01 + f11) / 4 - FACE_EPS, ka, kb];
 
     const [d0, d1, f] = digitState(c.i, c.j, s.beat);
-    ctx.globalAlpha = a;
     ctx.fillStyle = DIGIT;
     ctx.beginPath();
-    if (f <= 0 || f >= 1) glyph(f >= 1 ? d1 : d0, u0, v0, ku, kv, 0, 1);
+    if (f <= 0 || f >= 1) glyph(f >= 1 ? d1 : d0, u0, v0, ku, kv, 0, 1, fc);
     else if (state.digits === 'flip') {
       const e = quint(f);
-      glyph(e < 0.5 ? d0 : d1, u0, v0, ku, kv, 0, Math.max(0.02, Math.abs(Math.cos(Math.PI * e))));
+      glyph(e < 0.5 ? d0 : d1, u0, v0, ku, kv, 0, Math.max(0.02, Math.abs(Math.cos(Math.PI * e))), fc);
     } else { // roll: the old digit leaves upward and the new one arrives from below
       const e = quint(f);
-      glyph(d0, u0, v0, ku, kv, e, 1);
-      glyph(d1, u0, v0, ku, kv, e - 1, 1);
+      glyph(d0, u0, v0, ku, kv, e, 1, fc);
+      glyph(d1, u0, v0, ku, kv, e - 1, 1, fc);
     }
     ctx.fill('evenodd');
     ctx.globalAlpha = 1;
@@ -460,7 +526,7 @@ function still() {
 }
 panel.share({
   caption: () => [
-    'A study of counting on a curved surface. A grid of squares wrapped onto a torus counts from 0 to 9, each digit bent to the surface beneath it, and with every change the whole form is thrown round in space and its colors move on.',
+    'An experiment in making numbers feel like an object. I wrapped a grid of counting squares around a torus, bent every digit to the surface, and let each change of number throw the whole form around in space while yellows, limes, greens and mints roll through the rows.',
     '',
     GLYPH.name.startsWith('PP') ? 'Type: PP Neue Corp by @pangrampangram' : 'Type: Roboto Flex by @googlefonts',
   ].join('\n'),

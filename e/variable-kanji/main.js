@@ -596,7 +596,7 @@ panel.share({
       ? `Two kanji, ${[a, b].map((ch) => (MEANING[ch] ? `${ch} (${MEANING[ch]})` : ch)).join(' and ')}, are each`
       : state.count === 1 ? `A kanji, ${a}${MEANING[a] ? ` (${MEANING[a]})` : ''}, is` : `Kanji such as ${[...state.chars].slice(0, 4).map((ch) => (MEANING[ch] ? `${ch} (${MEANING[ch]})` : ch)).join(', ')} are each`;
     return [
-      `A study of a single line under change. ${who} drawn as one continuous stroke, its points and handles left visible, while weight, width, corner rounding and slant shift on their own rhythms.`,
+      `Playing with how much one line can change. ${who} drawn as a single continuous stroke with its points and handles left showing, while weight, width, corner rounding and slant drift in and out on their own rhythms.`,
       '',
       'Type: an experimental variable single-line kanji, drawn on the centrelines of Noto Sans JP by @googlefonts',
       'Coordinates: Geist Mono by @vercel',

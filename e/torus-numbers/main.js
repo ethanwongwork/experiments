@@ -204,8 +204,10 @@ let ZOOM = 1;
 // sphere's outline is a circle of radius FIT round the centre of STAGE, and the torus touches it at
 // its widest in every pose, so FIT is as large as STAGE's width allows (505), less a hair for the
 // outline strokes. The torus sits in the reel frame; the white ground runs edge to edge.
+// Centred in the frame (owner, 2026-12-18: not raised to STAGE's centre, y 855, the reel's sweet
+// spot; at y 960 it still clears the app's bars and fills the grid tile's middle).
 const FIT = STAGE.w / 2 - 5;
-const RHO = R + r, K = (FIT * Math.sqrt(D * D - RHO * RHO)) / RHO, CX = STAGE.cx, CY = STAGE.cy;
+const RHO = R + r, K = (FIT * Math.sqrt(D * D - RHO * RHO)) / RHO, CX = STAGE.cx, CY = H / 2;
 const GUIDES = guidesOn();
 
 // The open choices, read from the URL (?digits=wave&turn=over&turnSpeed=2&rowSpeed=3) and written back.

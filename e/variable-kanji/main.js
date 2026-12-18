@@ -62,7 +62,57 @@ const HUES = {
   apricot: ['#ffbd9c', '#ff5a1f'],
 };
 const PASTEL = Object.fromEntries(Object.entries(HUES).map(([k, [p]]) => [k, p]));
-const pal = (ground, hue) => ({ ground, body: HUES[hue][0], blue: HUES[hue][1] });
+// Neon but light (owner, 2026-12-18): each hue at the most chroma sRGB holds. The body sits at the
+// lightest OKLCH L from 0.86 down to 0.76 that reaches chroma 0.13 (blues and reds have to go a little
+// darker to get there), up to 0.2; the line at its hue's most vivid lightness, kept 0.09 below the body
+// and no lower than 0.68. ?vivid=0 shows the earlier pastels.
+const VIVID = new URLSearchParams(location.search).get('vivid') !== '0';
+// Reds go darker to reach the chroma and read red, so pink-salmon (post 6, slide 1) is set by hand to
+// stay salmon pink: its hue turned a touch toward orange, body at L 0.795, line at L 0.72.
+const NEON = { 'pink-salmon': ['#ff9d98', '#ff716e'] };
+const pal = (ground, hue) => {
+  if (!VIVID) return { ground, body: HUES[hue][0], blue: HUES[hue][1] };
+  if (NEON[hue]) return { ground, body: NEON[hue][0], blue: NEON[hue][1] };
+  const bodyL = okFind(HUES[hue][0]);
+  return { ground, body: okMax(HUES[hue][0], bodyL, 0.2), blue: okMax(HUES[hue][1], 'cusp', 0.4, 0.68, bodyL - 0.09) };
+};
+const okCache = new Map();
+// hex → the same OKLCH hue at lightness L ('cusp': the hue's most vivid lightness, kept to lo–hi),
+// at the most chroma sRGB holds there, up to cap. okFind(hex): the lightest L from 0.86 down to 0.76
+// where the hue reaches chroma 0.13.
+const okFind = (hex) => okMax(hex, 'find');
+function okMax(hex, L, cap = 0.4, lo = 0.62, hi = 0.74) {
+  const key = `${hex}|${L}|${cap}|${lo}|${hi}`;
+  if (okCache.has(key)) return okCache.get(key);
+  const lin = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+  const [r, g, b] = [1, 3, 5].map((i) => lin(parseInt(hex.slice(i, i + 2), 16) / 255));
+  const l_ = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b), m_ = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b), s_ = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  const A = 1.9779984951 * l_ - 2.428592205 * m_ + 0.4505937099 * s_, B = 0.0259040371 * l_ + 0.7827717662 * m_ - 0.808675766 * s_;
+  const h = Math.atan2(B, A);
+  const rgb = (Lx, C) => {
+    const a = C * Math.cos(h), bb = C * Math.sin(h);
+    const L_ = (Lx + 0.3963377774 * a + 0.2158037573 * bb) ** 3, M_ = (Lx - 0.1055613458 * a - 0.0638541728 * bb) ** 3, S_ = (Lx - 0.0894841775 * a - 1.291485548 * bb) ** 3;
+    return [4.0767416621 * L_ - 3.3077115913 * M_ + 0.2309699292 * S_, -1.2684380046 * L_ + 2.6097574011 * M_ - 0.3413193965 * S_, -0.0041960863 * L_ - 0.7034186147 * M_ + 1.707614701 * S_];
+  };
+  const maxC = (Lx) => { let lo = 0, hi = 0.4; for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (rgb(Lx, m).every((v) => v >= 0 && v <= 1)) lo = m; else hi = m; } return lo; };
+  if (L === 'find') {
+    let x = 0.86;
+    while (x > 0.76 && maxC(x) < 0.13) x -= 0.005;
+    okCache.set(key, x);
+    return x;
+  }
+  if (L === 'cusp') {
+    let best = 0, bl = lo;
+    for (let x = 0.3; x < 0.95; x += 0.005) { const c = maxC(x); if (c > best) { best = c; bl = x; } }
+    L = Math.min(hi, Math.max(lo, bl));
+  }
+  const enc = (v) => Math.round(255 * (v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055));
+  const out = `#${rgb(L, Math.min(cap, maxC(L))).map((v) => enc(Math.min(1, Math.max(0, v))).toString(16).padStart(2, '0')).join('')}`;
+  okCache.set(key, out);
+  return out;
+}
+// The coordinates' ink: black on the tags' white for every kanji (owner, 2026-12-18, back from the hue).
+const deep = () => '#1c1c1c';
 const GROUNDS = {
   'black-pink': pal('#000000', 'pink'),
   'black-mint': pal('#000000', 'mint'),
@@ -292,7 +342,7 @@ function scene(prior) {
         [sg.p[1], sg.p[2]].forEach((hq, h) => {
           const p = px(hq);
           offs.push({ p, col: col.blue });
-          if (tagged) tags.push({ key: `${k}.${si}.h${j}.${h}`, x: p[0], y: p[1], q: hq, pri: 1 });
+          if (tagged) tags.push({ key: `${k}.${si}.h${j}.${h}`, x: p[0], y: p[1], q: hq, pri: 1, ink: deep(col.blue) });
         });
       });
       const nodes = [segs[0].p[0], ...segs.map((sg) => sg.p.at(-1))];
@@ -303,7 +353,7 @@ function scene(prior) {
         const smooth = before && after && dot(endTan(before), startTan(after)) > Math.cos((3 * Math.PI) / 180);
         const p = px(nodes[i]);
         ons.push({ p, smooth, col: col.blue });
-        if (tagged) tags.push({ key: `${k}.${si}.n${i}`, x: p[0], y: p[1], q: nodes[i], pri: 0 });
+        if (tagged) tags.push({ key: `${k}.${si}.n${i}`, x: p[0], y: p[1], q: nodes[i], pri: 0, ink: deep(col.blue) });
       }
     });
     lines.push({ d: centre + handles, col: col.blue });
@@ -321,8 +371,8 @@ function toSVG(sc) {
   const ons = sc.ons.map(({ p, smooth, col }) => (smooth
     ? `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${f1(R_ON)}" stroke="${col}"/>`
     : `<rect x="${f1(p[0] - SQ)}" y="${f1(p[1] - SQ)}" width="${f1(2 * SQ)}" height="${f1(2 * SQ)}" stroke="${col}"/>`)).join('');
-  const tags = sc.placed.map(({ sx, sy, tw, th, tx, ty, text }) =>
-    `<g transform="translate(${f1(sx)} ${f1(sy)})"><rect width="${f1(tw)}" height="${f1(th)}" fill="#ffffff"/><text x="${f1(tx)}" y="${f1(ty)}" fill="#1c1c1c" font-family="${MONO.replace(/"/g, '')}" font-size="${f1(TAG_F)}">${text}</text></g>`).join('');
+  const tags = sc.placed.map(({ sx, sy, tw, th, tx, ty, text, ink }) =>
+    `<g transform="translate(${f1(sx)} ${f1(sy)})"><rect width="${f1(tw)}" height="${f1(th)}" fill="#ffffff"/><text x="${f1(tx)}" y="${f1(ty)}" fill="${ink}" font-family="${MONO.replace(/"/g, '')}" font-size="${f1(TAG_F)}">${text}</text></g>`).join('');
   const guides = !guidesOn() || FORMAT === 'post' ? '' :
     `<g fill="rgba(255,0,80,0.18)"><rect width="${FW}" height="${SAFE.top}"/><rect y="${FH - SAFE.bottom}" width="${FW}" height="${SAFE.bottom}"/>` +
     `<rect y="${SAFE.top}" width="${SAFE.left}" height="${FH - SAFE.top - SAFE.bottom}"/><rect x="${FW - SAFE.right}" y="${SAFE.top}" width="${SAFE.right}" height="${FH - SAFE.top - SAFE.bottom}"/></g>` +
@@ -370,12 +420,12 @@ function toCanvas(sc, size) {
   }
   g.textBaseline = 'alphabetic';
   g.font = `${f1(TAG_F)}px ${MONO}`;
-  for (const { sx, sy, tw, th, tx, ty, text, alpha = 1 } of sc.placed) {
+  for (const { sx, sy, tw, th, tx, ty, text, ink, alpha = 1 } of sc.placed) {
     const x = r1(sx), y = r1(sy);
     g.globalAlpha = alpha;
     g.fillStyle = '#ffffff';
     g.fillRect(x, y, r1(tw), r1(th));
-    g.fillStyle = '#1c1c1c';
+    g.fillStyle = ink;
     g.fillText(text, x + r1(tx), y + r1(ty));
   }
   g.globalAlpha = 1;
@@ -384,9 +434,28 @@ function toCanvas(sc, size) {
 }
 
 function render() {
-  const sc = (lastScene = scene(shown));
-  shown = sc.next;
+  let sc;
+  if (sides && L.tags !== false) {
+    // Settled: the page draws the export's frame, its tags gliding between sides.
+    const i = ((Math.floor(clock() * FPS + 1e-6) % N) + N) % N;
+    HIST = [];
+    for (let d = -EASE_K; d <= EASE_K; d++) HIST.push([sides[(((i + d) % N) + N) % N], EASE_K + 1 - Math.abs(d)]);
+    sc = scene(sides[(i - 1 + N) % N]);
+    HIST = null;
+  } else {
+    sc = scene(shown);
+    shown = sc.next;
+  }
+  lastScene = sc;
   toSVG(sc);
+}
+/** New points: the tags start afresh, then settle over the loop in the background. */
+let settling = 0;
+function restart() {
+  shown = new Map(); sides = null; MEMBERS = null;
+  clearTimeout(settling);
+  if (thumb || L.tags === false) return;
+  settling = setTimeout(() => { const t0 = performance.now(); settle(); window.__settleMs = performance.now() - t0; render(); }, 250);
 }
 
 /**
@@ -396,12 +465,20 @@ function render() {
  */
 // For exports: the frames' sides around the one being drawn, with weights (see frameAt).
 let HIST = null;
+// The tags shown for the whole loop (set by settle): each one always drawn, so a tag moves to a new
+// side but never fades out and back in somewhere else (owner, 2026-12-18). null: every tag that fits.
+let MEMBERS = null;
+const CROWDED = new Set(); // members that found no clear side in some frame
 function labels(tags, prior) {
   const TH = tagBox('0').th, pad = 1.5 * U, placed = [], boxes = [], next = new Map();
   const B = L.box ? { x0: L.box.x + 2, x1: L.box.x + L.box.w - 2, y0: L.box.y + 2, y1: L.box.y + L.box.h - 2 } : TAG_BOX;
   const clear = (sx, sy, tw) => sx > B.x0 && sy > B.y0 && sx + tw < B.x1 && sy + TH < B.y1 &&
     !boxes.some(([x, y, w]) => sx < x + w + pad && sx + tw + pad > x && sy < y + TH + pad && sy + TH + pad > y);
+  if (MEMBERS) tags = tags.filter((t) => MEMBERS.has(t.key));
   tags.sort((a, b) => (prior.has(b.key) - prior.has(a.key)) || a.pri - b.pri);
+  // When no side is clear, a member still takes one: the side that overlaps least, inside the box.
+  const cost = (sx, sy, tw) => (sx < B.x0 || sy < B.y0 || sx + tw > B.x1 || sy + TH > B.y1 ? 1e9 : 0) +
+    boxes.reduce((s, [x, y, w]) => s + Math.max(0, Math.min(sx + tw, x + w) - Math.max(sx, x)) * Math.max(0, Math.min(sy + TH, y + TH) - Math.max(sy, y)), 0);
   for (const t of tags) {
     const text = `${Math.round(t.q[0])}.${Math.round(880 - t.q[1])}`;
     const { tw, th, tx, ty } = tagBox(text);
@@ -409,12 +486,14 @@ function labels(tags, prior) {
     const sides = [[a, -TH - b], [a, b], [-tw - a, -TH - b], [-tw - a, b]];
     const prev = prior.get(t.key);
     const order = prev != null ? [prev, 0, 1, 2, 3].filter((v, i, a) => a.indexOf(v) === i) : [0, 1, 2, 3];
-    const side = order.find((i) => clear(t.x + sides[i][0], t.y + sides[i][1], tw));
+    let side = order.find((i) => clear(t.x + sides[i][0], t.y + sides[i][1], tw));
+    if (side == null && MEMBERS) side = order.reduce((m, i) => (cost(t.x + sides[i][0], t.y + sides[i][1], tw) < cost(t.x + sides[m][0], t.y + sides[m][1], tw) ? i : m), order[0]);
+    if (side != null && MEMBERS && cost(t.x + sides[side][0], t.y + sides[side][1], tw) > 0) CROWDED.add(t.key);
     if (side != null) {
       const sx = t.x + sides[side][0], sy = t.y + sides[side][1];
       boxes.push([sx, sy, tw]);
       next.set(t.key, side);
-      if (!HIST) placed.push({ sx, sy, tw, th, tx, ty, text, alpha: 1 });
+      if (!HIST) placed.push({ sx, sy, tw, th, tx, ty, text, ink: t.ink, alpha: 1 });
     }
     if (HIST) {
       // Eased: the tag sits at the weighted mean of its sides over the frames around this one,
@@ -427,7 +506,7 @@ function labels(tags, prior) {
         if (v == null) continue;
         on += k; ox += k * sides[v][0]; oy += k * sides[v][1];
       }
-      if (on / w > 0.02) placed.push({ sx: t.x + ox / on, sy: t.y + oy / on, tw, th, tx, ty, text, alpha: Math.min(1, on / w) });
+      if (on / w > 0.02) placed.push({ sx: t.x + ox / on, sy: t.y + oy / on, tw, th, tx, ty, text, ink: t.ink, alpha: Math.min(1, on / w) });
     }
   }
   return { placed, next };
@@ -440,6 +519,11 @@ function labels(tags, prior) {
 // and out): 1.5 or 2 or 3 times, so one loop is 26, 19.5 or 13 s, still a whole number of frames.
 const PACE = { '1.5': 1.5, 2: 2, 3: 3 }[new URLSearchParams(location.search).get('pace')] ?? 1;
 const LOOP = 39 / PACE;
+const FPS = 60, N = LOOP * FPS;
+// Tags ease over the 25 frames around each (0.4 s), weighted 1 2 … 13 … 2 1, so a change of side is a
+// visible glide.
+const EASE_K = 12;
+let sides = null;
 // ?ease= shapes each swing between its extremes; without it the swing is a plain cosine.
 //   inout  lingers at each extreme and crosses quickly between (cubic, both ends)
 //   out    leaves an extreme quickly and settles softly into the next (cubic out, each way)
@@ -583,7 +667,7 @@ if (!thumb) {
     const list = [...state.chars], at0 = ALL.indexOf(list[k]);
     list[k] = ALL[(at0 + (ev.shiftKey ? -1 : 1) + ALL.length) % ALL.length];
     state.chars = list.join('');
-    shown = new Map(); sides = null;
+    restart();
     remember(); render();
   });
   svg.addEventListener('pointermove', (ev) => { svg.style.cursor = hitAt(toFrame(ev)) >= 0 ? 'pointer' : ''; });
@@ -601,7 +685,7 @@ const controls = () =>
     (key, value) => {
       if (key === 'count') { state.count = +value; state.chars = SETS[state.count][0]; layout(); controls(); }
       else state[key] = value;
-      if (key !== 'ground') { shown = new Map(); sides = null; } // new points: tags start afresh, exports settle again
+      if (key !== 'ground') restart(); // new points: tags start afresh and settle again
       remember();
       render(); // at once, without waiting for the next frame
     },
@@ -613,21 +697,36 @@ controls();
 // For exports the loop is played once at FPS to settle, then again to record every frame's
 // sides; frame i is placed against frame i − 1's, so any `t` draws the same frame every time
 // and the last frame leads into the first.
-const FPS = 60, N = LOOP * FPS;
-// Tags ease over the 13 frames around each (0.2 s), weighted 1 2 … 7 … 2 1.
-const EASE_K = 6;
-let sides = null;
 function settle() {
   const keep = { weight: state.weight, width: state.width, corners: state.corners, slant: state.slant };
   let prior = new Map();
   const pass = () => Array.from({ length: N }, (_, i) => { at(i / FPS); prior = scene(prior).next; return prior; });
+  const repeat = () => {
+    for (let k = 0; k < 4; k++) { // until the loop repeats itself
+      at(0);
+      const again = scene(sides[N - 1]).next;
+      if ([...again].every(([key, v]) => sides[0].get(key) === v) && again.size === sides[0].size) break;
+      sides = pass();
+    }
+  };
+  MEMBERS = null;
   pass();
   sides = pass();
-  for (let k = 0; k < 4; k++) { // until the loop repeats itself
-    at(0);
-    const again = scene(sides[N - 1]).next;
-    if ([...again].every(([key, v]) => sides[0].get(key) === v) && again.size === sides[0].size) break;
+  repeat();
+  // The members: every tag that fits for at least half the loop. Then the loop again with only
+  // them, each one always placed, so none comes and goes.
+  const count = new Map();
+  for (const m of sides) for (const key of m.keys()) count.set(key, (count.get(key) ?? 0) + 1);
+  MEMBERS = new Set([...count].filter(([, n]) => n >= N / 2).map(([key]) => key));
+  // A member that ever has to sit on another tag leaves the set, until none does.
+  for (let k = 0; k < 6; k++) {
+    CROWDED.clear();
+    prior = new Map();
+    pass();
     sides = pass();
+    repeat();
+    if (!CROWDED.size) break;
+    for (const key of CROWDED) MEMBERS.delete(key);
   }
   Object.assign(state, keep);
 }
@@ -667,7 +766,8 @@ panel.share({
 
 await fontsReady(`${f1(TAG_F)}px ${MONO}`).catch(() => {});
 // Measured again in the real face, now it has loaded.
-metricCache = new Map(); shown = new Map(); sides = null;
+metricCache = new Map();
+restart();
 render();
 if (thumb) document.documentElement.dataset.rendered = String(Date.now());
 exportable({ loop: LOOP, fps: FPS, render: frameAt });

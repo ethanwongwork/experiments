@@ -158,7 +158,7 @@
       ],
       [
         "Coordinates",
-        "Units of the em, 1000, with y up from the baseline."
+        "Units of the em, 1000, with y up from the baseline, set in black on white. Each tag stays with its point for the whole loop and glides between sides; a tag with no clear place for the whole loop is left out."
       ],
       [
         "Made with",

@@ -66,10 +66,18 @@ function trimStart(s, t) {
 function corner(s, nx, r) {
   const u = endTan(s), v = startTan(nx);
   const phi = Math.acos(Math.max(-1, Math.min(1, dot(u, v))));
-  if (phi < (25 * Math.PI) / 180) return null; // only real corners
+  if (phi < (1.5 * Math.PI) / 180) return null; // already smooth
   const half = Math.tan(Math.min(phi, 3.0) / 2);
-  const t = Math.min(r * half, segLen(s) * 0.48, segLen(nx) * 0.48);
-  if (t < 10) return null; // too short to round without a crowd of points
+  let t;
+  if (phi < (25 * Math.PI) / 180) {
+    // A small kink is not a corner but a flaw in the traced line (owner, 2026-12-18: curves not as
+    // smooth as they could be): eased out at every setting with the longest arc the two sides allow.
+    t = Math.min(segLen(s) * 0.45, segLen(nx) * 0.45, 80);
+    if (t < 3) return null;
+  } else {
+    t = Math.min(r * half, segLen(s) * 0.48, segLen(nx) * 0.48);
+    if (t < 10) return null; // too short to round without a crowd of points
+  }
   const rr = t / half;
   const a = trimEnd(s, t), b = trimStart(nx, t);
   const A = a.p.at(-1), B = b.p[0];
@@ -79,7 +87,6 @@ function corner(s, nx, r) {
 
 /** Rounds every corner with a circular arc of radius r, written as one cubic. */
 function fillet(st, r) {
-  if (!r) return st;
   const segs = st.segs.map((s) => ({ c: s.c, p: s.p.map((q) => q.slice()) }));
   const out = [];
   for (let i = 0; i < segs.length; i++) {
@@ -134,6 +141,37 @@ function cutAt(st, si, t) {
  */
 function mergeCorners(strokes, reach = 90) {
   let list = strokes.map((s) => ({ ...s }));
+  // Where three or more ends meet (日's middle bar on the box's sides), the two that run straight
+  // through become one path and the rest stay a T, never an L: an L there rounds away from the
+  // others as corners grow and leaves them hanging (owner, 2026-12-18: 線's 白 came apart).
+  const endOf = (st, k) => (k ? st.segs.at(-1).p.at(-1) : st.segs[0].p[0]);
+  const outDir = (st, k) => (k ? mul(endTan(st.segs.at(-1)), -1) : startTan(st.segs[0]));
+  const hubs = [];
+  for (let guard = 0; guard < 40; guard++) {
+    const ends = list.flatMap((st) => (st.closed ? [] : [0, 1].map((k) => ({ st, k, P: endOf(st, k) }))));
+    let merged = false;
+    for (const e of ends) {
+      const g = ends.filter((f) => dist(f.P, e.P) < 10);
+      if (g.length < 3) continue;
+      if (!hubs.some((h) => dist(h, e.P) < 10)) hubs.push(e.P);
+      let pair = null;
+      for (let i = 0; i < g.length && !pair; i++) for (let j = i + 1; j < g.length && !pair; j++) {
+        if (g[i].st !== g[j].st && dot(outDir(g[i].st, g[i].k), outDir(g[j].st, g[j].k)) < -Math.cos((20 * Math.PI) / 180)) pair = [g[i], g[j]];
+      }
+      if (!pair) continue;
+      const [x, y] = pair;
+      const xs = x.k ? x.st.segs : reverseSegs(x.st.segs), ys = y.k ? reverseSegs(y.st.segs) : y.st.segs;
+      const m = { segs: [...xs, ...ys], closed: false, joined: [x.k ? x.st.joined[0] : x.st.joined[1], y.k ? y.st.joined[0] : y.st.joined[1]] };
+      // A through path whose ends meet closes (日's outer box).
+      const a = m.segs[0].p[0], last = m.segs.at(-1);
+      if (dist(a, last.p.at(-1)) < 10 && segTotal(m) > 300) { last.p[last.p.length - 1] = a.slice(); m.closed = true; m.joined = [false, false]; }
+      list = [...list.filter((st) => st !== x.st && st !== y.st), m];
+      merged = true;
+      break;
+    }
+    if (!merged) break;
+  }
+  const atHub = (P) => hubs.some((h) => dist(h, P) < 10);
   for (let guard = 0; guard < 40; guard++) {
     let done = true;
     for (const A of list) {
@@ -156,6 +194,7 @@ function mergeCorners(strokes, reach = 90) {
             break;
           }
         }
+        if (atHub(P)) continue;
         let best = null;
         for (const B of list) {
           if (B === A || B.closed) continue;

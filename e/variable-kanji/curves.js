@@ -134,13 +134,30 @@ function cutAt(st, si, t) {
   return [head, tail];
 }
 
+/** Drops a straight run that doubles straight back on itself, a slip in the traced data (影's 日 runs
+ * 16 units out along its foot and back): the turn would join flat and notch the corner. */
+function tidy(segs) {
+  const out = [];
+  for (const s of segs) {
+    const prev = out.at(-1);
+    if (prev && !prev.c && !s.c && dot(unit(sub(prev.p[1], prev.p[0])), unit(sub(s.p[1], s.p[0]))) < -0.99) {
+      const keep = segLen(prev) >= segLen(s) ? { c: false, p: [prev.p[0], add(prev.p[0], mul(unit(sub(prev.p[1], prev.p[0])), segLen(prev) - segLen(s)))] } : { c: false, p: [prev.p[0], s.p[1]] };
+      out.pop();
+      if (segLen(keep) > 0.5) out.push(keep);
+      continue;
+    }
+    out.push(s);
+  }
+  return out;
+}
+
 /**
  * Turns L-shaped meetings into corners. Where a stroke's joined end lands on another
  * stroke within `reach` of that stroke's end, the overshoot is cut and the two become
  * one path with a corner, which fillet() can round. A path that meets itself closes.
  */
 function mergeCorners(strokes, reach = 90) {
-  let list = strokes.map((s) => ({ ...s }));
+  let list = strokes.map((s) => ({ ...s, segs: tidy(s.segs) }));
   // Where three or more ends meet (日's middle bar on the box's sides), the two that run straight
   // through become one path and the rest stay a T, never an L: an L there rounds away from the
   // others as corners grow and leaves them hanging (owner, 2026-12-18: 線's 白 came apart).
@@ -161,6 +178,7 @@ function mergeCorners(strokes, reach = 90) {
       if (!pair) continue;
       const [x, y] = pair;
       const xs = x.k ? x.st.segs : reverseSegs(x.st.segs), ys = y.k ? reverseSegs(y.st.segs) : y.st.segs;
+      ys[0] = { ...ys[0], p: [xs.at(-1).p.at(-1).slice(), ...ys[0].p.slice(1)] };
       const m = { segs: [...xs, ...ys], closed: false, joined: [x.k ? x.st.joined[0] : x.st.joined[1], y.k ? y.st.joined[0] : y.st.joined[1]] };
       // A through path whose ends meet closes (日's outer box).
       const a = m.segs[0].p[0], last = m.segs.at(-1);
@@ -188,6 +206,9 @@ function mergeCorners(strokes, reach = 90) {
             // The end lands near the start (or the start near the end): drop the overshoot, close the loop.
             const [head, tail] = cutAt(A, own.si, own.t);
             A.segs = atEnd ? tail : head;
+            // The cut lands on a sampled point a unit or so off the start: close it exactly, or the
+            // last hair of line doubles back and the corner's join falls flat (細's 田, 2026-12-19).
+            A.segs.at(-1).p[A.segs.at(-1).p.length - 1] = A.segs[0].p[0].slice();
             A.closed = true;
             A.joined = [false, false];
             done = false;
@@ -215,6 +236,8 @@ function mergeCorners(strokes, reach = 90) {
         const [head, tail] = cutAt(B, l.si, l.t);
         const keep = nearStart ? tail : reverseSegs(head);
         const aSegs = atEnd ? A.segs : reverseSegs(A.segs);
+        // The corner is where A ends: B's kept part starts exactly there, with no seam.
+        keep[0] = { ...keep[0], p: [aSegs.at(-1).p.at(-1).slice(), ...keep[0].p.slice(1)] };
         const merged = { segs: [...aSegs, ...keep], closed: false, joined: [atEnd ? A.joined[0] : A.joined[1], nearStart ? B.joined[1] : B.joined[0]] };
         list = [...list.filter((s) => s !== A && s !== B), merged];
         done = false;
@@ -223,6 +246,12 @@ function mergeCorners(strokes, reach = 90) {
       if (!done) break;
     }
     if (done) break;
+  }
+  // Each part starts exactly where the last one ends (the traced data slips by a fraction here and
+  // there), so every joint and the closing corner join cleanly.
+  for (const st of list) for (let i = 1; i < st.segs.length; i++) {
+    const s = st.segs[i];
+    st.segs[i] = { ...s, p: [st.segs[i - 1].p.at(-1).slice(), ...s.p.slice(1)] };
   }
   return list;
 }

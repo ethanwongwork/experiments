@@ -2,6 +2,54 @@
   "note": "Pieces still being worked on, not in experiments.json yet: the home page lists the active ones (href opens the draft), and the profile preview shows those with media, made with scripts/record-draft.mjs (see each entry's record line). active: false keeps a draft off both.",
   "drafts": [
     {
+      "slug": "mirror-ascii",
+      "title": "Xanh Mono glyphs in mirrored sections, changing in diamonds from the centre",
+      "kind": "Type",
+      "date": "2026-12-18",
+      "status": "Round 7, 2026-12-20: 6 to 8 shades of one colour range, a shade per glyph layer",
+      "tools": [
+        "Xanh Mono",
+        "Canvas 2D"
+      ],
+      "href": "drafts/mirror-ascii/mirror-ascii.html"
+    },
+    {
+      "slug": "tree-outline",
+      "title": "The Unicode names list as a tree, diving down its cross-references",
+      "kind": "Interface",
+      "date": "2026-12-15",
+      "status": "Draft 6, 2026-12-15 (a copy of the page as it stood on 2026-12-20)",
+      "tools": [
+        "Schibsted Grotesk",
+        "HTML"
+      ],
+      "href": "drafts/tree-outline/index.html"
+    },
+    {
+      "slug": "geo-type",
+      "title": "A geometric typeface: pixel letters packed with circles by rule",
+      "kind": "Type",
+      "date": "2026-12-19",
+      "status": "Round 5, 2026-12-19 (a copy of the page as it stood on 2026-12-20)",
+      "tools": [
+        "Departure Mono",
+        "SVG"
+      ],
+      "href": "drafts/geo-type/index.html"
+    },
+    {
+      "slug": "slab-mono",
+      "title": "Slab Semi Mono: a monospace slab serif, drawn by rule",
+      "kind": "Type",
+      "date": "2026-12-20",
+      "status": "Build r21, construction sheets (a copy; the typeface is still being drawn in its own session)",
+      "tools": [
+        "Python",
+        "SVG"
+      ],
+      "href": "drafts/slab-mono/index.html"
+    },
+    {
       "slug": "blueprint-ui",
       "title": "A library menu and four cards drawn in one dot",
       "kind": "Vector",

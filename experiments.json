@@ -395,6 +395,7 @@
     "description": "Su Shi's line 但願人長久，千里共嬋娟 in Han and English, letter by letter: every box is the exact ink of its letter, the boxes touch, and each row stretches its letters to fill it, under one gradient.",
     "slug": "type-boxes",
     "draft": true,
+    "archived": true,
     "title": "Letters in boxes cut to their ink, stretched into one block",
     "kind": "Type",
     "tools": [
@@ -408,6 +409,7 @@
   {
     "slug": "dot-cards",
     "number": 9,
+    "archived": true,
     "title": "A library’s classes as a menu of cards, drawn in dots",
     "kind": "Interface",
     "year": 2026,

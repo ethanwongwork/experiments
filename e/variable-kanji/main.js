@@ -62,24 +62,25 @@ const HUES = {
   apricot: ['#ffbd9c', '#ff5a1f'],
 };
 const PASTEL = Object.fromEntries(Object.entries(HUES).map(([k, [p]]) => [k, p]));
-// Neon but light (owner, 2026-12-18): each hue at the most chroma sRGB holds. The body sits at the
-// lightest OKLCH L from 0.86 down to 0.76 that reaches chroma 0.13 (blues and reds have to go a little
-// darker to get there), up to 0.2; the line at its hue's most vivid lightness, kept 0.09 below the body
-// and no lower than 0.68. ?vivid=0 shows the earlier pastels.
+// Vibrant, bright pastels (owner, 2026-12-20, after the neon set of 2026-12-18): the body sits at the
+// lightest OKLCH L from 0.88 down to 0.80 where its hue reaches chroma 0.12, and takes at most 0.14, so
+// every ink is light and none (jade, teal) turns neon; the line at its hue's most vivid lightness, kept
+// 0.09 below the body and no lower than 0.68. Lighter, softer inks also keep cleaner edges in video,
+// whose colour is stored at half size. ?vivid=0 shows the earlier pastels.
 const VIVID = new URLSearchParams(location.search).get('vivid') !== '0';
 // Reds go darker to reach the chroma and read red, so pink-salmon (post 6, slide 1) is set by hand to
-// stay salmon pink: its hue turned a touch toward orange, body at L 0.795, line at L 0.72.
-const NEON = { 'pink-salmon': ['#ff9d98', '#ff716e'] };
+// stay salmon pink: its hue turned a touch toward orange, body at L 0.80, line at L 0.73.
+const NEON = { 'pink-salmon': ['#ffa29c', '#ff7a76'] };
 const pal = (ground, hue) => {
   if (!VIVID) return { ground, body: HUES[hue][0], blue: HUES[hue][1] };
   if (NEON[hue]) return { ground, body: NEON[hue][0], blue: NEON[hue][1] };
   const bodyL = okFind(HUES[hue][0]);
-  return { ground, body: okMax(HUES[hue][0], bodyL, 0.2), blue: okMax(HUES[hue][1], 'cusp', 0.4, 0.68, bodyL - 0.09) };
+  return { ground, body: okMax(HUES[hue][0], bodyL, 0.14), blue: okMax(HUES[hue][1], 'cusp', 0.4, 0.68, bodyL - 0.09) };
 };
 const okCache = new Map();
 // hex → the same OKLCH hue at lightness L ('cusp': the hue's most vivid lightness, kept to lo–hi),
-// at the most chroma sRGB holds there, up to cap. okFind(hex): the lightest L from 0.86 down to 0.76
-// where the hue reaches chroma 0.13.
+// at the most chroma sRGB holds there, up to cap. okFind(hex): the lightest L from 0.88 down to 0.80
+// where the hue reaches chroma 0.12.
 const okFind = (hex) => okMax(hex, 'find');
 function okMax(hex, L, cap = 0.4, lo = 0.62, hi = 0.74) {
   const key = `${hex}|${L}|${cap}|${lo}|${hi}`;
@@ -96,8 +97,8 @@ function okMax(hex, L, cap = 0.4, lo = 0.62, hi = 0.74) {
   };
   const maxC = (Lx) => { let lo = 0, hi = 0.4; for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (rgb(Lx, m).every((v) => v >= 0 && v <= 1)) lo = m; else hi = m; } return lo; };
   if (L === 'find') {
-    let x = 0.86;
-    while (x > 0.76 && maxC(x) < 0.13) x -= 0.005;
+    let x = 0.88;
+    while (x > 0.8 && maxC(x) < 0.12) x -= 0.005;
     okCache.set(key, x);
     return x;
   }

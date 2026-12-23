@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Geometric typeface: joined circles</title>
+<style>
+  :root { --blue: #1f4bff; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #fff; color: #111; font: 16px/1.45 Georgia, "Times New Roman", serif; }
+  main { padding: 8px; display: grid; gap: 8px; }
+  h1, h2 { font-size: 16px; font-weight: normal; margin: 0; }
+  p { margin: 0; max-width: 76ch; }
+  .muted { color: #6b6b6b; }
+  .views { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 8px; }
+  figure { margin: 0; display: grid; gap: 8px; align-content: start; }
+  figure canvas { width: 100%; height: auto; display: block; outline: 1px solid #e2e2e2; cursor: zoom-in; background: #f4f4f4; }
+  figcaption { display: grid; gap: 4px; font-size: 14px; }
+  .meas { font: 12px/1.4 ui-monospace, Menlo, monospace; color: #6b6b6b; }
+  .thumbs { display: flex; flex-wrap: wrap; gap: 8px; }
+  .thumbs canvas { width: 220px; height: auto; outline: 1px solid #e2e2e2; }
+  .zoom { position: fixed; inset: 0; background: rgba(255,255,255,.97); display: none; place-items: center; z-index: 9; cursor: zoom-out; }
+  .zoom.on { display: grid; }
+  .zoom canvas { height: 96vh; width: auto; outline: 1px solid #e2e2e2; }
+  a, button { color: var(--blue); }
+  .play { display: grid; grid-template-columns: minmax(240px, 360px) 1fr; gap: 8px; align-items: start; }
+  .play canvas { width: 100%; max-width: 540px; height: auto; outline: 1px solid #e2e2e2; }
+  .ctl { display: grid; gap: 8px; font-size: 14px; }
+  .ctl label { display: grid; gap: 2px; }
+  .ctl .row label { display: flex; gap: 4px; align-items: center; }
+  .ctl select, .ctl input[type=text] { font: inherit; padding: 4px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  table { border-collapse: collapse; font-size: 14px; max-width: 110ch; }
+  td, th { text-align: left; padding: 2px 8px 2px 0; vertical-align: top; font-weight: normal; }
+  th { color: #6b6b6b; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Letters packed with circles that touch but never overlap: big circles down the middle of each stroke, small ones in what is left, and the gaps between them kept as part of the letter.</h1>
+  <p class="muted">Round 4, December 17, 2026. Earlier rounds: <a href="r3.html">round 3, two lattices</a> · <a href="r2.html">round 2, circle grids</a> · <a href="v1.html">round 1, skins</a>. Nothing is placed by hand. Click any view to see it full size.</p>
+
+  <h2>The system</h2>
+  <table>
+    <tr><th>Grid</th><td>A fine square (or hexagonal) lattice: six nodes across every stroke, four in the copy views. A node is on when it lies inside the stroke of the letter's skeleton (the round-3 drawings, diagonals at 45°).</td></tr>
+    <tr><th>Packing</th><td>For each circle size, largest first (radius 3, 2, 1 node spacings), a circle is placed wherever it lies wholly inside the letter and does not overlap a circle already placed; touching is allowed. Candidates are tried deepest first (furthest from the stroke edge), so the big circles run down the middle of each stroke. Every node still free then gets a small circle of radius ½, which touches its neighbours.</td></tr>
+    <tr><th>Negative space</th><td>Nothing overlaps, so every gap is a shape bounded by arcs: curved triangles and stars where circles meet, crescents where small circles sit against big ones. Each size is drawn filled, as a ring, or as a hole cut through a solid stroke.</td></tr>
+  </table>
+
+  <h2>Try it</h2>
+  <div class="play">
+    <div class="ctl">
+      <label>Copy<input type="text" id="pText" value="CIRCLE"></label>
+      <label>Drawing<select id="pSty"><option value="fill">Filled</option><option value="ring">Rings</option><option value="hole">Holes in a solid stroke</option><option value="mix">Big circles as rings, small filled</option><option value="mix2">Big circles filled, small as rings</option></select></label>
+      <label>Circle sizes<select id="pSiz"><option value="3,2,1">3, 2, 1</option><option value="2,1">2, 1</option><option value="2,1.5">2, 1.5</option><option value="">Small only</option></select></label>
+      <label>Circles across the stroke<select id="pDen"><option value="fine">4</option><option value="xfine" selected>6</option></select></label>
+      <label>Lattice<select id="pLat"><option value="sq">Square</option><option value="hex">Hexagonal</option></select></label>
+      <div class="row"><label><input type="checkbox" id="pNeg"> Negative</label><label><input type="checkbox" id="pGhost"> Show grid</label><label><input type="checkbox" id="pBlack"> Black</label></div>
+      <span class="muted" id="pInfo"></span>
+    </div>
+    <canvas id="pCv" width="540" height="960"></canvas>
+  </div>
+
+  <h2>Views</h2>
+  <div class="views" id="views"></div>
+
+  <h2>At gallery size, 220 px</h2>
+  <div class="thumbs" id="thumbs"></div>
+</main>
+<div class="zoom" id="zoom"></div>
+<script src="skeleton.js"></script>
+<script src="glyphs-lattice.js"></script>
+<script src="engine.js"></script>
+<script src="engine-joins.js"></script>
+<script>
+const SET = ['ABCDEF', 'GHIJKL', 'MNOPQR', 'STUVWX', 'YZ0123', '456789', '.,:-!?', '+=/()*'];
+const CTRL = ['ABC', 'EGK', 'MOQ', 'RS8'];
+// Euclid, Elements I, Definitions 15 and 16 (Heath, 1908)
+const EUCLID = 'A circle is a plane figure contained by one line such that all the straight lines falling upon it from one point among those lying within the figure are equal to one another; and the point is called the centre of the circle.';
+function wrapLines(text, cols) {
+  const words = text.toUpperCase().split(/\s+/).filter(Boolean), lines = []; let cur = '';
+  for (const w of words) { const t = cur ? cur + ' ' + w : w; if (t.length <= cols || !cur) cur = t; else { lines.push(cur); cur = w; } }
+  if (cur) lines.push(cur); return lines.length ? lines : [' '];
+}
+// the line width that sets the copy largest in the frame
+function bestWrap(text, dens) {
+  let best = null;
+  for (let c = 6; c <= 24; c++) { const ls = wrapLines(text, c), d = layout(ls, DENS[dens], { w: W, h: HH }).d; if (!best || d > best.d) best = { d, ls }; }
+  return best.ls;
+}
+const STY = {
+  fill: { big: 'fill', bead: 'fill' },
+  ring: { big: 'ring', bead: 'ring' },
+  hole: { big: 'hole', bead: 'fill' },
+  mix:  { big: 'ring', bead: 'fill' },
+  mix2: { big: 'fill', bead: 'ring' },
+};
+const pack = (sty, o) => ({ joins: true, lat: 'sq', dens: 'xfine', r: 0.5, sizes: [3, 2, 1], style: STY[sty], cells: sty === 'hole', hm: 0.4, rw: 0.1, ...o });
+const VIEWS = [
+  pack('fill', { label: '1 · Packed: the whole set', lines: SET,
+    note: 'All 48 glyphs. Circles of radius 3, 2 and 1 down the middle of each stroke, small circles in what is left; every gap between them stays open.',
+    decide: 'Hero? My pick: yes.' }),
+  pack('fill', { label: '2 · Packed, sizes 2 and 1', lines: CTRL, sizes: [2, 1],
+    note: 'One change from 1: no radius-3 circles, so two circles sit across most strokes and the texture is more even.',
+    decide: 'Which size set: 3-2-1 (more contrast) or 2-1 (more even)?' }),
+  pack('ring', { label: '3 · Rings: the whole set', lines: SET, rw: 0.12,
+    note: 'One change from 1: every circle drawn as a ring. Big rings ringed by small ones, a lace.',
+    decide: 'Keep rings as a second style? My pick: yes.' }),
+  pack('ring', { label: '4 · Rings on a hexagonal lattice', lines: CTRL, lat: 'hex', sizes: [2, 1], rw: 0.1,
+    note: 'The same packing on a hexagonal lattice: small circles close-pack in sixes, so the gaps are all curved triangles.',
+    decide: 'Square or hexagonal lattice for the rings?' }),
+  pack('hole', { label: '5 · Holes: big circles cut from a solid stroke', lines: CTRL, sizes: [2, 1.5],
+    note: 'The stroke is filled solid and each big circle is cut out, 0.4 smaller, so each stroke is a row of round holes; where a hole meets the edge it opens into a ring.',
+    decide: 'The strongest use of negative space here. Develop it?' }),
+  pack('hole', { label: '6 · Holes: the whole set', lines: SET, sizes: [2, 1.5],
+    note: 'View 5 for all 48 glyphs.',
+    decide: 'Which glyphs fail? (Punctuation is too small for a hole.)' }),
+  pack('mix', { label: '7 · Big circles as rings, small ones filled', lines: CTRL,
+    note: 'One change from 1: big circles drawn as rings, so each stroke is open rings strung on solid dots.',
+    decide: 'Keep, or does 3 do this better?' }),
+  pack('fill', { label: '8 · Negative: circles pack the frame, letters are left out', lines: ['CE', 'NT', 'RE'], neg: true,
+    note: 'The packing runs edge to edge everywhere except the letters, which read as white channels between circles. Counters fill too.',
+    decide: 'Edge-to-edge view for the set?' }),
+  pack('ring', { label: '9 · Construction: G on its grid', lines: ['G'], ghost: true, rw: 0.06,
+    note: 'One G at size, every node marked and the lattice drawn as hairlines, so you can see each circle sit on a node or between two.',
+    decide: 'Construction slide in the set?' }),
+  pack('fill', { label: '10 · Copy: Euclid, Definitions 15 and 16', lines: bestWrap(EUCLID, 'fine'), dens: 'fine', sizes: [2, 1],
+    note: 'Euclid, Elements I, Definitions 15 and 16, in Heath’s translation (1908). Four circles across the stroke; at this size the patterns read as texture and the type as type.',
+    decide: 'Is this the detailed, fine layout you meant?' }),
+  pack('hole', { label: '11 · Copy, holes, on black', lines: bestWrap(EUCLID, 'fine'), dens: 'fine', sizes: [2], black: true,
+    note: 'One change from 10: holes in solid strokes, white on black.',
+    decide: 'White or black for the copy?' }),
+  pack('fill', { label: '12 · Figures on black', lines: ['012', '345', '678', '9+='], black: true,
+    note: 'Figures and two signs, packed, white on black.',
+    decide: 'Keep a figures view?' }),
+];
+
+const views = document.getElementById('views'), thumbs = document.getElementById('thumbs'), zoom = document.getElementById('zoom');
+zoom.onclick = () => { zoom.classList.remove('on'); zoom.innerHTML = ''; };
+const tick = () => new Promise(r => setTimeout(r, 0));
+(async () => {
+  const figs = VIEWS.map(V => {
+    const fig = document.createElement('figure');
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = HH;
+    const cap = document.createElement('figcaption');
+    cap.innerHTML = `<b>${V.label}</b><span class="muted">${V.note}</span><span class="meas">rendering…</span><span>Decide: ${V.decide}</span>`;
+    cv.onclick = () => { const big = document.createElement('canvas'); big.width = W; big.height = HH; big.getContext('2d').drawImage(cv, 0, 0); zoom.appendChild(big); zoom.classList.add('on'); };
+    fig.append(cv, cap); views.append(fig);
+    const t = document.createElement('canvas'); t.width = 440; t.height = 782; thumbs.append(t);
+    return { V, cv, cap, t };
+  });
+  await tick();
+  renderPlay();
+  for (const f of figs) {
+    await tick();
+    const { L, P } = renderJoins(f.V, f.cv);
+    const m = measure(f.cv, f.V.black);
+    f.cap.querySelector('.meas').innerHTML = `node pitch ${L.d.toFixed(1)} px · ${P.circles.length} circles · ink margins ${f.V.neg ? 'edge to edge' : `l ${m.l} t ${m.t} r ${m.r} b ${m.b}`}`;
+    f.t.getContext('2d').drawImage(f.cv, 0, 0, 440, 782);
+  }
+  document.body.dataset.done = '1';
+})();
+
+// ───────────────────────────── Playground ─────────────────────────────
+const $ = id => document.getElementById(id);
+function renderPlay() {
+  const txt = ($('pText').value || ' ').toUpperCase();
+  let best = null;
+  for (let cols = 1; cols <= 12; cols++) {
+    let ls = wrapLines(txt, cols);
+    ls = ls.flatMap(l => l.length > cols ? l.match(new RegExp(`.{1,${cols}}`, 'g')) : [l]);
+    const c = Math.max(...ls.map(l => l.length)), r = ls.length;
+    const s = Math.min(540 / (c * 10 + 2), 960 / (r * 14 + 2));
+    if (!best || s > best.s) best = { s, ls };
+  }
+  const sty = $('pSty').value, siz = $('pSiz').value;
+  const V = pack(sty, { lines: best.ls, dens: $('pDen').value, lat: $('pLat').value, sizes: siz ? siz.split(',').map(Number) : [],
+    neg: $('pNeg').checked, ghost: $('pGhost').checked, black: $('pBlack').checked });
+  if (sty === 'hole' && V.lat === 'hex') V.cells = false;
+  const t0 = performance.now();
+  const { P } = renderJoins(V, $('pCv'));
+  $('pInfo').textContent = `${best.ls.length} line${best.ls.length > 1 ? 's' : ''} · ${P.circles.length} circles · ${Math.round(performance.now() - t0)} ms`;
+}
+let pend = 0;
+for (const id of ['pText', 'pSty', 'pSiz', 'pDen', 'pLat', 'pNeg', 'pGhost', 'pBlack'])
+  $(id).addEventListener(id === 'pText' ? 'input' : 'change', () => { clearTimeout(pend); pend = setTimeout(renderPlay, 150); });
+</script>
+</body>
+</html>

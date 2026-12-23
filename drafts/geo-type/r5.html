@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Geometric typeface: Departure Mono in rings</title>
+<style>
+  :root { --blue: #1f4bff; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #fff; color: #111; font: 16px/1.45 Georgia, "Times New Roman", serif; }
+  main { padding: 8px; display: grid; gap: 8px; }
+  h1, h2 { font-size: 16px; font-weight: normal; margin: 0; }
+  p { margin: 0; max-width: 76ch; }
+  .muted { color: #6b6b6b; }
+  .views { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 8px; }
+  figure { margin: 0; display: grid; gap: 8px; align-content: start; }
+  figure canvas { width: 100%; height: auto; display: block; outline: 1px solid #e2e2e2; cursor: zoom-in; background: #f4f4f4; }
+  figcaption { display: grid; gap: 4px; font-size: 14px; }
+  .meas { font: 12px/1.4 ui-monospace, Menlo, monospace; color: #6b6b6b; }
+  .thumbs { display: flex; flex-wrap: wrap; gap: 8px; }
+  .thumbs canvas { width: 220px; height: auto; outline: 1px solid #e2e2e2; }
+  .zoom { position: fixed; inset: 0; background: rgba(255,255,255,.97); display: none; place-items: center; z-index: 9; cursor: zoom-out; }
+  .zoom.on { display: grid; }
+  .zoom canvas { height: 96vh; width: auto; outline: 1px solid #e2e2e2; }
+  a, button { color: var(--blue); }
+  .play { display: grid; grid-template-columns: minmax(240px, 360px) 1fr; gap: 8px; align-items: start; }
+  .play canvas { width: 100%; max-width: 540px; height: auto; outline: 1px solid #e2e2e2; }
+  .ctl { display: grid; gap: 8px; font-size: 14px; }
+  .ctl label { display: grid; gap: 2px; }
+  .ctl .row label { display: flex; gap: 4px; align-items: center; }
+  .ctl select, .ctl input[type=text] { font: inherit; padding: 4px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  table { border-collapse: collapse; font-size: 14px; max-width: 110ch; }
+  td, th { text-align: left; padding: 2px 8px 2px 0; vertical-align: top; font-weight: normal; }
+  th { color: #6b6b6b; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Departure Mono on a grid of circles: every pixel of the font becomes a block of grid points, and each letter is packed with rings that touch but never overlap.</h1>
+  <p class="muted">Round 5, December 17, 2026. You picked rings (square and hexagonal) and the figures on black from round 4; the letters are now Departure Mono rather than my drawings. Earlier rounds: <a href="r4.html">4, joined circles</a> · <a href="r3.html">3, two lattices</a> · <a href="r2.html">2, circle grids</a> · <a href="v1.html">1, skins</a>. Click any view to see it full size. <a href="compare.html">Square and hexagonal side by side</a>.</p>
+
+  <h2>The system</h2>
+  <table>
+    <tr><th>Letters</th><td>Departure Mono by Helena Zhang (SIL Open Font License), a monospaced pixel face: every glyph is a 7 × 11 pixel grid with one-pixel strokes. Each glyph's outline was sampled at its pixel centres, so the letters here are the font's own pixels.</td></tr>
+    <tr><th>Grid</th><td>Each font pixel becomes a block of 6 × 6 grid points (5 on the hexagonal lattice), so a one-pixel stroke is six points wide.</td></tr>
+    <tr><th>Packing</th><td>As in round 4: circles of radius 2, then 1, wherever they fit inside the letter without overlapping, deepest first; every point left over gets a circle of radius ½. All are drawn as rings, at least 1.2 screen pixels wide.</td></tr>
+  </table>
+
+  <h2>Try it</h2>
+  <div class="play">
+    <div class="ctl">
+      <label>Copy<input type="text" id="pText" value="Circle"></label>
+      <label>Lattice<select id="pLat"><option value="sq">Square</option><option value="hex">Hexagonal</option></select></label>
+      <label>Grid points per font pixel<select id="pPx"><option>4</option><option>5</option><option selected>6</option><option>8</option></select></label>
+      <label>Circle sizes<select id="pSiz"><option value="3,2,1">3, 2, 1</option><option value="2,1" selected>2, 1</option><option value="1">1</option><option value="">Small only</option></select></label>
+      <label>Drawing<select id="pSty"><option value="ring">Rings</option><option value="fill">Filled</option><option value="mix">Big rings, small filled</option></select></label>
+      <div class="row"><label><input type="checkbox" id="pBlack" checked> Black</label><label><input type="checkbox" id="pGhost"> Show grid</label></div>
+      <span class="muted" id="pInfo"></span>
+    </div>
+    <canvas id="pCv" width="540" height="960"></canvas>
+  </div>
+
+  <h2>Views</h2>
+  <div class="views" id="views"></div>
+
+  <h2>At gallery size, 220 px</h2>
+  <div class="thumbs" id="thumbs"></div>
+</main>
+<div class="zoom" id="zoom"></div>
+<script src="skeleton.js"></script>
+<script src="glyphs-lattice.js"></script>
+<script src="engine.js"></script>
+<script src="engine-joins.js"></script>
+<script src="departure.js"></script>
+<script>
+const UPPER = ['ABCDEF', 'GHIJKL', 'MNOPQR', 'STUVWX', 'YZ0123', '456789'];
+const LOWER = ['abcdef', 'ghijkl', 'mnopqr', 'stuvwx', 'yz.,;:'];
+const SIGNS = ['!?&@#%', '*+-=/\\', '()[]{}', '<>"\'$_'];
+// Euclid, Elements I, Definitions 15 and 16 (Heath, 1908)
+const EUCLID = 'A circle is a plane figure contained by one line such that all the straight lines falling upon it from one point among those lying within the figure are equal to one another; and the point is called the centre of the circle.';
+function wrap(text, cols) {
+  const words = text.split(/\s+/).filter(Boolean), lines = []; let cur = '';
+  for (const w of words) { const t = cur ? cur + ' ' + w : w; if (t.length <= cols || !cur) cur = t; else { lines.push(cur); cur = w; } }
+  if (cur) lines.push(cur); return lines.length ? lines : [' '];
+}
+// the line width that sets the copy largest in the frame
+function bestWrap(text, px) {
+  let best = null;
+  for (let c = 6; c <= 28; c++) { const ls = wrap(text, c), d = layout(ls, fontDens(DEP, px, ls), { w: W, h: HH }).d; if (!best || d > best.d) best = { d, ls }; }
+  return best.ls;
+}
+const STY = { ring: { big: 'ring', bead: 'ring' }, fill: { big: 'fill', bead: 'fill' }, mix: { big: 'ring', bead: 'fill' } };
+const dep = (o) => ({ joins: true, font: 'dep', lat: 'sq', px: 6, r: 0.5, sizes: [2, 1], style: STY.ring, rw: 0.14, black: true, ...o });
+const VIEWS = [
+  dep({ label: '1 · Capitals and figures, rings on black', lines: UPPER,
+    note: 'Departure Mono A–Z and 0–9, each pixel a 6 × 6 block of grid points packed with rings of radius 2, 1 and ½.',
+    decide: 'Hero? My pick: yes.' }),
+  dep({ label: '2 · Lowercase, rings on black', lines: LOWER,
+    note: 'a–z and four marks. The font’s lowercase comes with it: descenders, the two-storey g.',
+    decide: 'Is the lowercase part of the set?' }),
+  dep({ label: '3 · Capitals and figures, hexagonal lattice', lines: UPPER, lat: 'hex', px: 5,
+    note: 'One change from 1: the grid points are close-packed in sixes (five per font pixel), so rings nest in triangles and every edge is a zigzag.',
+    decide: 'Square (1) or hexagonal (3)?' }),
+  dep({ label: '4 · Lowercase, hexagonal lattice', lines: LOWER, lat: 'hex', px: 5,
+    note: 'One change from 2: hexagonal lattice.',
+    decide: 'Same choice for the lowercase.' }),
+  dep({ label: '5 · Figures on black, filled', lines: ['012', '345', '678', '9+='], sizes: [3, 2, 1], style: STY.fill,
+    note: 'Round 4’s figures view in Departure Mono: filled circles of radius 3, 2, 1 and ½. Radius 3 is a whole font pixel, so straight strokes read as a row of discs.',
+    decide: 'Keep filled for the figures, or rings throughout?' }),
+  dep({ label: '6 · Figures on black, rings', lines: ['012', '345', '678', '9+='], sizes: [3, 2, 1],
+    note: 'One change from 5: rings.',
+    decide: 'Compare with 5.' }),
+  dep({ label: '7 · Copy: Euclid, Definitions 15 and 16', lines: bestWrap(EUCLID, 4), px: 4, sizes: [1],
+    note: 'Euclid, Elements I, Definitions 15 and 16 (Heath, 1908), in upper and lower case. Four grid points per font pixel, rings of radius 1 and ½: the finest layout here.',
+    decide: 'Is this the detailed, fine layout you meant?' }),
+  dep({ label: '8 · Signs and brackets', lines: SIGNS,
+    note: 'The rest of ASCII: & @ # % brackets and quotes, rings on black.',
+    decide: 'Which signs read? The thin ones (quotes, underscore) are one pixel high.' }),
+  dep({ label: '9 · Construction: g on its grid', lines: ['g'], ghost: true,
+    note: 'One glyph at size: the grid lines and every grid point drawn, the font pixels showing as 6 × 6 blocks, the rings packed inside.',
+    decide: 'Construction slide in the set?' }),
+  dep({ label: '10 · Centre, at size, hexagonal', lines: ['Ce', 'nt', 're'], lat: 'hex', px: 8, sizes: [3, 2, 1],
+    note: 'Eight grid points per font pixel, so radius-3 rings fit and each pixel holds a small cluster.',
+    decide: 'Is a big word part of the set?' }),
+  dep({ label: '11 · Capitals and figures on white', lines: UPPER, black: false,
+    note: 'One change from 1: black on white.',
+    decide: 'Black stays? You picked black last round.' }),
+];
+
+const views = document.getElementById('views'), thumbs = document.getElementById('thumbs'), zoom = document.getElementById('zoom');
+zoom.onclick = () => { zoom.classList.remove('on'); zoom.innerHTML = ''; };
+const tick = () => new Promise(r => setTimeout(r, 0));
+(async () => {
+  const figs = VIEWS.map(V => {
+    const fig = document.createElement('figure');
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = HH;
+    const cap = document.createElement('figcaption');
+    cap.innerHTML = `<b>${V.label}</b><span class="muted">${V.note}</span><span class="meas">rendering…</span><span>Decide: ${V.decide}</span>`;
+    cv.onclick = () => { const big = document.createElement('canvas'); big.width = W; big.height = HH; big.getContext('2d').drawImage(cv, 0, 0); zoom.appendChild(big); zoom.classList.add('on'); };
+    fig.append(cv, cap); views.append(fig);
+    const t = document.createElement('canvas'); t.width = 440; t.height = 782; thumbs.append(t);
+    return { V, cv, cap, t };
+  });
+  await tick();
+  renderPlay();
+  for (const f of figs) {
+    await tick();
+    const { L, P } = renderJoins(f.V, f.cv);
+    const m = measure(f.cv, f.V.black);
+    f.cap.querySelector('.meas').innerHTML = `grid pitch ${L.d.toFixed(1)} px · ${P.circles.length} circles · ink margins l ${m.l} t ${m.t} r ${m.r} b ${m.b}`;
+    f.t.getContext('2d').drawImage(f.cv, 0, 0, 440, 782);
+  }
+  document.body.dataset.done = '1';
+})();
+
+// ───────────────────────────── Playground ─────────────────────────────
+const $ = id => document.getElementById(id);
+function renderPlay() {
+  const txt = $('pText').value || ' ', px = +$('pPx').value;
+  let best = null;
+  for (let cols = 1; cols <= 16; cols++) {
+    let ls = wrap(txt, cols);
+    ls = ls.flatMap(l => l.length > cols ? l.match(new RegExp(`.{1,${cols}}`, 'g')) : [l]);
+    const d = layout(ls, fontDens(DEP, px, ls), { w: 540, h: 960 }).d;
+    if (!best || d > best.d) best = { d, ls };
+  }
+  const siz = $('pSiz').value;
+  const V = dep({ lines: best.ls, lat: $('pLat').value, px, sizes: siz ? siz.split(',').map(Number) : [], style: STY[$('pSty').value],
+    black: $('pBlack').checked, ghost: $('pGhost').checked });
+  const t0 = performance.now();
+  const { P } = renderJoins(V, $('pCv'));
+  $('pInfo').textContent = `${best.ls.length} line${best.ls.length > 1 ? 's' : ''} · ${P.circles.length} circles · ${Math.round(performance.now() - t0)} ms`;
+}
+let pend = 0;
+for (const id of ['pText', 'pLat', 'pPx', 'pSiz', 'pSty', 'pBlack', 'pGhost'])
+  $(id).addEventListener(id === 'pText' ? 'input' : 'change', () => { clearTimeout(pend); pend = setTimeout(renderPlay, 150); });
+</script>
+</body>
+</html>

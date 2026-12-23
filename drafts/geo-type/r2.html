@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Geometric typeface: circle grids</title>
+<style>
+  :root { --blue: #1f4bff; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #fff; color: #111; font: 16px/1.45 Georgia, "Times New Roman", serif; }
+  main { padding: 8px; display: grid; gap: 8px; }
+  h1, h2 { font-size: 16px; font-weight: normal; margin: 0; }
+  p { margin: 0; max-width: 76ch; }
+  .muted { color: #6b6b6b; }
+  .views { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 8px; }
+  figure { margin: 0; display: grid; gap: 8px; align-content: start; }
+  figure canvas { width: 100%; height: auto; display: block; outline: 1px solid #e2e2e2; cursor: zoom-in; background: #f4f4f4; }
+  figcaption { display: grid; gap: 4px; font-size: 14px; }
+  .meas { font: 12px/1.4 ui-monospace, Menlo, monospace; color: #6b6b6b; }
+  .thumbs { display: flex; flex-wrap: wrap; gap: 8px; }
+  .thumbs canvas { width: 220px; height: auto; outline: 1px solid #e2e2e2; }
+  .zoom { position: fixed; inset: 0; background: rgba(255,255,255,.97); display: none; place-items: center; z-index: 9; cursor: zoom-out; }
+  .zoom.on { display: grid; }
+  .zoom canvas { height: 96vh; width: auto; outline: 1px solid #e2e2e2; }
+  a, button { color: var(--blue); }
+  .play { display: grid; grid-template-columns: minmax(240px, 360px) 1fr; gap: 8px; align-items: start; }
+  .play canvas { width: 100%; max-width: 540px; height: auto; outline: 1px solid #e2e2e2; }
+  .ctl { display: grid; gap: 8px; font-size: 14px; }
+  .ctl label { display: grid; gap: 2px; }
+  .ctl .row label { display: flex; gap: 4px; align-items: center; }
+  .ctl select, .ctl input[type=text] { font: inherit; padding: 4px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  table { border-collapse: collapse; font-size: 14px; max-width: 110ch; }
+  td, th { text-align: left; padding: 2px 8px 2px 0; vertical-align: top; font-weight: normal; }
+  th { color: #6b6b6b; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Letters set in a grid of overlapping circles: which circles are on, and which of the shapes their overlaps make get filled, decides the letter.</h1>
+  <p class="muted">Round 2, December 15, 2026. Same 48 glyph skeletons as round 1 (<a href="v1.html">round 1 here</a>), now sampled onto a lattice of circles that runs across the whole frame. Nothing is placed by hand. Click any view to see it full size.</p>
+
+  <h2>The system</h2>
+  <p>A lattice (square or hexagonal) of circles, all the same radius ρ, measured in node spacings. A node is <i>on</i> when its centre lies within the stroke of the letter's skeleton. The circles cut the plane into faces of three kinds: the inside of one circle, a <i>lens</i> where circles overlap, and an <i>interstice</i> where no circle reaches (the curved four-point star between four circles, or the curved triangle between three). A rule then says which faces are ink.</p>
+  <table>
+    <tr><th>ρ</th><td>0.5: tangent circles; the interstices are curved squares bounded by four quarter arcs · 0.707 = √2/2: four circles meet at each interstice, which shrinks to a point · 1: each circle passes through its neighbours' centres (the square “flower of life”)</td></tr>
+    <tr><th>Rules</th><td>Two lattices: a second set of circles on the cell centres, on when all four around them are, everything even-odd · Union: any on circle is ink; an interstice is ink when k of its corners are on · Stars: as union, but an interstice wholly inside the letter stays open, so a star is cut out · Astroid: a true astroid x = a cos³t, y = a sin³t is cut at each such interstice · Even-odd: a face is ink when an odd number of on circles cover it, so every lens is cut out · Field: the even-odd pattern of every circle fills the frame and the letters invert it · Rings: on circles drawn as rings</td></tr>
+  </table>
+
+  <h2>Try it</h2>
+  <div class="play">
+    <div class="ctl">
+      <label>Copy<input type="text" id="pText" value="CIRCLE"></label>
+      <label>Lattice<select id="pLat"><option value="sq">Square</option><option value="hex">Hexagonal</option></select></label>
+      <label>Radius ρ<select id="pRho"><option>0.5</option><option>0.55</option><option selected>0.62</option><option value="0.7071">0.707</option><option>0.85</option><option>1</option><option>1.25</option></select></label>
+      <label>Circles across the stroke<select id="pDen"><option value="thin">1</option><option value="coarse">2</option><option value="mid" selected>3</option><option value="fine">4</option></select></label>
+      <label>Rule<select id="pRule"><option value="union">Union</option><option value="stars">Stars</option><option value="astroid" selected>Astroid</option><option value="xor">Even-odd</option><option value="field">Field</option><option value="double">Two lattices</option><option value="rings">Rings</option></select></label>
+      <label>Shape<select id="pShape"><option value="circle">Circle</option><option value="alt">Circle and astroid, alternating</option><option value="ellipse">Ellipse, alternating</option></select></label>
+      <div class="row"><label><input type="checkbox" id="pOut"> Outline</label><label><input type="checkbox" id="pGhost"> Show grid</label><label><input type="checkbox" id="pBlack"> Black</label></div>
+      <span class="muted" id="pInfo"></span>
+    </div>
+    <canvas id="pCv" width="540" height="960"></canvas>
+  </div>
+
+  <h2>Views</h2>
+  <div class="views" id="views"></div>
+
+  <h2>At gallery size, 220 px</h2>
+  <div class="thumbs" id="thumbs"></div>
+</main>
+<div class="zoom" id="zoom"></div>
+<script src="skeleton.js"></script>
+<script>
+const W = 1080, HH = 1920, SQ3 = Math.sqrt(3);
+const SET = ['ABCDEF', 'GHIJKL', 'MNOPQR', 'STUVWX', 'YZ0123', '456789', '.,:-!?', '+=/()*'];
+
+// distance from a skeleton point to the glyph's centre lines
+const segCache = {};
+function glyphSegs(ch) {
+  if (segCache[ch]) return segCache[ch];
+  const out = [];
+  for (const sp of spines(ch)) {
+    if (sp.dot) { out.push([sp.P[0], sp.P[0]]); continue; }
+    const m = sp.pts.length;
+    for (let i = 0; i < m - 1; i += 3) out.push([sp.pts[i], sp.pts[Math.min(m - 1, i + 3)]]);
+    if (sp.closed) out.push([sp.pts[m - 1], sp.pts[0]]);
+  }
+  return (segCache[ch] = out);
+}
+function skelDist(ch, x, y) {
+  let d = Infinity;
+  for (const [a, b] of glyphSegs(ch)) {
+    const dx = b.x - a.x, dy = b.y - a.y, L2 = dx * dx + dy * dy;
+    let t = L2 ? ((x - a.x) * dx + (y - a.y) * dy) / L2 : 0; t = t < 0 ? 0 : t > 1 ? 1 : t;
+    const e = Math.hypot(x - a.x - dx * t, y - a.y - dy * t); if (e < d) d = e;
+  }
+  return d;
+}
+
+// Densities: nodes per glyph box and skeleton units per node. The stroke is 2
+// units, so q = 1 puts two circles across it, 2/3 three, 1/2 four. "thin"
+// puts nodes on the centre lines themselves, one circle across.
+const DENS = {
+  thin:   { q: 1,     nx: 7,  ny: 11, thr: 0.5,  gap: 2 },
+  coarse: { q: 1,     nx: 8,  ny: 12, thr: 1.0,  gap: 2 },
+  mid:    { q: 2 / 3, nx: 12, ny: 18, thr: 1.0,  gap: 3 },
+  fine:   { q: 0.5,   nx: 16, ny: 24, thr: 1.0,  gap: 4 },
+};
+
+// Layout on the lattice: every glyph starts on a node, gaps are whole nodes,
+// the margin equals the gap. The direction with room left over widens its
+// gaps by whole nodes and splits the remainder between its two margins.
+function layout(lines, D, size) {
+  const cols = Math.max(...lines.map(l => l.length)), rows = lines.length, g = D.gap;
+  const needW = cols * D.nx + (cols - 1) * g + 2 * g, needH = rows * D.ny + (rows - 1) * g + 2 * g;
+  const d = Math.min(size.w / needW, size.h / needH);
+  const aw = size.w / d, ah = size.h / d;
+  const gx = cols > 1 ? Math.max(g, Math.floor((aw - 2 * g - cols * D.nx) / (cols - 1))) : g;
+  const gy = rows > 1 ? Math.max(g, Math.floor((ah - 2 * g - rows * D.ny) / (rows - 1))) : g;
+  const mL = (aw - cols * D.nx - (cols - 1) * gx) / 2, mT = (ah - rows * D.ny - (rows - 1) * gy) / 2;
+  const x0 = 3 - (D.nx - 1) * D.q / 2, y0 = 5 - (D.ny - 1) * D.q / 2;
+  const cells = [];
+  lines.forEach((l, r) => [...l].forEach((ch, c) => {
+    if (ch === ' ' || !GLYPHS[ch]) return;
+    const left = (mL + c * (D.nx + gx)) * d, top = (mT + r * (D.ny + gy)) * d;
+    cells.push({ ch, r, c, left, top, x0, y0 }); // pixel → skeleton: x0 + (px - left) / d * q
+  }));
+  const rowTop = r => (mT + r * (D.ny + gy)) * d;
+  return { d, offX: mL * d, offY: mT * d, cells, gx, gy, mL, mT, rows, rowTop, rowH: D.ny * d };
+}
+
+// The lattice: node (I, J) → pixel. Square: a grid of pitch d. Hexagonal:
+// rows d·√3/2 apart, every other row shifted half a pitch.
+function nodePos(L, lat, I, J) {
+  if (lat === 'hex') return { x: L.offX + (I + (J & 1) / 2) * L.d, y: L.offY + J * L.d * SQ3 / 2 };
+  return { x: L.offX + I * L.d, y: L.offY + J * L.d };
+}
+
+function buildOn(L, lat, D, size) {
+  const vy = lat === 'hex' ? SQ3 / 2 : 1;
+  const I0 = Math.floor(-L.offX / L.d) - 3, I1 = Math.ceil((size.w - L.offX) / L.d) + 3;
+  const J0 = Math.floor(-L.offY / (L.d * vy)) - 3, J1 = Math.ceil((size.h - L.offY) / (L.d * vy)) + 3;
+  const NI = I1 - I0 + 1, NJ = J1 - J0 + 1, on = new Uint8Array(NI * NJ);
+  for (let J = J0; J <= J1; J++) for (let I = I0; I <= I1; I++) {
+    const p = nodePos(L, lat, I, J);
+    for (const c of L.cells) {
+      const sx = c.x0 + (p.x - c.left) / L.d * D.q, sy = c.y0 + (p.y - c.top) / L.d * D.q;
+      if (sx < -1.3 || sx > 7.3 || sy < -1.3 || sy > 11.3) continue;
+      if (skelDist(c.ch, sx, sy) <= D.thr + 1e-6) { on[(J - J0) * NI + (I - I0)] = 1; break; }
+    }
+  }
+  const get = (I, J) => (I < I0 || I > I1 || J < J0 || J > J1) ? 0 : on[(J - J0) * NI + (I - I0)];
+  return { get, I0, I1, J0, J1 };
+}
+
+function astroidIn(dx, dy, a) { // |x|^(2/3) + |y|^(2/3) <= a^(2/3)
+  return Math.cbrt(dx * dx) + Math.cbrt(dy * dy) <= Math.cbrt(a * a);
+}
+
+// Classify one point (lattice units u, v) as ink or paper.
+function makeClassifier(P, ON) {
+  const R = P.rho, R2 = R * R, hex = P.lat === 'hex', vy = hex ? SQ3 / 2 : 1, nMax = hex ? 3 : 4;
+  const ea = P.ea || 0.8, eb = P.eb || 0.42;
+  const inShape = (dx, dy, I, J) => {
+    if (P.shape === 'alt') { // circles on even nodes, astroids on odd
+      if (((I + J) & 1) === 0) return dx * dx + dy * dy < R2;
+      return astroidIn(dx, dy, P.a2);
+    }
+    if (P.shape === 'ellipse') {
+      const horiz = ((I + J) & 1) === 0;
+      const x = horiz ? dx : dy, y = horiz ? dy : dx; return (x * x) / (ea * ea) + (y * y) / (eb * eb) < 1;
+    }
+    return dx * dx + dy * dy < R2;
+  };
+  const reach = (P.shape === 'ellipse' ? Math.max(ea, eb) : P.shape === 'alt' ? Math.max(R, P.a2) : R) + (P.rule === 'rings' ? P.w : 0);
+  // interstice: the corners around a point and their centre
+  const inter = (u, v) => {
+    if (!hex) {
+      const ci = Math.floor(u), cj = Math.floor(v);
+      return { n: ON.get(ci, cj) + ON.get(ci + 1, cj) + ON.get(ci, cj + 1) + ON.get(ci + 1, cj + 1), cx: ci + 0.5, cy: cj + 0.5 };
+    }
+    // the three nearest nodes of the triangular lattice
+    const jv = v / vy, best = [];
+    for (let J = Math.floor(jv) - 1; J <= Math.floor(jv) + 2; J++) {
+      const sh = (J & 1) / 2;
+      for (let I = Math.floor(u - sh) - 1; I <= Math.floor(u - sh) + 2; I++) {
+        const dx = u - (I + sh), dy = v - J * vy; best.push([dx * dx + dy * dy, I, J]);
+      }
+    }
+    best.sort((a, b) => a[0] - b[0]);
+    let n = 0, cx = 0, cy = 0;
+    for (let k = 0; k < 3; k++) { const [, I, J] = best[k]; n += ON.get(I, J); cx += I + (J & 1) / 2; cy += J * vy; }
+    return { n, cx: cx / 3, cy: cy / 3 };
+  };
+  return (u, v) => {
+    let on = 0, all = 0, ring = Infinity;
+    const j0 = Math.floor((v - reach) / vy), j1 = Math.ceil((v + reach) / vy);
+    for (let J = j0; J <= j1; J++) {
+      const sh = hex ? (J & 1) / 2 : 0, cy = J * vy;
+      const i0 = Math.floor(u - sh - reach), i1 = Math.ceil(u - sh + reach);
+      for (let I = i0; I <= i1; I++) {
+        const dx = u - (I + sh), dy = v - cy;
+        const o = ON.get(I, J);
+        if (P.rule === 'rings') { if (o) { const e = Math.abs(Math.hypot(dx, dy) - R); if (e < ring) ring = e; } continue; }
+        if (inShape(dx, dy, I, J)) { all++; on += o; }
+      }
+    }
+    // second lattice at the cell centres: a centre circle is on when kB of
+    // the four circles around it are on
+    if (P.dbl) {
+      const rb = P.rhoB, rb2 = rb * rb;
+      for (let J = Math.floor(v - rb - 0.5); J <= Math.ceil(v + rb); J++) for (let I = Math.floor(u - rb - 0.5); I <= Math.ceil(u + rb); I++) {
+        const dx = u - (I + 0.5), dy = v - (J + 0.5);
+        if (dx * dx + dy * dy < rb2) { all++; if (ON.get(I, J) + ON.get(I + 1, J) + ON.get(I, J + 1) + ON.get(I + 1, J + 1) >= P.kB) on++; }
+      }
+    }
+    switch (P.rule) {
+      case 'rings': return ring < P.w;
+      case 'union': if (on) return true; if (all) return false; return inter(u, v).n >= P.k;
+      case 'stars': { if (on) return true; if (all) return false; const t = inter(u, v); return t.n >= (P.k || 2) && t.n < nMax; }
+      case 'astroid': {
+        const t = inter(u, v);
+        if (t.n === nMax && astroidIn(u - t.cx, v - t.cy, P.a)) return false;
+        if (on) return true; if (all) return false; return t.n >= (P.k || 2);
+      }
+      case 'xor': if (on) return (on & 1) === 1; if (all) return false; return P.k ? inter(u, v).n >= P.k : false;
+      case 'field': return ((all & 1) === 1) !== (on > 0);
+    }
+    return false;
+  };
+}
+
+// Render a view into a canvas; the logical frame is 1080 × 1920 at any size.
+function renderView(V, canvas) {
+  const cw = canvas.width, ch = canvas.height, k = cw / W;
+  const size = { w: cw, h: ch };
+  const D = DENS[V.dens];
+  const L = layout(V.lines, D, size);
+  const ON = buildOn(L, V.lat, D, size);
+  const cls = makeClassifier(V, ON);
+  const SS = 2, w = cw * SS, h = ch * SS;
+  const mask = new Uint8Array(w * h);
+  // skip buckets far from any on node (except Field, which fills the frame)
+  const bs = L.d, BW = Math.ceil(cw / bs) + 1, BH = Math.ceil(ch / bs) + 1, act = new Uint8Array(BW * BH);
+  if (V.rule === 'field') act.fill(1); else {
+    const rad = Math.ceil((V.shape === 'ellipse' ? 1 : V.rho) + 1.2);
+    for (let J = ON.J0; J <= ON.J1; J++) for (let I = ON.I0; I <= ON.I1; I++) {
+      if (!ON.get(I, J)) continue;
+      const p = nodePos(L, V.lat, I, J), bx = Math.floor(p.x / bs), by = Math.floor(p.y / bs);
+      for (let y = by - rad; y <= by + rad; y++) for (let x = bx - rad; x <= bx + rad; x++) if (x >= 0 && y >= 0 && x < BW && y < BH) act[y * BW + x] = 1;
+    }
+  }
+  for (let py = 0; py < h; py++) {
+    const y = (py + 0.5) / SS, v = (y - L.offY) / L.d, brow = Math.floor(y / bs) * BW;
+    for (let px = 0; px < w; px++) {
+      const x = (px + 0.5) / SS;
+      if (!act[brow + Math.floor(x / bs)]) continue;
+      if (cls((x - L.offX) / L.d, v)) mask[py * w + px] = 1;
+    }
+  }
+  // outline: keep only ink within lw of paper
+  if (V.outline) {
+    const outlineRow = typeof V.outline === 'function' ? V.outline : () => true;
+    const lw = Math.max(1.5, (V.lw || 0.11) * L.d) * SS, offs = [];
+    for (let a = 0; a < 16; a++) offs.push([Math.round(Math.cos(a / 16 * Math.PI * 2) * lw), Math.round(Math.sin(a / 16 * Math.PI * 2) * lw)]);
+    const rowOf = y => { for (let r = 0; r < L.rows; r++) { const t = L.rowTop(r); if (y >= t - L.d * 2 && y < t + L.rowH + L.d * 2) return r; } return -1; };
+    const out = mask.slice();
+    for (let py = 0; py < h; py++) {
+      const r = rowOf(py / SS); if (r < 0 || !outlineRow(r)) continue;
+      for (let px = 0; px < w; px++) {
+        if (!mask[py * w + px]) continue;
+        let edge = false;
+        for (const [ox, oy] of offs) { const X = px + ox, Y = py + oy; if (X < 0 || Y < 0 || X >= w || Y >= h || !mask[Y * w + X]) { edge = true; break; } }
+        out[py * w + px] = edge ? 1 : 0;
+      }
+    }
+    mask.set(out);
+  }
+  const ink = V.black ? 255 : 0, paper = V.black ? 0 : 255;
+  const ctx = canvas.getContext('2d'), img = ctx.createImageData(cw, ch), dd = img.data;
+  for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
+    let s = 0; for (let a = 0; a < SS; a++) for (let b = 0; b < SS; b++) s += mask[(y * SS + a) * w + x * SS + b];
+    const c = paper + (ink - paper) * s / (SS * SS), i = (y * cw + x) * 4;
+    dd[i] = dd[i + 1] = dd[i + 2] = c; dd[i + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+  if (V.ghost) {
+    ctx.save(); ctx.strokeStyle = V.black ? 'rgba(255,255,255,.3)' : 'rgba(0,0,0,.22)'; ctx.lineWidth = Math.max(0.6, k * 0.9); ctx.beginPath();
+    for (let J = ON.J0; J <= ON.J1; J++) for (let I = ON.I0; I <= ON.I1; I++) {
+      const p = nodePos(L, V.lat, I, J);
+      if (p.x < -L.d * 2 || p.y < -L.d * 2 || p.x > cw + L.d * 2 || p.y > ch + L.d * 2) continue;
+      if (V.shape === 'alt' && ((I + J) & 1)) { const a = V.a2 * L.d; for (let t = 0; t <= 64; t++) { const th = t / 64 * Math.PI * 2, c = Math.cos(th), s = Math.sin(th); const x = p.x + a * c * c * c, y = p.y + a * s * s * s; t ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } }
+      else if (V.shape === 'ellipse') { const hz = ((I + J) & 1) === 0, ea = (V.ea || 0.8) * L.d, eb = (V.eb || 0.42) * L.d; ctx.moveTo(p.x + (hz ? ea : eb), p.y); ctx.ellipse(p.x, p.y, hz ? ea : eb, hz ? eb : ea, 0, 0, Math.PI * 2); }
+      else { ctx.moveTo(p.x + V.rho * L.d, p.y); ctx.arc(p.x, p.y, V.rho * L.d, 0, Math.PI * 2); }
+    }
+    ctx.stroke(); ctx.restore();
+  }
+  return L;
+}
+
+function measure(canvas, black) {
+  const cw = canvas.width, ch = canvas.height, d = canvas.getContext('2d').getImageData(0, 0, cw, ch).data, bg = black ? 0 : 255;
+  let x0 = cw, y0 = ch, x1 = -1, y1 = -1;
+  for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) { const i = (y * cw + x) * 4; if (Math.abs(d[i] - bg) > 100) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } }
+  return { l: x0, t: y0, r: cw - 1 - x1, b: ch - 1 - y1 };
+}
+
+// ───────────────────────────── Views ─────────────────────────────
+const COPY_LINES = ['AND THE', 'POINT', 'IS', 'CALLED', 'THE', 'CENTRE', 'OF THE', 'CIRCLE.'];
+// control letters: bowls, diagonals, curves, a junction of each kind
+const CTRL = ['ABC', 'EGK', 'MOQ', 'RS8'];
+const VIEWS = [
+  { id: 'stars', label: '1 · Stars: tangent circles, inner interstices left open', lines: CTRL, lat: 'sq', rho: 0.5, dens: 'coarse', rule: 'stars', k: 2,
+    note: 'ρ 0.5, two circles across the stroke. Interstices on the edge of a stroke fill and square it off; those with all four corners on stay open, so a row of curved stars runs down the middle of every stroke.',
+    decide: 'Base of the family? My pick: yes, with 3 and 4 as its relatives.' },
+  { id: 'stars-out', label: '2 · Stars, outlined', lines: CTRL, lat: 'sq', rho: 0.5, dens: 'coarse', rule: 'stars', k: 2, outline: true, lw: 0.07,
+    note: 'One change from view 1: drawn as an outline. Every cut star becomes a small drawing inside the letter.',
+    decide: 'Outline as a second weight of the same face?' },
+  { id: 'astroid', label: '3 · Astroid cuts', lines: CTRL, lat: 'sq', rho: 0.7071, dens: 'coarse', rule: 'astroid', a: 0.9,
+    note: 'ρ √2/2, so the circles cover the stroke solid. A true astroid 0.9 node across is cut at every interstice whose four corners are on; neighbouring astroids cross point over point and carve the stroke into chains of round links, two links across.',
+    decide: 'Astroid size: 0.9 now (points cross); at 0.5 they just meet and almost vanish at this size.' },
+  { id: 'alt', label: '4 · Circles and astroids alternating', lines: CTRL, lat: 'sq', rho: 0.5, shape: 'alt', a2: 0.78, dens: 'coarse', rule: 'xor',
+    note: 'Even nodes hold circles, odd nodes hold astroids whose points reach into the neighbouring circles; even-odd cuts the overlaps, as in the notebook glyphs.',
+    decide: 'Is this the astroid-and-ellipse idea you liked, taken furthest? Compare with 10.' },
+  { id: 'notched', label: '5 · Notched, one circle across, grid shown', lines: CTRL, lat: 'sq', rho: 0.5, dens: 'thin', rule: 'union', k: 2, ghost: true, black: true,
+    note: 'Nodes on the centre lines. An interstice fills when two of its corners are on, so strokes widen between circles and are bitten by the off circles beside them.',
+    decide: 'Is the visible grid part of the piece, or only a construction view?' },
+  { id: 'petals', label: '6 · Even-odd at ρ √2/2', lines: CTRL, lat: 'sq', rho: Math.SQRT1_2, dens: 'coarse', rule: 'xor',
+    note: 'Four circles meet at every interstice. Lenses where two on circles overlap are cut, so each stroke becomes four-point stars between petals.',
+    decide: 'Keep, or does 7 do the same thing better?' },
+  { id: 'flower', label: '7 · Even-odd at ρ 1, square flower', lines: CTRL, lat: 'sq', rho: 1, dens: 'coarse', rule: 'xor',
+    note: 'Each circle runs through its neighbours’ centres. Up to five overlap, and even-odd gives quatrefoils, pointed ovals and curved diamonds.',
+    decide: 'My second pick: the richest pattern that still reads.' },
+  { id: 'hex', label: '8 · Hexagonal flower of life', lines: CTRL, lat: 'hex', rho: 1, dens: 'coarse', rule: 'xor',
+    note: 'The same rule on the triangular lattice: seed-of-life petals and curved triangles.',
+    decide: 'Square and hexagonal lattices as two families, or pick one?' },
+  { id: 'rings', label: '9 · Rings on the hexagonal lattice', lines: CTRL, lat: 'hex', rho: 0.5, dens: 'mid', rule: 'rings', w: 0.08,
+    note: 'Tangent circles, three across the stroke, drawn as rings. Only on circles are drawn.',
+    decide: 'Ring weight: 0.08 node now.' },
+  { id: 'ellipse', label: '10 · Alternating ellipses, even-odd', lines: CTRL, lat: 'sq', rho: 0.8, shape: 'ellipse', ea: 0.8, eb: 0.42, dens: 'coarse', rule: 'xor',
+    note: 'Each node holds an ellipse turned 90° from its neighbours, a basket weave. Their overlaps cut out small diamonds and lenses.',
+    decide: 'The ellipse counterpart to 4: keep both?' },
+  { id: 'double', label: '11 · Two lattices: circles on nodes and on cell centres', lines: CTRL, lat: 'sq', rho: Math.SQRT1_2, dens: 'coarse', rule: 'xor', dbl: true, rhoB: 0.5, kB: 4,
+    note: 'A second lattice sits on the cell centres, where the first lattice’s four circles meet. A centre circle is on when all four around it are; even-odd over both lattices cuts petals, lenses and a ring of stars around each centre.',
+    decide: 'My first pick for “deeply patterned”: the most shapes per stroke that still reads.' },
+  { id: 'double-hex', label: '12 · Two lattices, larger centre circles', lines: CTRL, lat: 'sq', rho: Math.SQRT1_2, dens: 'coarse', rule: 'xor', dbl: true, rhoB: 0.7071, kB: 3,
+    note: 'One change from 11: centre circles as large as the node circles, on when three of four corners are on, so they also round off every inside corner.',
+    decide: 'Is 12 too dense? It is 11 with a second change of k; pick one.' },
+  { id: 'field', label: '13 · Field: letters invert the whole pattern', lines: CTRL, lat: 'sq', rho: 0.5, dens: 'coarse', rule: 'field',
+    note: 'Every circle in the frame, tangent, drawn edge to edge; inside the letters the circles turn white, so letters read as white shapes cut from a field of dots.',
+    decide: 'This fills the frame (no margins). The edge-to-edge view of the set?' },
+  { id: 'set-flower', label: '14 · Whole set, square flower', lines: SET, lat: 'sq', rho: 1, dens: 'coarse', rule: 'xor',
+    note: 'All 48 glyphs with view 7’s rule, to check every letter survives the lattice.',
+    decide: 'Which letters fail? (M, N, W and the diagonals are the ones to watch.)' },
+  { id: 'set-double', label: '15 · Whole set, two lattices', lines: SET, lat: 'sq', rho: Math.SQRT1_2, dens: 'coarse', rule: 'xor', dbl: true, rhoB: 0.5, kB: 4,
+    note: 'All 48 glyphs with view 11’s rule.',
+    decide: 'Same check.' },
+  { id: 'set-stars', label: '16 · Whole set, stars', lines: SET, lat: 'sq', rho: 0.5, dens: 'coarse', rule: 'stars', k: 2,
+    note: 'All 48 glyphs with view 1’s rule.',
+    decide: 'Same check.' },
+  { id: 'copy', label: '17 · Copy, filled and outlined rows', lines: COPY_LINES, lat: 'sq', rho: 0.5, dens: 'coarse', rule: 'stars', k: 2, outline: r => r % 2 === 1, lw: 0.08,
+    note: 'Euclid, Elements I, Definition 16 (Heath, 1908). Rows alternate filled and outlined, one rule throughout.',
+    decide: 'Alternating rows, or one treatment per view?' },
+  { id: 'big', label: '18 · CENTRE, two by three, hexagonal flower', lines: ['CE', 'NT', 'RE'], lat: 'hex', rho: 1, dens: 'mid', rule: 'xor',
+    note: 'View 8’s rule at size, three circles across, so each stroke carries whole seed-of-life flowers.',
+    decide: 'Is a big word part of the set?' },
+];
+
+const views = document.getElementById('views'), thumbs = document.getElementById('thumbs'), zoom = document.getElementById('zoom');
+zoom.onclick = () => { zoom.classList.remove('on'); zoom.innerHTML = ''; };
+const tick = () => new Promise(r => setTimeout(r, 0));
+(async () => {
+  const figs = VIEWS.map(V => {
+    const fig = document.createElement('figure');
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = HH;
+    const cap = document.createElement('figcaption');
+    cap.innerHTML = `<b>${V.label}</b><span class="muted">${V.note}</span><span class="meas">rendering…</span><span>Decide: ${V.decide}</span>`;
+    cv.onclick = () => { const big = document.createElement('canvas'); big.width = W; big.height = HH; big.getContext('2d').drawImage(cv, 0, 0); zoom.appendChild(big); zoom.classList.add('on'); };
+    fig.append(cv, cap); views.append(fig);
+    const t = document.createElement('canvas'); t.width = 440; t.height = 782; thumbs.append(t);
+    return { V, cv, cap, t };
+  });
+  await tick();
+  renderPlay();
+  for (const f of figs) {
+    await tick();
+    const L = renderView(f.V, f.cv);
+    const m = measure(f.cv, f.V.black);
+    f.cap.querySelector('.meas').innerHTML = `node pitch ${L.d.toFixed(1)} px · ink margins l ${m.l} t ${m.t} r ${m.r} b ${m.b} · gaps ${f.V.rule === 'field' ? 'edge to edge' : `${L.gx}/${L.gy} nodes`}`;
+    f.t.getContext('2d').drawImage(f.cv, 0, 0, 440, 782);
+  }
+  document.body.dataset.done = '1';
+})();
+
+// ───────────────────────────── Playground ─────────────────────────────
+const $ = id => document.getElementById(id);
+function wrapLines(text, cols) {
+  const words = text.toUpperCase().split(/\s+/).filter(Boolean), lines = []; let cur = '';
+  for (const w of words) { const t = cur ? cur + ' ' + w : w; if (t.length <= cols || !cur) cur = t; else { lines.push(cur); cur = w; } }
+  if (cur) lines.push(cur); return lines.length ? lines : [' '];
+}
+function renderPlay() {
+  const txt = ($('pText').value || ' ').toUpperCase();
+  let best = null;
+  for (let cols = 1; cols <= 12; cols++) {
+    let ls = wrapLines(txt, cols);
+    // a single long word: break it into rows of `cols` letters
+    ls = ls.flatMap(l => l.length > cols ? l.match(new RegExp(`.{1,${cols}}`, 'g')) : [l]);
+    const c = Math.max(...ls.map(l => l.length)), r = ls.length;
+    const s = Math.min(540 / (c * 10 + 2), 960 / (r * 14 + 2));
+    if (!best || s > best.s) best = { s, ls };
+  }
+  const lines = best.ls;
+  const rule = $('pRule').value;
+  const V = { lines, lat: rule === 'double' ? 'sq' : $('pLat').value, rho: +$('pRho').value, dens: $('pDen').value, rule: rule === 'double' ? 'xor' : rule, dbl: rule === 'double', rhoB: 0.5, kB: 4, shape: $('pShape').value,
+    outline: $('pOut').checked, ghost: $('pGhost').checked, black: $('pBlack').checked, k: 2, a: 0.5, a2: 0.78, w: 0.08, lw: 0.08 };
+  const t0 = performance.now();
+  renderView(V, $('pCv'));
+  $('pInfo').textContent = `${lines.length} line${lines.length > 1 ? 's' : ''} · ${Math.round(performance.now() - t0)} ms`;
+}
+let pend = 0;
+for (const id of ['pText', 'pLat', 'pRho', 'pDen', 'pRule', 'pShape', 'pOut', 'pGhost', 'pBlack'])
+  $(id).addEventListener(id === 'pText' ? 'input' : 'change', () => { clearTimeout(pend); pend = setTimeout(renderPlay, 120); });
+</script>
+</body>
+</html>

@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Geometric typeface: motion drafts</title>
+<style>
+  :root { --blue: #1f4bff; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #fff; color: #111; font: 16px/1.45 Georgia, "Times New Roman", serif; }
+  main { padding: 8px; display: grid; gap: 8px; }
+  h1, h2 { font-size: 16px; font-weight: normal; margin: 0; }
+  p { margin: 0; max-width: 76ch; }
+  .muted { color: #6b6b6b; }
+  .views { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 8px; }
+  figure { margin: 0; display: grid; gap: 8px; align-content: start; }
+  figure canvas { width: 100%; height: auto; display: block; outline: 1px solid #e2e2e2; cursor: zoom-in; background: #000; }
+  figcaption { display: grid; gap: 4px; font-size: 14px; }
+  .meas { font: 12px/1.4 ui-monospace, Menlo, monospace; color: #6b6b6b; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-size: 14px; }
+  .zoom { position: fixed; inset: 0; background: rgba(255,255,255,.97); display: none; place-items: center; z-index: 9; cursor: zoom-out; }
+  .zoom.on { display: grid; }
+  .zoom canvas { height: 96vh; width: auto; outline: 1px solid #e2e2e2; }
+  a, button { color: var(--blue); }
+  button { font: inherit; background: none; border: 1px solid currentColor; padding: 2px 8px; cursor: pointer; }
+  input[type=range] { width: 260px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Motion drafts for the circle face: four ideas, each an 8 second loop of 64 frames at 8 frames a second, on the hero view.</h1>
+  <p class="muted">Each draft moves something the rules already contain: the gap and edge circles, the letters, the turn of each ring, the fill. The pixel circles never leave, so the letters can always be read. Every frame is a function of its number, and frame 64 leads back into frame 1. Back to the <a href="index.html">layout (round 7)</a>.</p>
+  <div class="row">
+    <button id="play">Pause</button>
+    <input type="range" id="scrub" min="0" max="63" value="0">
+    <span class="meas" id="fr">frame 1 / 64</span>
+    <span class="muted">Space pauses. Click a draft to see it large.</span>
+  </div>
+  <div class="views" id="views"></div>
+</main>
+<div class="zoom" id="zoom"></div>
+<script src="skeleton.js"></script>
+<script src="glyphs-lattice.js"></script>
+<script src="engine.js"></script>
+<script src="engine-joins.js"></script>
+<script src="departure.js"></script>
+<script>
+const UPPER = ['ABCDEF', 'GHIJKL', 'MNOPQR', 'STUVWX', 'YZ0123', '456789'];
+const SET = UPPER.join('');
+const N = 64, FPS = 8, RW = 0.03;
+const base = { joins: true, pack: 'rule', font: 'dep', lat: 'sq', px: 1, inter: true, edge: true, lines: UPPER };
+const TAU = Math.PI * 2;
+const clamp01 = x => x < 0 ? 0 : x > 1 ? 1 : x;
+const quint = x => x < 0.5 ? 16 * x ** 5 : 1 - (-2 * x + 2) ** 5 / 2;   // quintic ease in and out
+const fract = x => x - Math.floor(x);
+
+// The hero layout, packed once
+const HERO = prepJoins(base, { w: W, h: HH });
+
+// Draw a list of circles: { x, y, R } in node units, plus optional
+// s (scale of the circle, 0 = gone), fill (0..1: a disc growing inside the ring),
+// gap (an opening in the ring, as a fraction of a turn) at angle a.
+function draw(ctx, L, list, scale) {
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, HH);
+  const lw = Math.max(RW * L.d, 1 / scale);
+  ctx.strokeStyle = '#fff'; ctx.fillStyle = '#fff'; ctx.lineWidth = lw; ctx.lineCap = 'butt';
+  ctx.beginPath();
+  const discs = [];
+  for (const c of list) {
+    const s = c.s == null ? 1 : c.s; if (s <= 0.02) continue;
+    const x = L.offX + c.x * L.d, y = L.offY + c.y * L.d, r = c.R * L.d * s;
+    if (c.gap) { const a0 = c.a + c.gap * TAU / 2, a1 = c.a - c.gap * TAU / 2 + TAU; ctx.moveTo(x + r * Math.cos(a0), y + r * Math.sin(a0)); ctx.arc(x, y, r, a0, a1); }
+    else { ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, TAU); }
+    if (c.fill > 0.02) discs.push([x, y, r * c.fill]);
+  }
+  ctx.stroke();
+  ctx.beginPath();
+  for (const [x, y, r] of discs) { ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, TAU); }
+  ctx.fill();
+}
+
+// diagonal position of a circle, 0 at top left to 1 at bottom right
+const diag = (L, c) => clamp01(((L.offX + c.x * L.d) + (L.offY + c.y * L.d)) / (W + HH));
+
+// ── 1 · Rule wave: gap and edge circles grow in and out along a diagonal
+function waveFrame(f) {
+  const t = f / N, L = HERO.L;
+  return { L, list: HERO.P.circles.map(c => {
+    if (c.kind === 'bead') return c;
+    const v = 0.5 + 0.5 * Math.cos(TAU * (t - 1.5 * diag(L, c)));
+    return { ...c, s: quint(clamp01((v - 0.3) / 0.4)) };
+  }) };
+}
+
+// ── 2 · Letters roll: every letter steps four places along A–Z 0–9 and back,
+//        one step a second, the steps rippling down the diagonal
+const SEQ = [0, 1, 2, 3, 4, 3, 2, 1];
+const ROLL = [];
+function rollFrame(f) {
+  if (!ROLL[f]) {
+    const lines = UPPER.map((row, r) => [...row].map((ch, col) => {
+      const o = (r + col) % 8;                       // each cell's step lands o frames later
+      const step = SEQ[Math.floor(((f - o + N) % N) / 8)];
+      return SET[(SET.indexOf(ch) + step) % SET.length];
+    }).join(''));
+    const P = prepJoins({ ...base, lines, boxLines: UPPER }, { w: W, h: HH });
+    ROLL[f] = { L: P.L, list: P.P.circles };
+  }
+  return ROLL[f];
+}
+
+// ── 3 · Turning: every ring has a small opening and turns, in eighth-turn steps.
+//        Neighbouring pixel circles turn opposite ways, like meshed gears;
+//        gap circles turn twice per loop, edge circles four times.
+const TURNS = { bead: 1, big: 1, inter: 2, edge: 4 };
+function turnFrame(f) {
+  const t = f / N, L = HERO.L;
+  return { L, list: HERO.P.circles.map(c => {
+    const n = TURNS[c.kind] || 1, dir = ((Math.round(c.x * 2) + Math.round(c.y * 2)) & 2) ? 1 : -1;
+    const u = t * 8 * n + diag(L, c) * 2;            // eighth-turn steps, staggered along the diagonal
+    const stepped = Math.floor(u) + quint(clamp01(fract(u) * 2));  // move in half a step, hold the other half
+    return { ...c, gap: 0.15, a: dir * stepped * TAU / 8 - TAU / 4 };
+  }) };
+}
+
+// ── 4 · Fill: rings fill to discs in a band that travels out from the centre
+function fillFrame(f) {
+  const t = f / N, L = HERO.L, rmax = Math.hypot(W, HH) / 2;
+  return { L, list: HERO.P.circles.map(c => {
+    const rho = Math.hypot(L.offX + c.x * L.d - W / 2, L.offY + c.y * L.d - HH / 2) / rmax;
+    const v = 0.5 + 0.5 * Math.cos(TAU * (t - 2 * rho));
+    return { ...c, fill: quint(clamp01((v - 0.7) / 0.25)) };
+  }) };
+}
+
+const DRAFTS = [
+  { label: '1 · Rule wave', fn: waveFrame,
+    note: 'The gap and edge circles grow in and shrink out along the diagonal, twice across the frame per loop. The pixel circles hold, so each letter shows its bare pixels, then its full construction.',
+    decide: 'Is showing the rules being applied the idea? My pick: yes.' },
+  { label: '2 · Letters roll', fn: rollFrame,
+    note: 'Each letter steps four places through A–Z 0–9 and back, one step a second, in a ripple down the diagonal. Circles a letter shares with the next stay put; the rest are packed again.',
+    decide: 'Too busy for the hero, or the most type-like?' },
+  { label: '3 · Turning', fn: turnFrame,
+    note: 'Every ring has a small opening and turns in eighth-turn steps. Touching pixel circles turn opposite ways like gears; gap circles turn twice as often, edge circles four times.',
+    decide: 'Keep the openings, or do they break the shared strokes too much?' },
+  { label: '4 · Fill', fn: fillFrame,
+    note: 'Rings fill to discs in a band that travels out from the centre of the frame, twice per loop. Most of the frame stays as rings.',
+    decide: 'Fill as the motion, or keep fill for one still?' },
+];
+
+const views = document.getElementById('views'), zoom = document.getElementById('zoom');
+const SC = 0.5;
+const cards = DRAFTS.map(D => {
+  const fig = document.createElement('figure');
+  const cv = document.createElement('canvas'); cv.width = W * SC; cv.height = HH * SC;
+  const cap = document.createElement('figcaption');
+  cap.innerHTML = `<b>${D.label}</b><span class="muted">${D.note}</span><span class="meas"></span><span>Decide: ${D.decide}</span>`;
+  fig.append(cv, cap); views.append(fig);
+  const card = { D, cv, cap };
+  cv.onclick = () => { const big = document.createElement('canvas'); big.width = W; big.height = HH; zoom.innerHTML = ''; zoom.appendChild(big); zoom.classList.add('on'); zoomed = { D, cv: big, sc: 1 }; paint(); };
+  return card;
+});
+let zoomed = null;
+zoom.onclick = () => { zoom.classList.remove('on'); zoom.innerHTML = ''; zoomed = null; };
+
+function render(D, cv, sc, f) {
+  const ctx = cv.getContext('2d'); ctx.setTransform(sc, 0, 0, sc, 0, 0);
+  const { L, list } = D.fn(f); draw(ctx, L, list, sc);
+  return list;
+}
+let frame = 0, playing = !matchMedia('(prefers-reduced-motion: reduce)').matches, last = 0;
+const $ = id => document.getElementById(id);
+function paint() {
+  for (const c of cards) {
+    const list = render(c.D, c.cv, SC, frame);
+    c.cap.querySelector('.meas').textContent = `${list.filter(x => (x.s == null || x.s > 0.02)).length} circles drawn this frame`;
+  }
+  if (zoomed) render(zoomed.D, zoomed.cv, 1, frame);
+  $('fr').textContent = `frame ${frame + 1} / ${N}`; $('scrub').value = frame;
+}
+function loop(now) {
+  if (playing && now - last >= 1000 / FPS) { last = now; frame = (frame + 1) % N; paint(); }
+  requestAnimationFrame(loop);
+}
+const setPlay = p => { playing = p; $('play').textContent = p ? 'Pause' : 'Play'; };
+$('play').onclick = () => setPlay(!playing);
+$('scrub').oninput = e => { setPlay(false); frame = +e.target.value; paint(); };
+addEventListener('keydown', e => { if (e.code === 'Space') { e.preventDefault(); setPlay(!playing); } });
+setPlay(playing);
+// prepare the rolled letters before playing, so every frame is ready
+(async () => {
+  for (let f = 0; f < N; f++) { rollFrame(f); if (f % 8 === 7) await new Promise(r => setTimeout(r, 0)); }
+  paint(); requestAnimationFrame(loop);
+  document.body.dataset.done = '1';
+})();
+// for checks: draw any draft at any frame
+window.drawAt = (i, f, cv) => render(DRAFTS[i], cv, cv.width / W, f);
+</script>
+</body>
+</html>

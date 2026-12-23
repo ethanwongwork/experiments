@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Geometric typeface: two lattices</title>
+<style>
+  :root { --blue: #1f4bff; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #fff; color: #111; font: 16px/1.45 Georgia, "Times New Roman", serif; }
+  main { padding: 8px; display: grid; gap: 8px; }
+  h1, h2 { font-size: 16px; font-weight: normal; margin: 0; }
+  p { margin: 0; max-width: 76ch; }
+  .muted { color: #6b6b6b; }
+  .views { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 8px; }
+  figure { margin: 0; display: grid; gap: 8px; align-content: start; }
+  figure canvas { width: 100%; height: auto; display: block; outline: 1px solid #e2e2e2; cursor: zoom-in; background: #f4f4f4; }
+  figcaption { display: grid; gap: 4px; font-size: 14px; }
+  .meas { font: 12px/1.4 ui-monospace, Menlo, monospace; color: #6b6b6b; }
+  .thumbs { display: flex; flex-wrap: wrap; gap: 8px; }
+  .thumbs canvas { width: 220px; height: auto; outline: 1px solid #e2e2e2; }
+  .zoom { position: fixed; inset: 0; background: rgba(255,255,255,.97); display: none; place-items: center; z-index: 9; cursor: zoom-out; }
+  .zoom.on { display: grid; }
+  .zoom canvas { height: 96vh; width: auto; outline: 1px solid #e2e2e2; }
+  a, button { color: var(--blue); }
+  .play { display: grid; grid-template-columns: minmax(240px, 360px) 1fr; gap: 8px; align-items: start; }
+  .play canvas { width: 100%; max-width: 540px; height: auto; outline: 1px solid #e2e2e2; }
+  .ctl { display: grid; gap: 8px; font-size: 14px; }
+  .ctl label { display: grid; gap: 2px; }
+  .ctl .row label { display: flex; gap: 4px; align-items: center; }
+  .ctl select, .ctl input[type=text] { font: inherit; padding: 4px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  table { border-collapse: collapse; font-size: 14px; max-width: 110ch; }
+  td, th { text-align: left; padding: 2px 8px 2px 0; vertical-align: top; font-weight: normal; }
+  th { color: #6b6b6b; }
+</style>
+</head>
+<body>
+<main>
+  <h1>A typeface drawn on two lattices of circles: one on the nodes of a square grid, one on the centres of its cells. Which circles are on decides the letter; where they overlap, the overlap is cut.</h1>
+  <p class="muted">Round 3, December 16, 2026: the two-lattice rule from round 2 (view 11) developed into the whole face. Earlier rounds: <a href="r2.html">round 2, circle grids</a> · <a href="v1.html">round 1, skins</a>. Nothing is placed by hand. Click any view to see it full size.</p>
+
+  <h2>The construction</h2>
+  <table>
+    <tr><th>Lattice A</th><td>Circles on every node of a square grid, radius ρ = √2/2 of the spacing, so the four circles around each cell all pass through its centre. A circle is on when its centre lies inside the stroke of the letter's skeleton (2 skeleton units wide: two circles across).</td></tr>
+    <tr><th>Lattice B</th><td>Circles on every cell centre, radius ½. A centre circle is on only when all four circles around it are on, so it appears inside strokes and never on their edges.</td></tr>
+    <tr><th>Fill</th><td>Even-odd over both lattices: a point is ink when an odd number of on circles cover it. Lenses where two A circles overlap are cut; each B circle cuts a ring of four-point stars and petals around its centre.</td></tr>
+    <tr><th>Drawing</th><td>The 48 round-1 skeletons, with every diagonal redrawn at 45° (K M N Q R V W X Y Z 0 1 7 , / *). The square lattice draws 45° as a clean chain and every other slope as a ragged stair. Their corners are sharp: the default round corner cuts a stroke back by r / tan(θ/2), which had eaten the top of the N and M in round 2.</td></tr>
+    <tr><th>Styles</th><td>Regular: B circles ½, on at all four corners. Dense: B circles √2/2, on at three of four corners, so they reach the stroke edges and every inside corner; because the fill is even-odd, the extra circles cut as much as they add, and diagonals and bends turn into a fine checker. Light: Regular drawn as an outline, every circle edge showing.</td></tr>
+  </table>
+
+  <h2>Try it</h2>
+  <div class="play">
+    <div class="ctl">
+      <label>Copy<input type="text" id="pText" value="CIRCLE"></label>
+      <label>Style<select id="pWt"><option value="reg">Regular</option><option value="bold">Dense</option><option value="light">Light (outline)</option></select></label>
+      <label>Circles across the stroke<select id="pDen"><option value="coarse" selected>2</option><option value="mid">3</option></select></label>
+      <div class="row"><label><input type="checkbox" id="pField"> Field</label><label><input type="checkbox" id="pGhost"> Show both lattices</label><label><input type="checkbox" id="pBlack"> Black</label></div>
+      <span class="muted" id="pInfo"></span>
+    </div>
+    <canvas id="pCv" width="540" height="960"></canvas>
+  </div>
+
+  <h2>Views</h2>
+  <div class="views" id="views"></div>
+
+  <h2>At gallery size, 220 px</h2>
+  <div class="thumbs" id="thumbs"></div>
+</main>
+<div class="zoom" id="zoom"></div>
+<script src="skeleton.js"></script>
+<script src="glyphs-lattice.js"></script>
+<script src="engine.js"></script>
+<script>
+const SET = ['ABCDEF', 'GHIJKL', 'MNOPQR', 'STUVWX', 'YZ0123', '456789', '.,:-!?', '+=/()*'];
+const COPY_LINES = ['AND THE', 'POINT', 'IS', 'CALLED', 'THE', 'CENTRE', 'OF THE', 'CIRCLE.'];
+const WT = {
+  reg:   { rhoB: 0.5, kB: 4 },
+  bold:  { rhoB: Math.SQRT1_2, kB: 3 },
+  light: { rhoB: 0.5, kB: 4, outline: true, lw: 0.06 },
+};
+const face = (wt, o) => ({ lat: 'sq', rho: Math.SQRT1_2, dens: 'coarse', rule: 'xor', dbl: true, ...WT[wt], ...o });
+const VIEWS = [
+  face('reg', { label: '1 · Hero: the whole set, Regular', lines: SET,
+    note: 'All 48 glyphs: A–Z, figures and signs. Strokes are two circles across; each straight run reads as a band of petals with a star at every cell centre.',
+    decide: 'Is this the hero? My pick: yes.' }),
+  face('reg', { label: '2 · The whole set on black', lines: SET, black: true,
+    note: 'One change from 1: white on black. The cut stars and lenses read as black holes in white strokes, closer to the circle-node reference.',
+    decide: 'White or black ground for the hero?' }),
+  face('light', { label: '3 · Light: the whole set as outline', lines: SET,
+    note: 'One change from 1: drawn as a 0.06-node outline. Every face of the arrangement becomes a drawn cell, a lace of arcs.',
+    decide: 'Keep Light as a weight? At this size it is the finest texture of the set.' }),
+  face('bold', { label: '4 · Dense: the whole set', lines: SET,
+    note: 'One change from 1: centre circles grow to √2/2 and turn on at three of four corners. Even-odd means they cut as much as they add, so it is not a bold: inside corners, bends and diagonals turn to a fine checker.',
+    decide: 'Keep Dense as a style, or drop it? My pick: drop it; Regular and Light are the pair.' }),
+  face('reg', { label: '5 · Construction: G with both lattices drawn', lines: ['G'], ghost: true,
+    note: 'Lattice A (node circles) and lattice B (cell-centre circles) drawn as hairlines across the frame, the G as the on circles filled even-odd.',
+    decide: 'Is a construction view part of the posted set? My pick: yes, second slide.' }),
+  face('reg', { label: '6 · Copy: Euclid, Definition 16', lines: COPY_LINES,
+    note: 'Euclid, Elements I, Definition 16, in Heath’s translation (1908), set in Regular.',
+    decide: 'Copy at this size, or longer copy at a smaller size?' }),
+  face('reg', { label: '7 · Copy: Regular and Light rows alternating', lines: COPY_LINES, outline: r => r % 2 === 1, lw: 0.06,
+    note: 'One change from 6: odd rows set in Light.',
+    decide: 'Alternating weights, or one weight per view?' }),
+  face('reg', { label: '8 · CENTRE, three circles across', lines: ['CE', 'NT', 'RE'], dens: 'mid',
+    note: 'The same face on a finer lattice: strokes three circles across, so every stroke carries a row of centre circles down its middle and its edges stay scalloped.',
+    decide: 'Is the three-across version a second optical size of the face?' }),
+  face('reg', { label: '9 · Field: CENTRE cut from the whole pattern', lines: ['CE', 'NT', 'RE'], rule: 'field',
+    note: 'Every circle of both lattices is drawn edge to edge; inside the letters the pattern inverts. Fills the frame, so there are no margins.',
+    decide: 'Edge-to-edge view for the set?' }),
+  face('bold', { label: '10 · Figures in Dense on black', lines: ['012', '345', '678', '9+='], black: true,
+    note: 'Figures and two signs in Dense, white on black, at a size where the checker reads.',
+    decide: 'Keep a figures view?' }),
+];
+
+const views = document.getElementById('views'), thumbs = document.getElementById('thumbs'), zoom = document.getElementById('zoom');
+zoom.onclick = () => { zoom.classList.remove('on'); zoom.innerHTML = ''; };
+const tick = () => new Promise(r => setTimeout(r, 0));
+(async () => {
+  const figs = VIEWS.map(V => {
+    const fig = document.createElement('figure');
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = HH;
+    const cap = document.createElement('figcaption');
+    cap.innerHTML = `<b>${V.label}</b><span class="muted">${V.note}</span><span class="meas">rendering…</span><span>Decide: ${V.decide}</span>`;
+    cv.onclick = () => { const big = document.createElement('canvas'); big.width = W; big.height = HH; big.getContext('2d').drawImage(cv, 0, 0); zoom.appendChild(big); zoom.classList.add('on'); };
+    fig.append(cv, cap); views.append(fig);
+    const t = document.createElement('canvas'); t.width = 440; t.height = 782; thumbs.append(t);
+    return { V, cv, cap, t };
+  });
+  await tick();
+  renderPlay();
+  for (const f of figs) {
+    await tick();
+    const L = renderView(f.V, f.cv);
+    const m = measure(f.cv, f.V.black);
+    f.cap.querySelector('.meas').innerHTML = `node pitch ${L.d.toFixed(1)} px · ink margins l ${m.l} t ${m.t} r ${m.r} b ${m.b} · gaps ${f.V.rule === 'field' ? 'edge to edge' : `${L.gx}/${L.gy} nodes`}`;
+    f.t.getContext('2d').drawImage(f.cv, 0, 0, 440, 782);
+  }
+  document.body.dataset.done = '1';
+})();
+
+// ───────────────────────────── Playground ─────────────────────────────
+const $ = id => document.getElementById(id);
+function wrapLines(text, cols) {
+  const words = text.toUpperCase().split(/\s+/).filter(Boolean), lines = []; let cur = '';
+  for (const w of words) { const t = cur ? cur + ' ' + w : w; if (t.length <= cols || !cur) cur = t; else { lines.push(cur); cur = w; } }
+  if (cur) lines.push(cur); return lines.length ? lines : [' '];
+}
+function renderPlay() {
+  const txt = ($('pText').value || ' ').toUpperCase();
+  let best = null;
+  for (let cols = 1; cols <= 12; cols++) {
+    let ls = wrapLines(txt, cols);
+    ls = ls.flatMap(l => l.length > cols ? l.match(new RegExp(`.{1,${cols}}`, 'g')) : [l]);
+    const c = Math.max(...ls.map(l => l.length)), r = ls.length;
+    const s = Math.min(540 / (c * 10 + 2), 960 / (r * 14 + 2));
+    if (!best || s > best.s) best = { s, ls };
+  }
+  const V = face($('pWt').value, { lines: best.ls, dens: $('pDen').value, ghost: $('pGhost').checked, black: $('pBlack').checked });
+  if ($('pField').checked) { V.rule = 'field'; V.outline = false; }
+  const t0 = performance.now();
+  renderView(V, $('pCv'));
+  $('pInfo').textContent = `${best.ls.length} line${best.ls.length > 1 ? 's' : ''} · ${Math.round(performance.now() - t0)} ms`;
+}
+let pend = 0;
+for (const id of ['pText', 'pWt', 'pDen', 'pField', 'pGhost', 'pBlack'])
+  $(id).addEventListener(id === 'pText' ? 'input' : 'change', () => { clearTimeout(pend); pend = setTimeout(renderPlay, 120); });
+</script>
+</body>
+</html>

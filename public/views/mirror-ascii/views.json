@@ -1,0 +1,12 @@
+{
+  "views": [
+    { "id": "hero", "label": "Hero", "params": {}, "note": "Eight sections, the rings blooming, twisting and rippling at once. Pink to purple, a shade a row.", "moving": true },
+    { "id": "bloom", "label": "Bloom", "params": {"field": "bloom"}, "note": "Petals on the mirror lines that open and close.", "moving": true },
+    { "id": "spiral", "label": "Spiral", "params": {"field": "spiral"}, "note": "Rings sheared along the angle, swinging one way then the other: stars folding back into circles.", "moving": true },
+    { "id": "ripple", "label": "Ripple", "params": {"field": "ripple"}, "note": "A wave travels outward and pushes the rings in and out.", "moving": true },
+    { "id": "six", "label": "Six sections", "params": {"S": "6"}, "note": "The hero folded six ways.", "moving": true },
+    { "id": "four", "label": "Four sections", "params": {"S": "4", "seed": "23"}, "note": "Four quarters, another seed.", "moving": true },
+    { "id": "yellow-red", "label": "Yellow to red", "params": {"range": "yellow-red", "seed": "7"}, "note": "Eight shades from yellow to red, another seed.", "moving": true },
+    { "id": "mint-blue", "label": "Mint to blue", "params": {"range": "mint-blue", "field": "spiral", "S": "6"}, "note": "The spiral in six sections, mint to blue.", "moving": true }
+  ]
+}

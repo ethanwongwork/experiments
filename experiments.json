@@ -440,5 +440,39 @@
       ]
     ],
     "date": "December 8, 2026"
+  },
+  {
+    "slug": "mirror-ascii",
+    "number": 10,
+    "title": "Figures and signs in rings, mirrored round the centre and flowing outward",
+    "kind": "Type",
+    "year": 2026,
+    "ratio": "9/16",
+    "at": 0,
+    "hint": "Space pauses",
+    "tools": [
+      "Xanh Mono",
+      "Canvas 2D"
+    ],
+    "description": "A grid of Xanh Mono figures and signs is folded into 4, 6 or 8 mirrored sections. The contours are rings round the centre, and each ring band is one glyph. The rings are bent by the angle inside a section and by time: they bloom into petals, shear into stars and ripple, while the whole field flows outward in eight eased surges a loop. The colours are eight shades stepped between two colours, a shade a row. The glyphs are ones whose ink fills the same box as the figures, and the line height is set from that ink, so the gap above and below a glyph matches the gap beside it; the type runs to the edge of the frame.",
+    "colophon": [
+      [
+        "Typeface",
+        "Xanh Mono Regular by Yellow Type Foundry, designed by Lâm Bảo and Duy Đào, under the SIL Open Font License."
+      ],
+      [
+        "Color",
+        "Eight shades between two colours, mixed in OKLab; pink to purple by default, on black."
+      ],
+      [
+        "Made with",
+        "Canvas 2D; each glyph's ink box measured with measureText to set the line."
+      ],
+      [
+        "Format",
+        "Full-screen reel, 9:16 (1080 × 1920)"
+      ]
+    ],
+    "date": "December 23, 2026"
   }
 ]

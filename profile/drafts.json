@@ -6,12 +6,13 @@
       "title": "Xanh Mono glyphs in mirrored sections, changing in diamonds from the centre",
       "kind": "Type",
       "date": "2026-12-18",
-      "status": "Round 7, 2026-12-20: 6 to 8 shades of one colour range, a shade per glyph layer",
+      "status": "Round 10, 2026-12-23: in the gallery as number 10, e/mirror-ascii",
       "tools": [
         "Xanh Mono",
         "Canvas 2D"
       ],
-      "href": "drafts/mirror-ascii/mirror-ascii.html"
+      "href": "drafts/mirror-ascii/mirror-ascii.html",
+      "active": false
     },
     {
       "slug": "tree-outline",

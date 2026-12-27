@@ -1,5 +1,5 @@
 {
-  "cy": 0.4453,
+  "cy": 0.5,
   "views": [
     { "id": "hero", "label": "Hero", "params": {"digits": "wave", "turn": "kick", "rowSpeed": "0.5", "palette": "shift-neon"}, "video": true, "t": 2.6, "note": "The post: every change of the digits throws the torus round in 3D, then it slows into a drift. Yellow, lime, green and mint go round the rows, moving on a row at each change, so every row passes through every colour; the ground eases to the colour of one row as they turn. Digits fully opaque, cut cleanly where the surface turns away. One loop: 22 s.", "moving": true },
     { "id": "warm-sideways", "label": "Warm, sideways", "params": {}, "video": true, "note": "The first default: every square counting in step on white, the torus turning sideways once in 44 seconds.", "moving": true },

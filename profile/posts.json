@@ -56,7 +56,7 @@
   },
   "torus-numbers": {
     "as": "reel",
-    "cy": 0.4453,
+    "cy": 0.5,
     "slides": [
       "hero"
     ]

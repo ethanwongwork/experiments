@@ -1,0 +1,13 @@
+{
+  "views": [
+    { "id": "hero", "label": "Four inks", "params": {"format": "post"}, "note": "Square cards, soft corners, on paper: the interface whole.", "moving": false },
+    { "id": "open", "label": "Technology open", "params": {"open": "600", "format": "post"}, "note": "The same grid with Technology opened to its divisions.", "moving": false },
+    { "id": "wide", "label": "5:4 cards", "params": {"cards": "wide", "format": "post"}, "note": "Cards wider than tall: the icons shrink to fit.", "moving": false },
+    { "id": "tall", "label": "4:5 cards", "params": {"cards": "tall", "format": "post"}, "note": "Cards taller than wide: the icons grow.", "moving": false },
+    { "id": "sharp", "label": "Sharp corners", "params": {"corners": "sharp", "format": "post"}, "note": "Square corners: the dots turn hard at each corner.", "moving": false },
+    { "id": "round", "label": "Round corners", "params": {"corners": "round", "format": "post"}, "note": "Corners at 64 px: the cards turn soft.", "moving": false },
+    { "id": "white", "label": "On white", "params": {"ground": "white", "format": "post"}, "note": "Paper swapped for white.", "moving": false },
+    { "id": "night", "label": "On black", "params": {"ground": "black", "format": "post"}, "note": "The interface on black; the cards keep their inks.", "moving": false },
+    { "id": "bare", "label": "Cards only", "params": {"chrome": "cards", "format": "post"}, "note": "No bar or footer: the four cards alone.", "moving": false }
+  ]
+}

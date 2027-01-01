@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Geometric typeface: first draft</title>
+<style>
+  :root { --blue: #1f4bff; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #fff; color: #111; font: 16px/1.45 Georgia, "Times New Roman", serif; }
+  main { padding: 8px; display: grid; gap: 8px; }
+  h1, h2 { font-size: 16px; font-weight: normal; margin: 0; }
+  p { margin: 0; max-width: 72ch; }
+  .muted { color: #6b6b6b; }
+  pre.brief { margin: 0; font: 13px/1.45 ui-monospace, Menlo, monospace; white-space: pre-wrap; max-width: 110ch; }
+  .views { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 8px; }
+  figure { margin: 0; display: grid; gap: 8px; align-content: start; }
+  figure canvas { width: 100%; height: auto; display: block; outline: 1px solid #e2e2e2; cursor: zoom-in; }
+  figcaption { display: grid; gap: 4px; font-size: 14px; }
+  figcaption b { font-weight: normal; }
+  .meas { font: 12px/1.4 ui-monospace, Menlo, monospace; color: #6b6b6b; }
+  .ok { color: #0a7a35; } .bad { color: #c21b1b; }
+  .thumbs { display: flex; flex-wrap: wrap; gap: 8px; }
+  .thumbs canvas { width: 220px; height: auto; outline: 1px solid #e2e2e2; }
+  .zoom { position: fixed; inset: 0; background: rgba(255,255,255,.97); display: none; place-items: center; z-index: 9; cursor: zoom-out; }
+  .zoom.on { display: grid; }
+  .zoom canvas { height: 96vh; width: auto; outline: 1px solid #e2e2e2; }
+  a { color: var(--blue); }
+</style>
+</head>
+<body>
+<main>
+  <h1>A typeface drawn from four geometric constructions: vesica chains, astroids and ellipses, a diagonal checkerboard, and a checkerboard bent along the stroke.</h1>
+  <p class="muted">First draft, layout only, December 15, 2026. Every view is drawn by the system below from one set of glyph skeletons; nothing is placed by hand and nothing is random. Click a view to see it full size.</p>
+
+  <h2>Brief</h2>
+  <pre class="brief" id="brief"></pre>
+
+  <h2>Views</h2>
+  <div class="views" id="views"></div>
+
+  <h2>At gallery size, 220 px</h2>
+  <div class="thumbs" id="thumbs"></div>
+
+  <h2>How each skin is built</h2>
+  <p id="principles"></p>
+</main>
+<div class="zoom" id="zoom"></div>
+
+<script>
+// ───────────────────────────── Skeletons ─────────────────────────────
+// Each glyph is a set of centre lines on a 6 × 10 grid (x right, y down).
+// The stroke is 2 units wide, so every glyph occupies an 8 × 12 box.
+// A point [x, y, r] rounds that corner with a circular fillet of radius r
+// (default 1, half the stroke, so the inside of every bend closes to a point).
+// 'z' closes a path. A single point is a dot.
+const H = 1;          // half stroke
+const DEF_R = 1;
+const O_RING = [[0,0,3],[6,0,3],[6,10,3],[0,10,3],'z'];
+const GLYPHS = {
+  A: [[[0,10],[0,0,3],[6,0,3],[6,10]], [[0,6],[6,6]]],
+  B: [[[0,0],[5,0,2.5],[5,5,2.5],[0,5],'z'], [[0,5],[0,10],[6,10,2.5],[6,5,2.5],[3,5]]],
+  C: [[[6,0],[0,0,3],[0,10,3],[6,10]]],
+  D: [[[0,0],[6,0,3],[6,10,3],[0,10],'z']],
+  E: [[[6,0],[0,0],[0,10],[6,10]], [[0,5],[5,5]]],
+  F: [[[6,0],[0,0],[0,10]], [[0,5],[5,5]]],
+  G: [[[6,0],[0,0,3],[0,10,3],[6,10,2],[6,5],[3,5]]],
+  H: [[[0,0],[0,10]], [[6,0],[6,10]], [[0,5],[6,5]]],
+  I: [[[3,0],[3,10]], [[1,0],[5,0]], [[1,10],[5,10]]],
+  J: [[[2,0],[6,0],[6,10,3],[0,10,3],[0,7]]],
+  K: [[[0,0],[0,10]], [[6,0],[0,5],[6,10]]],
+  L: [[[0,0],[0,10],[6,10]]],
+  M: [[[0,10],[0,0],[3,6],[6,0],[6,10]]],
+  N: [[[0,10],[0,0],[6,10],[6,0]]],
+  O: [O_RING],
+  P: [[[0,10],[0,0],[6,0,2.5],[6,5,2.5],[0,5]]],
+  Q: [O_RING, [[3.5,7],[6,10]]],
+  R: [[[0,10],[0,0],[6,0,2.5],[6,5,2.5],[0,5]], [[3,5],[6,10]]],
+  S: [[[6,0],[0,0,2.5],[0,5,2.5],[6,5,2.5],[6,10,2.5],[0,10]]],
+  T: [[[0,0],[6,0]], [[3,0],[3,10]]],
+  U: [[[0,0],[0,10,3],[6,10,3],[6,0]]],
+  V: [[[0,0],[3,10],[6,0]]],
+  W: [[[0,0],[1.5,10],[3,3],[4.5,10],[6,0]]],
+  X: [[[0,0],[6,10]], [[6,0],[0,10]]],
+  Y: [[[0,0],[3,5],[6,0]], [[3,5],[3,10]]],
+  Z: [[[0,0],[6,0],[0,10],[6,10]]],
+  0: [O_RING, [[4.5,2.5],[1.5,7.5]]],
+  1: [[[0.5,2.5],[3,0],[3,10]], [[0.5,10],[5.5,10]]],
+  2: [[[0,0],[6,0,2.5],[6,5,2.5],[0,5],[0,10],[6,10]]],
+  3: [[[0,0],[6,0,2.5],[6,10,2.5],[0,10]], [[2,5],[6,5]]],
+  4: [[[0,0],[0,7],[6,7]], [[4,3],[4,10]]],
+  5: [[[6,0],[0,0],[0,5],[6,5,2.5],[6,10,2.5],[0,10]]],
+  6: [[[6,0],[0,0,3],[0,10,3],[6,10,2.5],[6,5,2.5],[0,5]]],
+  7: [[[0,0],[6,0],[2,10]]],
+  8: [[[0,0,2.5],[6,0,2.5],[6,5,2.5],[0,5,2.5],'z'], [[0,5,2.5],[6,5,2.5],[6,10,2.5],[0,10,2.5],'z']],
+  9: [[[6,5],[0,5,2.5],[0,0,2.5],[6,0,3],[6,10,3],[0,10]]],
+  '.': [[[3,10]]],
+  ',': [[[3.5,8.5],[2.5,10]]],
+  ':': [[[3,3]], [[3,10]]],
+  '-': [[[1,5],[5,5]]],
+  '!': [[[3,0],[3,6.5]], [[3,10]]],
+  '?': [[[0,0],[6,0,2.5],[6,5,2.5],[3,5],[3,6.5]], [[3,10]]],
+  '+': [[[3,2],[3,8]], [[0,5],[6,5]]],
+  '=': [[[0,3],[6,3]], [[0,7],[6,7]]],
+  '/': [[[5.5,0],[0.5,10]]],
+  '(': [[[5,0],[2,0,3],[2,10,3],[5,10]]],
+  ')': [[[1,0],[4,0,3],[4,10,3],[1,10]]],
+  '*': [[[3,1],[3,9]], [[0,3],[6,7]], [[6,3],[0,7]]],
+  ' ': [],
+};
+
+// ───────────────────────────── Spines ─────────────────────────────
+const dist = (a, b) => Math.hypot(b.x - a.x, b.y - a.y);
+function buildSpine(raw) {
+  const closed = raw[raw.length - 1] === 'z';
+  const P = raw.filter(p => p !== 'z').map(p => ({ x: p[0], y: p[1], r: p.length > 2 ? p[2] : DEF_R }));
+  const n = P.length;
+  if (n === 1) return { dot: true, P, closed: false, pts: [P[0]], tan: [{ x: 1, y: 0 }], s: [0], L: 0 };
+  const isCorner = i => closed || (i > 0 && i < n - 1);
+  const corners = P.map((B, i) => {
+    if (!isCorner(i)) return null;
+    const A = P[(i - 1 + n) % n], C = P[(i + 1) % n];
+    const l1 = dist(A, B), l2 = dist(B, C);
+    const u1 = { x: (B.x - A.x) / l1, y: (B.y - A.y) / l1 }, u2 = { x: (C.x - B.x) / l2, y: (C.y - B.y) / l2 };
+    const cr = u1.x * u2.y - u1.y * u2.x, dt = u1.x * u2.x + u1.y * u2.y;
+    const phi = Math.atan2(Math.abs(cr), dt);
+    if (phi < 1e-4 || B.r <= 0) return { p1: B, p2: B, arc: null };
+    const lim1 = isCorner((i - 1 + n) % n) ? l1 / 2 : l1, lim2 = isCorner((i + 1) % n) ? l2 / 2 : l2;
+    const d = Math.min(B.r * Math.tan(phi / 2), lim1, lim2);
+    const r = d / Math.tan(phi / 2);
+    const p1 = { x: B.x - u1.x * d, y: B.y - u1.y * d }, p2 = { x: B.x + u2.x * d, y: B.y + u2.y * d };
+    let nx = -u1.y, ny = u1.x;
+    if (nx * u2.x + ny * u2.y < 0) { nx = -nx; ny = -ny; }
+    const c = { x: p1.x + nx * r, y: p1.y + ny * r };
+    return { p1, p2, arc: { c, r, a1: Math.atan2(p1.y - c.y, p1.x - c.x), sw: Math.sign(cr) * phi } };
+  });
+  const pts = [], STEP = 0.04;
+  const push = p => { const l = pts[pts.length - 1]; if (!l || dist(l, p) > 1e-6) pts.push(p); };
+  const line = (a, b) => { const k = Math.max(1, Math.ceil(dist(a, b) / STEP)); for (let j = 1; j <= k; j++) push({ x: a.x + (b.x - a.x) * j / k, y: a.y + (b.y - a.y) * j / k }); };
+  const arc = A => { const k = Math.max(2, Math.ceil(Math.abs(A.sw) * A.r / STEP)); for (let j = 1; j <= k; j++) { const a = A.a1 + A.sw * j / k; push({ x: A.c.x + A.r * Math.cos(a), y: A.c.y + A.r * Math.sin(a) }); } };
+  if (!closed) {
+    let cur = P[0]; push(cur);
+    for (let i = 1; i < n - 1; i++) { const c = corners[i]; line(cur, c.p1); if (c.arc) arc(c.arc); cur = c.p2; }
+    line(cur, P[n - 1]);
+  } else {
+    let cur = corners[0].p2; push(cur);
+    for (let i = 1; i < n; i++) { const c = corners[i]; line(cur, c.p1); if (c.arc) arc(c.arc); cur = c.p2; }
+    line(cur, corners[0].p1); if (corners[0].arc) arc(corners[0].arc);
+    if (dist(pts[0], pts[pts.length - 1]) < 1e-4) pts.pop();
+  }
+  const m = pts.length, s = [0];
+  for (let i = 1; i < m; i++) s[i] = s[i - 1] + dist(pts[i - 1], pts[i]);
+  const L = s[m - 1] + (closed ? dist(pts[m - 1], pts[0]) : 0);
+  const tan = pts.map((p, i) => {
+    const a = closed ? pts[(i - 1 + m) % m] : pts[Math.max(0, i - 1)];
+    const b = closed ? pts[(i + 1) % m] : pts[Math.min(m - 1, i + 1)];
+    const l = dist(a, b) || 1; return { x: (b.x - a.x) / l, y: (b.y - a.y) / l };
+  });
+  return { dot: false, P, closed, pts, tan, s, L, corners };
+}
+// position and unit normal at arc length q
+function at(sp, q) {
+  const { pts, tan, s, L, closed } = sp, m = pts.length;
+  if (closed) q = ((q % L) + L) % L; else q = Math.max(0, Math.min(L, q));
+  let lo = 0, hi = m - 1;
+  if (closed && q >= s[m - 1]) { lo = m - 1; hi = m; }
+  else { while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (s[mid] <= q) lo = mid; else hi = mid; } }
+  const a = pts[lo], b = pts[hi % m], sa = s[lo], sb = hi === m ? L : s[hi];
+  const f = sb > sa ? (q - sa) / (sb - sa) : 0;
+  const ta = tan[lo], tb = tan[hi % m];
+  let tx = ta.x + (tb.x - ta.x) * f, ty = ta.y + (tb.y - ta.y) * f; const tl = Math.hypot(tx, ty) || 1;
+  return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f, nx: -ty / tl, ny: tx / tl };
+}
+const spineCache = {};
+const spines = ch => spineCache[ch] || (spineCache[ch] = (GLYPHS[ch] || []).map(buildSpine));
+
+// ───────────────────────────── Skins ─────────────────────────────
+// 1. Vesica chain: circles of radius r spaced r apart along the spine. Each
+//    neighbouring pair forms a vesica piscis; filled even-odd, the lenses
+//    turn to paper. Any arrangement of circles is 2-colourable, so the
+//    even-odd rule always gives a proper checker, junctions included.
+function skinBead(ctx, ch, o) {
+  const R = H * o.k, step = H * o.step;
+  ctx.beginPath();
+  for (const sp of spines(ch)) {
+    if (sp.dot) { ctx.moveTo(sp.P[0].x + R, sp.P[0].y); ctx.arc(sp.P[0].x, sp.P[0].y, R, 0, Math.PI * 2); continue; }
+    const n = Math.max(1, Math.round(sp.L / step));
+    const N = sp.closed ? n : n + 1;
+    for (let k = 0; k < N; k++) { const p = at(sp, k * sp.L / n); ctx.moveTo(p.x + R, p.y); ctx.arc(p.x, p.y, R, 0, Math.PI * 2); }
+  }
+  ctx.fill('evenodd');
+  if (o.construct) {
+    ctx.lineWidth = o.hair; ctx.strokeStyle = o.ink; ctx.stroke();
+  }
+}
+
+// 2. Astroid lattice: every node of the skeleton (corner, end, junction)
+//    becomes an astroid x = a·cos³t, y = a·sin³t, the curve traced by a
+//    point on a circle rolling inside a circle four times its size. The
+//    straight runs between nodes are divided into equal ellipses.
+function latticeGraph(ch) {
+  const key = p => p.x.toFixed(3) + ',' + p.y.toFixed(3);
+  const nodes = new Map(), segs = [];
+  for (const raw of GLYPHS[ch] || []) {
+    const closed = raw[raw.length - 1] === 'z';
+    const P = raw.filter(p => p !== 'z').map(p => ({ x: p[0], y: p[1] }));
+    P.forEach(p => nodes.set(key(p), p));
+    for (let i = 0; i < P.length - 1; i++) segs.push([P[i], P[i + 1]]);
+    if (closed) segs.push([P[P.length - 1], P[0]]);
+  }
+  const out = [], seen = new Set();
+  for (const [a, b] of segs) {
+    const L2 = (b.x - a.x) ** 2 + (b.y - a.y) ** 2;
+    const ts = [0, 1];
+    for (const q of nodes.values()) {
+      const t = ((q.x - a.x) * (b.x - a.x) + (q.y - a.y) * (b.y - a.y)) / L2;
+      if (t <= 1e-6 || t >= 1 - 1e-6) continue;
+      const px = a.x + (b.x - a.x) * t, py = a.y + (b.y - a.y) * t;
+      if (Math.hypot(px - q.x, py - q.y) < 1e-6) ts.push(t);
+    }
+    ts.sort((x, y) => x - y);
+    for (let i = 0; i < ts.length - 1; i++) {
+      const p = { x: a.x + (b.x - a.x) * ts[i], y: a.y + (b.y - a.y) * ts[i] };
+      const q = { x: a.x + (b.x - a.x) * ts[i + 1], y: a.y + (b.y - a.y) * ts[i + 1] };
+      const k = [key(p), key(q)].sort().join('|'); if (seen.has(k)) continue; seen.add(k); out.push([p, q]);
+    }
+  }
+  return { nodes: [...nodes.values()], segs: out };
+}
+const latCache = {};
+function astroid(ctx, x, y, a) {
+  for (let i = 0; i <= 96; i++) { const t = i / 96 * Math.PI * 2, c = Math.cos(t), s = Math.sin(t); const px = x + a * c * c * c, py = y + a * s * s * s; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+  ctx.closePath();
+}
+function skinLattice(ctx, ch, o) {
+  const g = latCache[ch] || (latCache[ch] = latticeGraph(ch));
+  const a = H * o.star;
+  ctx.beginPath();
+  for (const p of g.nodes) astroid(ctx, p.x, p.y, a);
+  const ell = [];
+  for (const [p, q] of g.segs) {
+    const L = dist(p, q), inset = a * 0.82, free = L - 2 * inset;
+    if (free < H * 0.9) continue;
+    const k = Math.max(1, Math.round(free / (2.2 * H))), len = free / k, ux = (q.x - p.x) / L, uy = (q.y - p.y) / L, ang = Math.atan2(uy, ux);
+    for (let j = 0; j < k; j++) {
+      const d = inset + len * (j + 0.5), cx = p.x + ux * d, cy = p.y + uy * d;
+      ctx.moveTo(cx + Math.cos(ang) * len * 0.56, cy + Math.sin(ang) * len * 0.56);
+      ctx.ellipse(cx, cy, len * 0.56, H * 0.92, ang, 0, Math.PI * 2);
+      ell.push([cx, cy, len * 0.56, ang]);
+    }
+  }
+  ctx.fill('nonzero');
+  if (o.construct) {
+    ctx.save(); ctx.lineWidth = o.hair; ctx.strokeStyle = o.ink; ctx.beginPath();
+    for (const p of g.nodes) { ctx.moveTo(p.x + a, p.y); ctx.arc(p.x, p.y, a, 0, Math.PI * 2); ctx.moveTo(p.x + a / 4 + a * 0.75, p.y); ctx.arc(p.x + a * 0.75, p.y, a / 4, 0, Math.PI * 2); }
+    for (const [p, q] of g.segs) { ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); }
+    ctx.stroke(); ctx.restore();
+  }
+}
+
+// 3. Diagonal checker: the plane is cut into a square lattice turned 45°,
+//    coloured by the parity of (i + j). Only cells whose centre lies inside
+//    the stroke are kept, so edges stay stepped, as in a woven or tiled
+//    pattern.
+function segsOf(ch) {
+  const out = [];
+  for (const sp of spines(ch)) {
+    if (sp.dot) { out.push([sp.P[0], sp.P[0]]); continue; }
+    const m = sp.pts.length, stepIdx = 4;
+    for (let i = 0; i < m - 1; i += stepIdx) out.push([sp.pts[i], sp.pts[Math.min(m - 1, i + stepIdx)]]);
+    if (sp.closed) out.push([sp.pts[m - 1], sp.pts[0]]);
+  }
+  return out;
+}
+function segDist(p, a, b) {
+  const dx = b.x - a.x, dy = b.y - a.y, L2 = dx * dx + dy * dy;
+  let t = L2 ? ((p.x - a.x) * dx + (p.y - a.y) * dy) / L2 : 0; t = Math.max(0, Math.min(1, t));
+  return Math.hypot(p.x - a.x - dx * t, p.y - a.y - dy * t);
+}
+const diaCache = {};
+function skinDiamond(ctx, ch, o) {
+  const c = H * o.cell, k = Math.SQRT1_2;
+  const ck = ch + '|' + o.cell + '|' + o.inside;
+  if (!diaCache[ck]) {
+    const segs = segsOf(ch), cells = [];
+    const lim = H * o.inside;
+    const toXY = (u, v) => ({ x: (u + v) * k, y: (u - v) * k });
+    const umin = Math.floor((-2 + -2) * k / c) - 1, umax = Math.ceil((8 + 12) * k / c) + 1;
+    const vmin = Math.floor((-2 - 12) * k / c) - 1, vmax = Math.ceil((8 + 2) * k / c) + 1;
+    for (let i = umin; i <= umax; i++) for (let j = vmin; j <= vmax; j++) {
+      if (((i + j) % 2 + 2) % 2) continue;
+      const ctr = toXY((i + 0.5) * c, (j + 0.5) * c);
+      let d = Infinity; for (const [a, b] of segs) { d = Math.min(d, segDist(ctr, a, b)); if (d <= lim) break; }
+      if (d <= lim) cells.push([toXY(i * c, j * c), toXY((i + 1) * c, j * c), toXY((i + 1) * c, (j + 1) * c), toXY(i * c, (j + 1) * c)]);
+    }
+    diaCache[ck] = cells;
+  }
+  ctx.beginPath();
+  for (const q of diaCache[ck]) { ctx.moveTo(q[0].x, q[0].y); for (let i = 1; i < 4; i++) ctx.lineTo(q[i].x, q[i].y); ctx.closePath(); }
+  ctx.fill();
+  if (o.construct) {
+    ctx.save(); ctx.beginPath(); ctx.rect(-1.15, -1.15, 8.3, 12.3); ctx.clip();
+    ctx.lineWidth = o.hair; ctx.strokeStyle = o.ink; ctx.beginPath();
+    const toXY = (u, v) => ({ x: (u + v) * k, y: (u - v) * k });
+    for (let i = -24; i <= 24; i++) {
+      let a = toXY(i * c, -30), b = toXY(i * c, 30); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
+      a = toXY(-30, i * c); b = toXY(30, i * c); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
+    }
+    ctx.rect(-1, -1, 8, 12); ctx.stroke(); ctx.restore();
+  }
+}
+
+// 4. Bent checker: each stroke carries its own coordinate grid, s along the
+//    spine and t across it. Lines of constant s are the spine's normals and
+//    lines of constant t are its offset curves, an orthogonal net, so a
+//    checkerboard of (s, t) cells follows every bend. Around a fillet the
+//    normals meet at the fillet's centre and the cells fan out radially.
+// A stroke that ends on another stroke (the stem of T under its bar, the leg
+// of R) is drawn first, so the stroke it meets covers the seam. A stroke that
+// ends on itself (the bowl of P returning to its stem) is trimmed back to
+// where its centre line leaves the stem, so it butts against it.
+const trimCache = {};
+function opTrims(ch) {
+  if (trimCache[ch]) return trimCache[ch];
+  const sps = spines(ch);
+  const res = sps.map((sp, pi) => {
+    const r = { sp, sa: 0, sb: sp.L, joins: 0 };
+    if (sp.dot || sp.closed) return r;
+    const near = (p, sEnd, selfOnly) => {
+      let d = Infinity;
+      sps.forEach((o, oi) => o.pts.forEach((q, qi) => {
+        if (selfOnly && oi !== pi) return;
+        if (oi === pi && Math.abs(o.s[qi] - sEnd) < 3 * H) return;
+        const dd = Math.hypot(q.x - p.x, q.y - p.y); if (dd < d) d = dd;
+      }));
+      return d;
+    };
+    for (const end of [0, 1]) {
+      const sEnd = end ? sp.L : 0, p0 = at(sp, sEnd);
+      if (near(p0, sEnd) > 0.06) continue;
+      r.joins++;
+      // only a stroke meeting itself needs trimming; one meeting another stroke
+      // is drawn first and the other covers the overlap
+      if (near(p0, sEnd, true) > 0.06) continue;
+      let q = 0;
+      while (q < Math.min(3 * H, sp.L / 2) && near(at(sp, end ? sp.L - q : q), sEnd, true) < H) q += 0.02;
+      if (end) r.sb = sp.L - q; else r.sa = q;
+    }
+    return r;
+  });
+  return (trimCache[ch] = res.sort((a, b) => b.joins - a.joins));
+}
+function skinOp(ctx, ch, o) {
+  const lanes = o.lanes, cw = 2 * H / lanes;
+  for (const { sp, sa, sb } of opTrims(ch)) {
+    if (sp.dot) { // polar checker: rings × sectors
+      const { x, y } = sp.P[0], rings = Math.max(1, lanes / 2), sec = 8;
+      ctx.fillStyle = o.paper; ctx.beginPath(); ctx.arc(x, y, H, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = o.ink;
+      for (let i = 0; i < rings; i++) for (let j = 0; j < sec; j++) {
+        if ((i + j) % 2) continue;
+        const r0 = H * i / rings, r1 = H * (i + 1) / rings, a0 = j / sec * Math.PI * 2, a1 = (j + 1) / sec * Math.PI * 2;
+        ctx.beginPath(); ctx.arc(x, y, r1, a0, a1); ctx.arc(x, y, r0, a1, a0, true); ctx.closePath(); ctx.fill();
+      }
+      ctx.lineWidth = o.rim; ctx.strokeStyle = o.ink; ctx.beginPath(); ctx.arc(x, y, H - o.rim / 2, 0, Math.PI * 2); ctx.stroke();
+      continue;
+    }
+    const SL = sb - sa;
+    let m = Math.max(1, Math.round(SL / (cw * o.aspect)));
+    if (sp.closed && m % 2) m += 1;
+    const ds = SL / m;
+    // centre-line samples over the kept range
+    const K = Math.max(2, Math.ceil(SL / 0.04));
+    const smp = []; for (let i = 0; i <= (sp.closed ? K - 1 : K); i++) smp.push(at(sp, sa + SL * i / K));
+    const offPath = (t, path) => {
+      const A = smp.map(p => ({ x: p.x + p.nx * t, y: p.y + p.ny * t })), B = smp.map(p => ({ x: p.x - p.nx * t, y: p.y - p.ny * t }));
+      if (sp.closed) {
+        A.forEach((p, i) => i ? path.lineTo(p.x, p.y) : path.moveTo(p.x, p.y)); path.closePath();
+        B.forEach((p, i) => i ? path.lineTo(p.x, p.y) : path.moveTo(p.x, p.y)); path.closePath();
+      } else {
+        A.forEach((p, i) => i ? path.lineTo(p.x, p.y) : path.moveTo(p.x, p.y));
+        for (let i = B.length - 1; i >= 0; i--) path.lineTo(B[i].x, B[i].y);
+        path.closePath();
+      }
+      return path;
+    };
+    const outer = offPath(H, new Path2D()), band = offPath(H - o.rim / 2, new Path2D());
+    const off = t => smp.map(p => ({ x: p.x + p.nx * t, y: p.y + p.ny * t }));
+    ctx.fillStyle = o.paper; ctx.fill(outer, 'evenodd');
+    ctx.fillStyle = o.ink;
+    ctx.beginPath();
+    const tin = H - o.rim;
+    for (let i = 0; i < m; i++) for (let j = 0; j < lanes; j++) {
+      if ((i + j) % 2) continue;
+      const s0 = sa + i * ds, t0 = -tin + 2 * tin * j / lanes, t1 = -tin + 2 * tin * (j + 1) / lanes;
+      const Q = Math.max(2, Math.ceil(ds / 0.08));
+      for (let q = 0; q <= Q; q++) { const p = at(sp, s0 + ds * q / Q); const x = p.x + p.nx * t0, y = p.y + p.ny * t0; q ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+      for (let q = Q; q >= 0; q--) { const p = at(sp, s0 + ds * q / Q); ctx.lineTo(p.x + p.nx * t1, p.y + p.ny * t1); }
+      ctx.closePath();
+    }
+    ctx.fill();
+    ctx.lineWidth = o.rim; ctx.strokeStyle = o.ink; ctx.lineJoin = 'round'; ctx.stroke(band);
+    if (o.construct) {
+      ctx.save(); ctx.lineWidth = o.hair; ctx.beginPath();
+      for (let j = 0; j <= lanes; j++) { const t = -tin + 2 * tin * j / lanes; off(t).forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); if (sp.closed) ctx.closePath(); }
+      ctx.stroke();
+      ctx.beginPath();
+      for (const c of sp.corners || []) if (c && c.arc) { ctx.moveTo(c.arc.c.x + 0.12, c.arc.c.y); ctx.arc(c.arc.c.x, c.arc.c.y, 0.12, 0, Math.PI * 2); }
+      ctx.fill(); ctx.restore();
+    }
+  }
+}
+
+const SKINS = {
+  bead:    { pad: 1,    draw: skinBead,    o: { k: 1, step: 1 } },
+  triple:  { pad: 1,    draw: skinBead,    o: { k: 1, step: 0.5 } },
+  lattice: { pad: 1.2,  draw: skinLattice, o: { star: 1.2 } },
+  diamond: { pad: 1.2,  draw: skinDiamond, o: { cell: 0.75, inside: 0.9 } },
+  op:      { pad: 1,    draw: skinOp,      o: { lanes: 4, aspect: 1, rim: 0.14 } },
+  op6:     { pad: 1,    draw: skinOp,      o: { lanes: 6, aspect: 1, rim: 0.12 } },
+};
+
+// ───────────────────────────── Layout ─────────────────────────────
+const W = 1080, HH = 1920;
+const SET = ['ABCDEF', 'GHIJKL', 'MNOPQR', 'STUVWX', 'YZ0123', '456789', '.,:-!?', '+=/()*'];
+// Margin = gap = one stroke width (2 units). Tracking and leading are eased
+// so the block lands exactly on all four margins.
+function grid(lines, pad, gapU = 2) {
+  const cols = Math.max(...lines.map(l => l.length)), rows = lines.length;
+  const bw = 6 + 2 * pad, bh = 10 + 2 * pad;
+  const s = Math.min(W / (cols * bw + (cols + 1) * gapU), HH / (rows * bh + (rows + 1) * gapU));
+  const m = gapU * s;
+  const gx = cols > 1 ? (W - 2 * m - cols * bw * s) / (cols - 1) : 0;
+  const gy = rows > 1 ? (HH - 2 * m - rows * bh * s) / (rows - 1) : 0;
+  const cells = [];
+  lines.forEach((l, r) => [...l].forEach((ch, c) => cells.push({ ch, r, c, x: m + c * (bw * s + gx) + pad * s, y: m + r * (bh * s + gy) + pad * s })));
+  return { s, m, gx, gy, cells, cols, rows };
+}
+function wrap(text, cols) {
+  const words = text.split(' '), lines = []; let cur = '';
+  for (const w of words) { if (w.length > cols) return null; const t = cur ? cur + ' ' + w : w; if (t.length <= cols) cur = t; else { lines.push(cur); cur = w; } }
+  if (cur) lines.push(cur); return lines;
+}
+function bestWrap(text, pad) {
+  let best = null;
+  for (let cols = 5; cols <= 16; cols++) {
+    const lines = wrap(text, cols); if (!lines) continue;
+    const g = grid(lines, pad);
+    const lead = g.gy / g.m; // prefer leading close to the margin
+    const score = g.s * (lead > 1.6 ? 0.85 : 1);
+    if (!best || score > best.score) best = { score, lines };
+  }
+  return best.lines;
+}
+
+// ───────────────────────────── Views ─────────────────────────────
+const COPY = 'A POINT IS THAT WHICH HAS NO PART. A LINE IS BREADTHLESS LENGTH. THE EXTREMITIES OF A LINE ARE POINTS.';
+const MIX = ['bead', 'lattice', 'diamond', 'op'];
+const SIX = ['bead', 'lattice', 'diamond', 'op', 'triple', 'op6'];
+const VIEWS = [
+  { id: 'hero', label: '1 · Hero: vesica chain, whole set', lines: SET, skin: 'bead', ground: 'white',
+    note: 'Circles of radius r every r along the spine, filled even-odd. White, because the lenses read as paper.',
+    decide: 'Is the vesica chain the face, with the others as alternates? My pick: yes, it reads best at every size.' },
+  { id: 'lattice', label: '2 · Astroids and ellipses, whole set', lines: SET, skin: 'lattice', ground: 'white',
+    note: 'Nodes become astroids, runs between them become equal ellipses. Round letters square off, as the notebook glyphs do.',
+    decide: 'Keep the squared rounds, or let ellipses follow the fillets? My pick: keep them square; it is the cleanest contrast to the chain.' },
+  { id: 'diamond', label: '3 · Diagonal checker, whole set', lines: SET, skin: 'diamond', ground: 'white',
+    note: 'A 45° checkerboard, kept wherever a cell centre falls inside the stroke. Two cells across the stroke.',
+    decide: 'Cell size: two across (now) or three across for a finer weave?' },
+  { id: 'op', label: '4 · Bent checker, whole set', lines: SET, skin: 'op', ground: 'white',
+    note: 'Four lanes across each stroke; cells follow the spine, fan around fillets and weave at crossings.',
+    decide: 'Four lanes, or two for a bolder op-art read at thumbnail size?' },
+  { id: 'mix', label: '5 · All four skins, by diagonal', lines: SET, skin: (r, c) => MIX[(r + c) % 4], ground: 'white',
+    note: 'Skin = (row + column) mod 4, so the four constructions run in diagonal bands. The view that mixes everything.',
+    decide: 'Is mixing a view worth keeping, or should each skin stay pure?' },
+  { id: 'copy', label: '6 · Copy: Euclid, Definitions 1–3', copy: COPY, skin: 'bead', ground: 'black',
+    note: 'Heath’s 1908 translation, set in the vesica chain. Black, so the lenses become small lights in each stroke.',
+    decide: 'White or black ground for copy?' },
+  { id: 'copy-op', label: '7 · Copy in the bent checker', copy: COPY, skin: 'op', ground: 'white',
+    note: 'Same copy and grid, bent checker. Tests whether the op skin holds up as running type.',
+    decide: 'Does the op skin read as text, or is it display only?' },
+  { id: 'points', label: '8 · POINTS, two by three', lines: ['PO', 'IN', 'TS'], skin: 'op6', ground: 'white',
+    note: 'Six letters at full size with six lanes, so the checker curves like the op-art figures in the references.',
+    decide: 'Is a huge-word view part of the set?' },
+  { id: 'triple', label: '9 · Chain at half spacing', lines: SET, skin: 'triple', ground: 'white',
+    note: 'Circles every r/2, so three overlap at once; even-odd turns the stroke into crescents and rings.',
+    decide: 'One change from the hero: spacing r → r/2. Keep as a variation?' },
+  { id: 'construct', label: '10 · Construction: R in each skin', lines: ['RR', 'RR', 'RR'], skin: (r, c) => SIX[r * 2 + c], ground: 'white', construct: true,
+    note: 'Hairlines show the geometry: chain circles, astroid circles with their rolling circle, the 45° lattice, and lanes with fillet centres; bottom row: chain at r/2 and six lanes.',
+    decide: 'Is a construction view part of the posted set?' },
+  { id: 'op-black', label: '11 · Bent checker on black', lines: SET, skin: 'op', ground: 'black',
+    note: 'One change from view 4: ground. The rims disappear on black and the cells float.',
+    decide: 'Probably not: the edge rim needs a white ground. Check it.' },
+];
+
+function render(v, canvas) {
+  const ctx = canvas.getContext('2d');
+  const ink = v.ground === 'black' ? '#fff' : '#000', paper = v.ground === 'black' ? '#000' : '#fff';
+  const skinAt = typeof v.skin === 'function' ? v.skin : () => v.skin;
+  const lines = v.lines || bestWrap(v.copy, SKINS[v.skin].pad);
+  const pad = Math.max(...lines.flatMap((l, r) => [...l].map((_, c) => SKINS[skinAt(r, c)].pad)));
+  const g = grid(lines, pad);
+  ctx.fillStyle = paper; ctx.fillRect(0, 0, W, HH);
+  for (const cell of g.cells) {
+    if (cell.ch === ' ') continue;
+    const sk = SKINS[skinAt(cell.r, cell.c)];
+    const o = { ...sk.o, ink, paper, construct: v.construct, hair: 1.4 / g.s };
+    ctx.save(); ctx.translate(cell.x, cell.y); ctx.scale(g.s, g.s);
+    ctx.fillStyle = ink; ctx.strokeStyle = ink;
+    sk.draw(ctx, cell.ch, o);
+    ctx.restore();
+  }
+  return g;
+}
+
+// Measure: ink bounding box in pixels → margins on each side.
+function measure(canvas, ground) {
+  const d = canvas.getContext('2d').getImageData(0, 0, W, HH).data;
+  const bg = ground === 'black' ? 0 : 255;
+  let x0 = W, y0 = HH, x1 = -1, y1 = -1;
+  for (let y = 0; y < HH; y++) for (let x = 0; x < W; x++) {
+    const i = (y * W + x) * 4; if (Math.abs(d[i] - bg) > 60) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  }
+  return { l: x0, t: y0, r: W - 1 - x1, b: HH - 1 - y1 };
+}
+
+// ───────────────────────────── Page ─────────────────────────────
+document.getElementById('brief').textContent = `Number        10 (next free in experiments.json)                         [default]
+Slug          e/geo-type                                                  [default, provisional]
+Name          A typeface drawn from four geometric constructions:
+              vesica chains, astroids, a diagonal checker and a bent checker
+Kind          Type
+Format        9:16 full-screen reel, 1080 × 1920                         [default]
+Margins       tight: one stroke width (2 units) on every side; tracking
+              and leading eased so the block lands on all four margins
+              [default rule; the stroke stands in for the word space]
+Idea          One set of glyph skeletons (centre lines on a 6 × 10 grid, circular
+              fillets) is dressed in four skins, each a textbook construction:
+              the vesica piscis, the astroid, the 2-coloured square lattice and
+              an orthogonal (s, t) net that bends a checkerboard along the stroke.
+References    1  Data Jungwon poster: letters as chains of overlapping circles with
+                 checkered lenses; diamond-checker trees → skins 1 and 3
+              2  Spiral notebook glyphs: ovals, four-point stars, hexagons → skin 2
+              3  Latvian “10”: checkerboard bent along concentric rounded paths → skin 4
+              Rules taken, not the images: no figure, tree or numeral is redrawn.
+Typeface      The piece is the typeface. Own design, drawn here; no foundry face,
+              no licence issue. 48 glyphs: A–Z, 0–9, . , : - ! ? + = / ( ) *
+Copy          Euclid, Elements, Book I, Definitions 1–3, tr. T. L. Heath (1908),
+              public domain. archive.org/details/thirteenbooksofe00eucl
+Ground, inks  White #FFFFFF, black #000000 only (first draft)                 [default]
+Locked        skeletons and grid, stroke = 2 units, fillet = half stroke,
+              monospaced 8 × 12 box, even-odd filling, no randomness
+Open          1 Skin: vesica chain · astroids · diagonal checker · bent checker
+              2 Density: lanes / cell size / chain spacing (one control per skin)
+              3 Ground: white · black
+Views         11 below (whole set per skin, mixed, copy, big word, construction)
+Motion        none in the first draft                                    [default]
+Tools         Canvas 2D, no libraries                                    [default]`;
+
+document.getElementById('principles').textContent =
+  'Vesica chain: circles of radius r, centres r apart along the spine; each neighbouring pair makes a vesica piscis. ' +
+  'Filled with the even-odd rule, and because every arrangement of circles in the plane is 2-colourable, the lenses and the crossings always alternate cleanly. ' +
+  'Astroids: x = a cos³t, y = a sin³t, the hypocycloid traced by a point on a circle rolling inside one four times its size; one sits on every node of the skeleton, and the runs between are divided into equal ellipses. ' +
+  'Diagonal checker: a square lattice turned 45° and coloured by the parity of i + j, kept where each cell’s centre lies inside the stroke. ' +
+  'Bent checker: each stroke gets coordinates s (arc length along the spine) and t (distance across it); normals and offset curves form an orthogonal net, so (s, t) cells stay square on straights and fan out from the fillet centre on bends. ' +
+  'Closed strokes get an even number of cells so the checker meets itself.';
+
+const views = document.getElementById('views'), thumbs = document.getElementById('thumbs'), zoom = document.getElementById('zoom');
+zoom.onclick = () => { zoom.classList.remove('on'); zoom.innerHTML = ''; };
+for (const v of VIEWS) {
+  const fig = document.createElement('figure');
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = HH;
+  const g = render(v, cv);
+  const mm = measure(cv, v.ground);
+  const tgt = g.m, tol = 2;
+  const okm = k => Math.abs(mm[k] - tgt) <= tol ? 'ok' : 'bad';
+  const cap = document.createElement('figcaption');
+  cap.innerHTML = `<b>${v.label}</b><span class="muted">${v.note}</span>
+    <span class="meas">margin target ${tgt.toFixed(1)} px · ink l <span class="${okm('l')}">${mm.l}</span> t <span class="${okm('t')}">${mm.t}</span> r <span class="${okm('r')}">${mm.r}</span> b <span class="${okm('b')}">${mm.b}</span><br>tracking ${g.gx.toFixed(1)} · leading ${g.gy.toFixed(1)} px ${g.gx <= tgt + 0.5 && g.gy <= tgt + 0.5 ? '<span class="ok">(≤ margin)</span>' : '<span class="bad">(> margin, eased to fill)</span>'} · glyph boxes never overlap</span>
+    <span>Decide: ${v.decide}</span>`;
+  cv.onclick = () => { const big = document.createElement('canvas'); big.width = W; big.height = HH; big.getContext('2d').drawImage(cv, 0, 0); zoom.appendChild(big); zoom.classList.add('on'); };
+  fig.append(cv, cap); views.append(fig);
+  const t = document.createElement('canvas'); t.width = 440; t.height = 782; t.getContext('2d').drawImage(cv, 0, 0, 440, 782); thumbs.append(t);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,236 @@
+audit of r09: 68 glyphs
+
+== 1-2 curves: quarters / cut pieces / fitted; worst curvature ratio across a smooth curve-to-curve join; tightest radius ==
+n  quarters  8  pieces  1  fitted  0   worst join 1.16x   tightest radius 40
+o  quarters  8  pieces  0  fitted  0   worst join 1.00x   tightest radius 117
+h  quarters  8  pieces  1  fitted  0   worst join 1.16x   tightest radius 40
+m  quarters 12  pieces  3  fitted  0   worst join 1.16x   tightest radius 40
+u  quarters  6  pieces  1  fitted  0   worst join 1.16x   tightest radius 40
+r  quarters  6  pieces  1  fitted  2   worst join 1.13x   tightest radius 40
+i  quarters  7  pieces  0  fitted  0   worst join 1.00x   tightest radius 40
+l  quarters  3  pieces  0  fitted  0   worst join 1.00x   tightest radius 40
+b  quarters  7  pieces  2  fitted  0   worst join 1.00x   tightest radius 40
+d  quarters  8  pieces  2  fitted  0   worst join 1.00x   tightest radius 40
+p  quarters  9  pieces  2  fitted  0   worst join 1.00x   tightest radius 40
+q  quarters  8  pieces  2  fitted  0   worst join 1.00x   tightest radius 40
+c  quarters  6  pieces  2  fitted  2   worst join 1.41x   tightest radius 54
+e  quarters  4  pieces  4  fitted  0   worst join 1.35x   tightest radius 94
+f  quarters  6  pieces  0  fitted  2   worst join 1.02x   tightest radius 40
+t  quarters  5  pieces  0  fitted  0   worst join 1.00x   tightest radius 68
+j  quarters  9  pieces  0  fitted  2   worst join 1.02x   tightest radius 21
+a  quarters 12  pieces  2  fitted  2   worst join 1.32x   tightest radius 44
+s  quarters  8  pieces  4  fitted  0   worst join 1.45x   tightest radius 56
+v  quarters  2  pieces  4  fitted  0   worst join 1.02x   tightest radius 31
+w  quarters  2  pieces  4  fitted  0   worst join 1.02x   tightest radius 34
+x  quarters  4  pieces  8  fitted  0   worst join 1.02x   tightest radius 22
+z  quarters  2  pieces  0  fitted  0   worst join 1.00x   tightest radius 40
+k  quarters  5  pieces  4  fitted  0   worst join 1.02x   tightest radius 18
+y  quarters  4  pieces  6  fitted  2   worst join 1.02x   tightest radius 31
+g  quarters 18  pieces  8  fitted  2   worst join 1.25x   tightest radius 18
+Q  quarters  9  pieces  4  fitted  2   worst join 1.22x   tightest radius 34
+A  quarters  2  pieces  4  fitted  0   worst join 1.02x   tightest radius 33
+B  quarters  8  pieces  2  fitted  0   worst join 1.00x   tightest radius 40
+C  quarters  4  pieces  4  fitted  0   worst join 1.15x   tightest radius 185
+D  quarters  6  pieces  0  fitted  0   worst join 1.00x   tightest radius 40
+E  quarters  8  pieces  0  fitted  0   worst join 1.00x   tightest radius 40
+F  quarters  7  pieces  0  fitted  0   worst join 1.00x   tightest radius 40
+G  quarters  8  pieces  2  fitted  0   worst join 1.14x   tightest radius 40
+H  quarters  8  pieces  0  fitted  0   worst join 1.00x   tightest radius 40
+I  quarters  4  pieces  0  fitted  0   worst join 1.00x   tightest radius 40
+J  quarters  6  pieces  0  fitted  2   worst join 1.02x   tightest radius 40
+K  quarters  6  pieces  4  fitted  0   worst join 1.02x   tightest radius 21
+L  quarters  5  pieces  0  fitted  0   worst join 1.00x   tightest radius 40
+M  quarters  6  pieces  0  fitted  0   worst join 1.00x   tightest radius 40
+N  quarters  5  pieces  0  fitted  0   worst join 1.00x   tightest radius 40
+O  quarters  8  pieces  0  fitted  0   worst join 1.00x   tightest radius 183
+P  quarters  7  pieces  0  fitted  0   worst join 1.00x   tightest radius 40
+R  quarters  7  pieces  3  fitted  0   worst join 1.02x   tightest radius 27
+S  quarters  8  pieces  4  fitted  0   worst join 1.48x   tightest radius 100
+T  quarters  6  pieces  0  fitted  0   worst join 1.00x   tightest radius 40
+U  quarters  8  pieces  0  fitted  0   worst join 1.00x   tightest radius 40
+V  quarters  2  pieces  4  fitted  0   worst join 1.02x   tightest radius 33
+W  quarters  2  pieces  4  fitted  0   worst join 1.02x   tightest radius 34
+X  quarters  4  pieces  8  fitted  0   worst join 1.02x   tightest radius 24
+Y  quarters  4  pieces  4  fitted  0   worst join 1.02x   tightest radius 25
+Z  quarters  2  pieces  0  fitted  0   worst join 1.00x   tightest radius 40
+0  quarters  8  pieces  0  fitted  0   worst join 1.00x   tightest radius 91
+1  quarters  3  pieces  0  fitted  0   worst join 1.00x   tightest radius 40
+2  quarters  5  pieces  2  fitted  0   worst join 1.47x   tightest radius 40
+3  quarters 10  pieces  2  fitted  2   worst join 1.57x   tightest radius 51
+4  quarters  2  pieces  0  fitted  0   worst join 1.00x   tightest radius 40
+5  quarters  8  pieces  0  fitted  2   worst join 1.17x   tightest radius 40
+6  quarters 11  pieces  1  fitted  2   worst join 1.28x   tightest radius 54
+7  quarters  1  pieces  0  fitted  0   worst join 1.00x   tightest radius 40
+8  quarters 12  pieces  4  fitted  0   worst join 1.00x   tightest radius 115
+9  quarters 11  pieces  1  fitted  2   worst join 1.28x   tightest radius 54
+.  quarters  4  pieces  0  fitted  0   worst join 1.00x   tightest radius 74
+,  quarters  3  pieces  2  fitted  1   worst join 1.58x   tightest radius 24
+:  quarters  8  pieces  0  fitted  0   worst join 1.00x   tightest radius 74
+;  quarters  7  pieces  2  fitted  1   worst join 1.58x   tightest radius 24
+-  quarters  0  pieces  0  fitted  0   worst join 1.00x   tightest radius 1000000000
+!  quarters  4  pieces  0  fitted  0   worst join 1.00x   tightest radius 74
+fitted necks, curvature peak against the ends: r 1.18x  r 1.00x  c 1.00x  c 1.00x  f 1.10x  f 1.00x  j 1.00x  j 1.00x  a 1.00x  a 1.10x  y 1.17x  y 1.00x  g 1.01x  g 1.00x  Q 1.00x  Q 1.14x  J 1.06x  J 1.00x  3 1.06x  3 1.00x  5 1.05x  5 1.00x  6 1.00x  6 1.00x  9 1.00x  9 1.00x  , 1.00x  ; 1.00x
+
+== 3 thick and thin along the centre line (units); share of the centre line more than 2.5 from every ladder value ==
+n  thickest  80.5  thinnest  55.5  ratio 1.45   off-ladder   2%   54:20% 56:21% 78:74% 80:74%
+o  thickest  99.5  thinnest  53.5  ratio 1.86   off-ladder  19%   54:30% 56:31% 100:34%
+h  thickest  79.5  thinnest  55.5  ratio 1.43   off-ladder   2%   54:15% 56:16% 78:80% 80:80%
+m  thickest  81.5  thinnest  55.5  ratio 1.47   off-ladder   2%   54:15% 56:16% 78:78% 80:78%
+u  thickest  81.5  thinnest  55.5  ratio 1.47   off-ladder   2%   54:19% 56:19% 78:75% 80:76%
+r  thickest  87.5  thinnest  49.2  ratio 1.78   off-ladder   2%   54:34% 56:35% 78:58% 80:59%
+i  thickest  79.5  thinnest  55.5  ratio 1.43   off-ladder   1%   54:24% 56:25% 78:74% 80:74%
+l  thickest  79.5  thinnest  55.5  ratio 1.43   off-ladder   0%   54:16% 56:16% 78:83% 80:83%
+b  thickest  99.5  thinnest  53.2  ratio 1.87   off-ladder   6%   54:16% 56:12% 78:62% 80:64%
+d  thickest  99.5  thinnest  53.2  ratio 1.87   off-ladder   6%   54:24% 56:20% 78:53% 80:56%
+p  thickest  99.5  thinnest  53.2  ratio 1.87   off-ladder   6%   54:31% 56:27% 78:45% 80:48%
+q  thickest  99.5  thinnest  53.2  ratio 1.87   off-ladder   6%   54:27% 56:23% 78:52% 80:54%
+c  thickest  89.6  thinnest  51.0  ratio 1.75   off-ladder  20%   54:12% 56:12% 80:8% 84:14% 90:36%
+e  thickest  94.3  thinnest  53.5  ratio 1.76   off-ladder  11%   54:77% 56:77%
+f  thickest  79.5  thinnest  55.5  ratio 1.43   off-ladder   1%   54:41% 56:41% 78:58% 80:58%
+t  thickest  79.5  thinnest  51.5  ratio 1.54   off-ladder   2%   54:41% 56:42% 78:53% 80:53%
+j  thickest  79.5  thinnest  55.5  ratio 1.43   off-ladder   0%   54:18% 56:18% 78:80% 80:80%
+a  thickest  88.9  thinnest  53.5  ratio 1.66   off-ladder   8%   54:32% 56:35% 78:48% 80:48%
+s  thickest  84.0  thinnest  53.1  ratio 1.58   off-ladder   4%   54:60% 56:58% 78:16% 80:21% 84:13%
+v  thickest  78.1  thinnest  52.8  ratio 1.48   off-ladder   1%   54:83% 56:64% 76:14% 78:14% 80:14%
+w  thickest  77.9  thinnest  53.3  ratio 1.46   off-ladder   1%   54:65% 56:51% 76:32% 78:33% 80:33%
+x  thickest  78.0  thinnest  53.4  ratio 1.46   off-ladder   2%   54:77% 56:74% 76:18% 78:18% 80:18%
+z  thickest  77.4  thinnest  53.5  ratio 1.45   off-ladder   0%   54:89% 56:90% 76:10% 78:10%
+k  thickest  79.5  thinnest  53.4  ratio 1.49   off-ladder   1%   54:34% 56:32% 78:65% 80:62%
+y  thickest  77.9  thinnest  53.3  ratio 1.46   off-ladder   1%   54:87% 56:85% 76:10% 78:10% 80:10%
+g  thickest  89.5  thinnest  53.4  ratio 1.68   off-ladder   3%   54:43% 56:43% 78:30% 80:34% 90:11%
+Q  thickest 107.5  thinnest  53.4  ratio 2.01   off-ladder  17%   54:27% 56:28% 66:9% 108:27%
+A  thickest  83.6  thinnest  53.5  ratio 1.56   off-ladder   0%   54:85% 56:85% 84:14%
+B  thickest  98.2  thinnest  53.5  ratio 1.84   off-ladder   1%   54:60% 56:60% 84:36%
+C  thickest 107.5  thinnest  53.5  ratio 2.01   off-ladder  14%   54:59% 56:63% 108:10%
+D  thickest 107.5  thinnest  53.5  ratio 2.01   off-ladder   2%   54:39% 56:40% 84:53%
+E  thickest  83.5  thinnest  53.5  ratio 1.56   off-ladder   0%   54:73% 56:73% 84:27%
+F  thickest  83.5  thinnest  53.5  ratio 1.56   off-ladder   0%   54:66% 56:66% 84:34%
+G  thickest 107.5  thinnest  53.5  ratio 2.01   off-ladder  10%   54:62% 56:65% 84:9% 108:8%
+H  thickest  83.5  thinnest  53.5  ratio 1.56   off-ladder   0%   54:42% 56:43% 84:57%
+I  thickest  83.5  thinnest  55.5  ratio 1.50   off-ladder   1%   54:25% 56:25% 84:74%
+J  thickest  83.5  thinnest  55.5  ratio 1.50   off-ladder   1%   54:18% 56:18% 84:78%
+K  thickest  83.5  thinnest  53.2  ratio 1.57   off-ladder   1%   54:51% 56:41% 84:48%
+L  thickest  83.5  thinnest  53.5  ratio 1.56   off-ladder   0%   54:53% 56:53% 84:46%
+M  thickest  83.6  thinnest  53.2  ratio 1.57   off-ladder   0%   54:56% 56:53% 84:43%
+N  thickest  84.1  thinnest  53.5  ratio 1.57   off-ladder   1%   54:92% 56:92%
+O  thickest 107.5  thinnest  53.5  ratio 2.01   off-ladder  19%   54:26% 56:30% 100:9% 108:29%
+P  thickest 102.9  thinnest  53.5  ratio 1.92   off-ladder   1%   54:52% 56:53% 84:44%
+R  thickest  86.5  thinnest  53.5  ratio 1.62   off-ladder   1%   54:52% 56:52% 84:46%
+S  thickest 103.3  thinnest  53.5  ratio 1.93   off-ladder  13%   54:59% 56:62% 100:18%
+T  thickest  83.5  thinnest  53.5  ratio 1.56   off-ladder   0%   54:56% 56:56% 84:43%
+U  thickest  83.5  thinnest  52.5  ratio 1.59   off-ladder   4%   54:55% 56:55% 84:37%
+V  thickest  83.9  thinnest  53.3  ratio 1.58   off-ladder   0%   54:76% 56:59% 84:22%
+W  thickest  83.9  thinnest  53.3  ratio 1.58   off-ladder   0%   54:69% 56:64% 84:29%
+X  thickest  83.7  thinnest  53.5  ratio 1.56   off-ladder   1%   54:84% 56:85% 84:14%
+Y  thickest  84.1  thinnest  53.3  ratio 1.58   off-ladder   0%   54:52% 56:49% 84:46%
+Z  thickest  83.6  thinnest  53.5  ratio 1.56   off-ladder   0%   54:91% 56:92% 84:8%
+0  thickest  99.5  thinnest  53.5  ratio 1.86   off-ladder  20%   54:18% 56:20% 90:9% 100:39%
+1  thickest  83.5  thinnest  55.5  ratio 1.50   off-ladder   0%   54:20% 56:20% 84:79%
+2  thickest  99.5  thinnest  52.5  ratio 1.90   off-ladder   5%   54:77% 56:77% 78:13% 80:13%
+3  thickest 101.6  thinnest  50.5  ratio 2.01   off-ladder  29%   54:28% 56:24% 90:18%
+4  thickest  83.5  thinnest  53.4  ratio 1.56   off-ladder   0%   54:52% 56:50% 84:48%
+5  thickest  98.5  thinnest  53.5  ratio 1.84   off-ladder   3%   54:47% 56:46% 66:46%
+6  thickest 106.0  thinnest  51.4  ratio 2.06   off-ladder  21%   54:34% 56:33% 100:24%
+7  thickest  79.5  thinnest  53.5  ratio 1.49   off-ladder   0%   54:8% 56:8% 66:62% 78:29% 80:29%
+8  thickest  89.5  thinnest  53.5  ratio 1.67   off-ladder  16%   54:34% 56:38% 76:9% 78:21% 80:17% 90:15%
+9  thickest 106.0  thinnest  51.4  ratio 2.06   off-ladder  21%   54:34% 56:33% 100:24%
+.  thickest 148.3  thinnest 148.3  ratio 1.00   off-ladder   0%   150:100%
+,  thickest  53.4  thinnest  38.9  ratio 1.37   off-ladder  64%   44:28%
+:  thickest 148.3  thinnest 148.3  ratio 1.00   off-ladder   0%   150:100%
+;  thickest 148.3  thinnest  38.9  ratio 3.81   off-ladder  60%   44:26%
+-  thickest  55.5  thinnest  55.5  ratio 1.00   off-ladder   0%   54:100% 56:100%
+!  thickest 101.5  thinnest  56.5  ratio 1.80   off-ladder  28%   56:9% 66:16% 76:13% 78:13% 80:13% 84:12% 90:10%
+lowercase: thickest 77-100 (median 81)   thinnest 49-56 (median 53)   contrast 1.52
+capitals: thickest 84-108 (median 84)   thinnest 53-56 (median 54)   contrast 1.57
+figures: thickest 80-106 (median 99)   thinnest 50-56 (median 53)   contrast 1.85
+
+== 4 weight and balance: band ink / (advance x height) against the group median; centre of gravity off the cell centre (share of advance) and its height; left and top shares ==
+n  adv  672  bearings   32/  32  colour 1.02  centre  -2.6%  height 0.49  left 54%  top 49%
+o  adv  616  bearings   50/  50  colour 0.98  centre  -0.0%  height 0.50  left 50%  top 50%
+h  adv  672  bearings   32/  32  colour 0.97  centre  -0.8%  height 0.46  left 52%  top 47%
+m  adv  896  bearings   32/  32  colour 1.12  centre  -2.0%  height 0.49  left 53%  top 49%
+u  adv  672  bearings   32/  32  colour 0.95  centre  +1.4%  height 0.48  left 45%  top 47%
+r  adv  560  bearings   32/  50  colour 0.86  centre  -8.4%  height 0.58  left 71%  top 61%
+i  adv  336  bearings   28/  28  colour 0.98  centre  -2.6%  height 0.46  left 55%  top 45%
+l  adv  336  bearings   28/  28  colour 0.88  centre  +0.0%  height 0.40  left 50%  top 39%
+b  adv  672  bearings   32/  43  colour 1.02  centre  +3.4%  height 0.50  left 49%  top 50%
+d  adv  672  bearings   43/  32  colour 1.06  centre  -1.5%  height 0.48  left 48%  top 48%
+p  adv  672  bearings   32/  43  colour 1.06  centre  +1.5%  height 0.52  left 52%  top 52%
+q  adv  672  bearings   43/  32  colour 1.02  centre  -3.4%  height 0.50  left 51%  top 50%
+c  adv  560  bearings   48/  64  colour 0.88  centre  -5.1%  height 0.50  left 58%  top 50%
+e  adv  560  bearings   48/  64  colour 1.05  centre  -3.9%  height 0.51  left 57%  top 57%
+f  adv  504  bearings   48/  14  colour 0.77  centre -10.1%  height 0.52  left 80%  top 52%
+t  adv  448  bearings   17/  17  colour 0.94  centre  +2.1%  height 0.54  left 60%  top 51%
+j  adv  336  bearings   10/  15  colour 0.85  centre +16.2%  height 0.59  left 14%  top 60%
+a  adv  616  bearings   43/  43  colour 1.04  centre  -2.5%  height 0.43  left 50%  top 38%
+s  adv  504  bearings   47/  47  colour 1.11  centre  -1.3%  height 0.49  left 51%  top 49%
+v  adv  616  bearings    6/   6  colour 0.82  centre  -1.6%  height 0.63  left 56%  top 65%
+w  adv  840  bearings   18/  18  colour 0.96  centre  -0.7%  height 0.58  left 51%  top 59%
+x  adv  616  bearings   30/  30  colour 1.06  centre  -0.4%  height 0.49  left 50%  top 49%
+z  adv  504  bearings   42/  52  colour 1.04  centre  -1.1%  height 0.50  left 51%  top 50%
+k  adv  672  bearings   32/  12  colour 1.06  centre  -0.5%  height 0.45  left 49%  top 43%
+y  adv  616  bearings   16/  14  colour 0.80  centre  +0.0%  height 0.64  left 53%  top 66%
+g  adv  616  bearings   38/  36  colour 1.02  centre  -7.1%  height 0.47  left 59%  top 46%
+Q  adv  840  bearings   59/  59  colour 0.97  centre  -1.1%  height 0.49  left 50%  top 49%
+A  adv  784  bearings   23/  23  colour 0.87  centre  +1.8%  height 0.39  left 44%  top 34%
+B  adv  784  bearings   65/  65  colour 1.17  centre  +1.4%  height 0.50  left 51%  top 51%
+C  adv  784  bearings   73/  73  colour 0.89  centre  -2.0%  height 0.49  left 56%  top 49%
+D  adv  784  bearings   44/  44  colour 1.07  centre  +0.2%  height 0.50  left 53%  top 50%
+E  adv  784  bearings   61/  87  colour 1.07  centre  -2.9%  height 0.50  left 56%  top 50%
+F  adv  728  bearings   39/  62  colour 0.99  centre  -7.6%  height 0.57  left 65%  top 60%
+G  adv  784  bearings   41/  41  colour 1.00  centre  -3.1%  height 0.50  left 51%  top 43%
+H  adv  840  bearings   42/  42  colour 1.12  centre  +0.0%  height 0.50  left 50%  top 51%
+I  adv  392  bearings   46/  46  colour 1.08  centre  +0.0%  height 0.50  left 50%  top 50%
+J  adv  616  bearings   48/  48  colour 0.75  centre  +6.9%  height 0.48  left 26%  top 46%
+K  adv  840  bearings   46/  46  colour 1.09  centre  -5.4%  height 0.48  left 56%  top 46%
+L  adv  728  bearings   44/  44  colour 0.78  centre  -9.7%  height 0.40  left 75%  top 37%
+M  adv  896  bearings   23/  23  colour 1.17  centre  +1.1%  height 0.51  left 49%  top 53%
+N  adv  840  bearings   56/  56  colour 1.00  centre  -1.2%  height 0.53  left 52%  top 53%
+O  adv  784  bearings   44/  44  colour 1.03  centre  -0.0%  height 0.50  left 50%  top 50%
+P  adv  728  bearings   44/  44  colour 1.04  centre  -3.6%  height 0.56  left 61%  top 56%
+R  adv  840  bearings   56/  56  colour 1.08  centre  -4.1%  height 0.49  left 53%  top 49%
+S  adv  672  bearings   70/  70  colour 1.17  centre  -1.4%  height 0.49  left 52%  top 49%
+T  adv  728  bearings   34/  34  colour 0.86  centre  +0.0%  height 0.61  left 50%  top 65%
+U  adv  784  bearings   25/  25  colour 0.85  centre  -3.2%  height 0.55  left 58%  top 55%
+V  adv  784  bearings   23/  23  colour 0.79  centre  -2.0%  height 0.61  left 57%  top 62%
+W  adv 1008  bearings   22/  22  colour 0.87  centre  -1.9%  height 0.52  left 53%  top 47%
+X  adv  840  bearings   56/  56  colour 0.97  centre  -0.0%  height 0.50  left 50%  top 50%
+Y  adv  784  bearings   36/  36  colour 0.80  centre  -1.2%  height 0.60  left 55%  top 66%
+Z  adv  672  bearings   54/  54  colour 1.02  centre  -0.3%  height 0.50  left 51%  top 49%
+0  adv  616  bearings   39/  39  colour 1.13  centre  -0.0%  height 0.50  left 50%  top 50%
+1  adv  392  bearings   46/  46  colour 0.98  centre  -1.9%  height 0.46  left 54%  top 46%
+2  adv  560  bearings   40/  47  colour 1.02  centre  +0.8%  height 0.45  left 47%  top 45%
+3  adv  560  bearings   49/  49  colour 0.94  centre  +6.8%  height 0.48  left 34%  top 48%
+4  adv  616  bearings   40/  40  colour 0.96  centre  +5.6%  height 0.45  left 31%  top 41%
+5  adv  560  bearings   47/  47  colour 0.98  centre  +1.6%  height 0.49  left 47%  top 50%
+6  adv  616  bearings   48/  48  colour 1.19  centre  -2.0%  height 0.50  left 52%  top 52%
+7  adv  560  bearings   41/  41  colour 0.79  centre  +7.0%  height 0.65  left 30%  top 67%
+8  adv  616  bearings   45/  45  colour 1.16  centre  -0.0%  height 0.49  left 50%  top 50%
+9  adv  616  bearings   48/  48  colour 1.19  centre  +2.0%  height 0.50  left 48%  top 48%
+.  adv  280  bearings   65/  65  colour 0.66  centre  -0.0%  height 0.13  left 50%  top 0%
+,  adv  280  bearings   65/  65  colour 0.68  centre  +0.5%  height 0.12  left 49%  top 0%
+:  adv  280  bearings   65/  65  colour 1.32  centre  -0.0%  height 0.50  left 50%  top 50%
+;  adv  280  bearings   65/  65  colour 1.34  centre  +0.3%  height 0.49  left 49%  top 49%
+-  adv  336  bearings   28/  28  colour 0.51  centre  +0.0%  height 0.60  left 50%  top 100%
+!  adv  280  bearings   65/  65  colour 1.48  centre  -0.0%  height 0.46  left 50%  top 49%
+
+== FLAGS (19) ==
+3: curvature ratio 1.57x at a curve-to-curve join (limit 1.5 for this audit; the hard limit in checks.py is 2.0)
+,: curvature ratio 1.58x at a curve-to-curve join (limit 1.5 for this audit; the hard limit in checks.py is 2.0)
+;: curvature ratio 1.58x at a curve-to-curve join (limit 1.5 for this audit; the hard limit in checks.py is 2.0)
+r: centre of gravity -8.4% of the advance off the cell centre (limit 6%)
+f: colour 0.77 of the lowercase median (audit limit 0.80-1.20; hard limit 0.75-1.25)
+f: centre of gravity -10.1% of the advance off the cell centre (limit 6%)
+j: centre of gravity 16.2% of the advance off the cell centre (limit 6%)
+y: colour 0.80 of the lowercase median (audit limit 0.80-1.20; hard limit 0.75-1.25)
+g: centre of gravity -7.1% of the advance off the cell centre (limit 6%)
+F: centre of gravity -7.6% of the advance off the cell centre (limit 6%)
+J: colour 0.75 of the capitals median (audit limit 0.80-1.20; hard limit 0.75-1.25)
+J: centre of gravity 6.9% of the advance off the cell centre (limit 6%)
+L: colour 0.78 of the capitals median (audit limit 0.80-1.20; hard limit 0.75-1.25)
+L: centre of gravity -9.7% of the advance off the cell centre (limit 6%)
+V: colour 0.79 of the capitals median (audit limit 0.80-1.20; hard limit 0.75-1.25)
+Y: colour 0.80 of the capitals median (audit limit 0.80-1.20; hard limit 0.75-1.25)
+3: centre of gravity 6.8% of the advance off the cell centre (limit 6%)
+7: colour 0.79 of the figures median (audit limit 0.80-1.20; hard limit 0.75-1.25)
+7: centre of gravity 7.0% of the advance off the cell centre (limit 6%)

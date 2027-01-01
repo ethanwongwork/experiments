@@ -44,11 +44,11 @@
       "fontkit",
       "Canvas 2D"
     ],
-    "description": "One block of type set edge to edge. A noise map underneath decides, line by line, whether each shape repeats a glyph, steps through a letter's accents or carries running copy. Over forty seconds the sheet travels through its variations: hiragana, Latin, katakana and every script at once, the type smaller and larger, the copy turning from English to Japanese word by word, the turbulence rising and settling.",
+    "description": "One block of type set edge to edge. A noise map underneath decides, line by line, whether each shape repeats a glyph, steps through a letter's accents or carries running copy. Every shape changes its script at its own time, and on every flash the type steps from fine to very large and back, four times in 64 seconds, while the turbulence opens and closes.",
     "colophon": [
       [
         "Typeface",
-        "PP Kyoto by Pangram Pangram Foundry. Extrabold for the patterns, Medium for the copy. Free for personal use."
+        "PP Kyoto by Pangram Pangram Foundry. Extrabold for the patterns, Medium for the copy. Licensed with the PP Font Starter Pack."
       ],
       [
         "Made with",
@@ -74,7 +74,7 @@
       "Atkinson Hyperlegible Next",
       "Canvas 2D"
     ],
-    "description": "Each token is an ellipse with a lowercase e stretched inside it, its ink an even gap from the edge on every side. Tokens sit at geometric radii along spokes and travel outward, growing from nothing as they leave the eye at the centre and shrinking away at the rim; in counterflow neighbouring spokes run in opposite directions. One quadrant is drawn from a rule and its layout is reflected, or turned a quarter at a time, into the other three, but the glyphs never are: every e is redrawn upright where it lands. Flow never stops, easing between a fast and a slow pace, and every speed loops seamlessly in eight seconds.",
+    "description": "Each token is an ellipse with a lowercase e stretched inside it, its ink an even gap from the edge on every side. Tokens sit at geometric radii along spokes and travel outward, growing from nothing as they leave the eye at the centre and shrinking away at the rim; in counterflow neighbouring spokes run in opposite directions. One quadrant is drawn from a rule and its layout is reflected, or turned a quarter at a time, into the other three, but the glyphs never are: every e is redrawn upright where it lands. Everything moves to the tempo of Hikaru Utada’s Automatic (95 bpm), one loop a 16-beat phrase. The lens steps on every beat with a small overshoot and a press; every other version grows out of the original flow, but each column keeps its own time: its own surge, sometimes its own speed, swelling as it surges, the columns all out, all in, or alternating against their neighbours, the whirl turning as it flows. Layering is fixed by column, so overlaps never swap.",
     "colophon": [
       [
         "Typeface",
@@ -135,7 +135,7 @@
   },
   {
     "slug": "variable-kanji",
-    "number": 4,
+    "number": 6,
     "title": "Two kanji drawn as one line, with every point and coordinate as four axes move",
     "kind": "Type",
     "year": 2026,
@@ -146,19 +146,19 @@
       "JetBrains Mono",
       "SVG"
     ],
-    "description": "龍 (dragon) over 驚 (surprise), each drawn as a single custom line with the fewest points that keep every curve smooth, as large as the frame allows. Every point, handle and coordinate stays on show while four axes move on their own periods: weight from a hairline to a heavy pen, width from 70 to 180%, corners from sharp to fully round, and slant, which gives way as the letters widen. The row of readouts below is the axes' values, not controls. The Kanji control (and ?pair= in the URL) sets any other two of the eight drawn for the piece, such as 霧 over 響 or 藍 over 鑑.",
+    "description": "Kanji drawn as single custom lines with the fewest points that keep every curve smooth: the post's 龍 (dragon) over 驚 (surprise), and a set of basic kanji such as 点 (dot), 線 (line), 曲 (curve), 直 (straight), 太 (thick) and 細 (thin). Every point, handle and coordinate stays on show while four axes move on their own periods: weight from a hairline to a heavy pen, width from 70 to 180%, corners from sharp to fully round, and slant. Every kanji stretches to fill its cell edge to edge, with tight gaps between them, so the grid reads as one solid block. It works as a tool: show one, two, four or sixteen kanji (the sixteen staggered in time so a wave of states runs through the grid), pick a set or click a kanji to step to the next, and choose a palette of vibrant pastels on black, white or another pastel.",
     "colophon": [
       [
         "Kanji",
-        "Custom single-line strokes, drawn for this piece: 龍 鶴 霧 麗 響 藍 鑑 驚."
+        "An experimental variable single-line kanji drawn for this piece on the centrelines of Noto Sans JP (SIL Open Font License 1.1): the complex 龍 鶴 霧 麗 響 藍 鑑 驚 and 67 basic kanji."
       ],
       [
         "Typeface",
-        "JetBrains Mono by JetBrains, SIL Open Font License 1.1, for the coordinates and readouts."
+        "Geist Mono by Vercel, SIL Open Font License 1.1, for the coordinates."
       ],
       [
         "Coordinates",
-        "Units of the em, 1000, with y up from the baseline."
+        "Units of the em, 1000, with y up from the baseline, set in black on white. Each tag stays with its point for the whole loop and glides between sides; a tag with no clear place for the whole loop is left out."
       ],
       [
         "Made with",
@@ -173,19 +173,20 @@
   },
   {
     "slug": "oval-morph",
-    "number": 5,
-    "title": "Glyphs set in six centred lines on a grid of dots, each one an oval",
+    "number": 7,
+    "archived": true,
+    "title": "Forty glyphs, one at a time, drawn in ovals on a grid of dots",
     "kind": "Type",
     "year": 2026,
     "ratio": "9/16",
     "at": 0,
-    "hint": "Press → for the next set, ← for the last, space to pause",
+    "hint": "Press → for the next glyph, ← for the last, space to pause",
     "tools": [
       "Geist",
       "fontkit",
       "Canvas 2D"
     ],
-    "description": "Glyphs drawn at random from forty Geist glyphs (Latin, Cyrillic, Greek, figures and signs) are set in six centred lines on one grid of 64 by 114 dots. Each glyph takes its own block of the grid, 12 rows tall on a common baseline and as wide as its ink, one empty column from the next, and the lines are set solid. Every cell is one white oval: its size follows how much of the cell the glyph covers, and it turns to lie along the stroke. Every two seconds each glyph changes in place to another of about its width: each oval pulls back into its grid dot and springs out as the new glyph, the change spreading out from the glyph's centre, and the glyphs starting a moment apart, out from the middle of the block. Four sets make an 8 second loop.",
+    "description": "Forty Geist glyphs (Latin, Cyrillic, Greek, figures and signs) take turns on one grid of dots, each glyph as large as the frame allows. As a 3:4 post the grid is 30 by 40 dots, each glyph centred on its own ink, every cell a clear oval lying along the stroke, the ovals nearly touching end to end. Every cell is one oval in vivid blue on white: its size follows how much of the cell the glyph covers, and it turns to lie along the stroke. Every second each oval pulls back into its grid dot and springs out as the next glyph, the change spreading out from the centre. Forty glyphs make a 40 second loop. The six-line version on blue is kept as a view.",
     "colophon": [
       [
         "Typeface",
@@ -204,7 +205,7 @@
   },
   {
     "slug": "torus-numbers",
-    "number": 6,
+    "number": 5,
     "title": "Squares on a turning torus, one warm colour a row, each counting 0 to 9",
     "kind": "3D",
     "year": 2026,
@@ -328,7 +329,7 @@
     ],
     "description": "Every station on the sixteen lines of the Paris Métro, with its town and the date it opened, set in bundles of three lanes that turn on tight right-angle arcs. Each line starts with its number in a box. The copy drifts slowly along its lanes, every strip at its own pace, and the leaders between the columns change symbol one at a time, each symbol rolling across its lane like a departure board. Every pace is rounded so the whole sheet returns to where it began after 90 seconds.",
     "slug": "metro-lanes",
-    "number": 7,
+    "number": 4,
     "title": "Paris Métro stations set in bundles of right-angle lanes",
     "kind": "Type",
     "tools": [
@@ -356,7 +357,7 @@
         "Carousel of 3:4 posts, 1080 × 1440; reel 9:16"
       ]
     ],
-    "description": "Six panels of a design tool's inspector (frame, position, layout, appearance, typography and fill), redrawn as early Mac system software would have drawn them: black and white only, every grey a dither, one pixel font. Each sits alone on a dithered desktop and does one small thing in stop motion at 8 frames a second: a corner radius typed down and redrawn as a pixel staircase, a rotation clicked round, a resizing mode swapped, an opacity scrubbed, a style picked from the Style menu, a fill stepped from black to white.",
+    "description": "Six panels of a design tool's inspector (frame, position, layout, appearance, typography and fill), redrawn as early Mac system software would have drawn them: black and white only, every grey a dither, one pixel font. Each sits alone on a dithered desktop and does one small thing at 24 frames a second: a corner radius typed down and redrawn as a pixel staircase, a rotation clicked round, a resizing mode swapped, an opacity scrubbed, a style picked from the Style menu, a fill stepped from black to white.",
     "slug": "system-inspector",
     "number": 8,
     "title": "A design inspector drawn in 1-bit pixels",
@@ -394,6 +395,7 @@
     "description": "Su Shi's line 但願人長久，千里共嬋娟 in Han and English, letter by letter: every box is the exact ink of its letter, the boxes touch, and each row stretches its letters to fill it, under one gradient.",
     "slug": "type-boxes",
     "draft": true,
+    "archived": true,
     "title": "Letters in boxes cut to their ink, stretched into one block",
     "kind": "Type",
     "tools": [
@@ -403,6 +405,75 @@
       "Canvas 2D"
     ],
     "date": "November 30, 2026"
+  },
+  {
+    "slug": "dot-cards",
+    "number": 9,
+    "archived": true,
+    "title": "A library’s classes as a menu of cards, drawn in dots",
+    "kind": "Interface",
+    "year": 2026,
+    "ratio": "3/4",
+    "at": 0,
+    "hint": "The panel sets the cards, corners and ground",
+    "tools": [
+      "PP Neue Montreal",
+      "Canvas 2D"
+    ],
+    "description": "Four classes of the Dewey Decimal Classification (science, technology, arts and recreation, literature) set as a 2 × 2 grid of cards in a small interface, each card its own ink. Everything is drawn in dots: outlines, rules and pills are rows of small dots on a 12 px pitch, and each icon is a 9 × 9 matrix of larger dots whose pitch is set by the room its card leaves, so the icon fills the card. One card can open to list its divisions.",
+    "colophon": [
+      [
+        "Typeface",
+        "PP Neue Montreal by Pangram Pangram Foundry, Regular and Medium. Licensed with the PP Font Starter Pack."
+      ],
+      [
+        "Copy",
+        "Dewey Decimal Classification, classes 500–800 and their divisions (OCLC)."
+      ],
+      [
+        "Made with",
+        "Canvas 2D; icons as 9 × 9 dot matrices."
+      ],
+      [
+        "Format",
+        "Carousel of 3:4 posts, 1080 × 1440; reel 9:16"
+      ]
+    ],
+    "date": "December 8, 2026"
+  },
+  {
+    "slug": "mirror-ascii",
+    "number": 10,
+    "title": "Figures and signs in rings, mirrored round the centre and flowing outward",
+    "kind": "Type",
+    "year": 2026,
+    "ratio": "9/16",
+    "at": 0,
+    "hint": "Space pauses",
+    "tools": [
+      "Xanh Mono",
+      "Canvas 2D"
+    ],
+    "description": "A grid of Xanh Mono figures and signs is folded into 4, 6 or 8 mirrored sections. The contours are rings round the centre, and each ring band is one glyph. The rings are bent by the angle inside a section and by time: they bloom into petals, shear into stars and ripple, while the whole field flows outward in eight eased surges a loop. The colours are eight shades stepped between two colours, a shade a row. The glyphs are ones whose ink fills the same box as the figures, and the line height is set from that ink, so the gap above and below a glyph matches the gap beside it; the type runs to the edge of the frame.",
+    "colophon": [
+      [
+        "Typeface",
+        "Xanh Mono Regular by Yellow Type Foundry, designed by Lâm Bảo and Duy Đào, under the SIL Open Font License."
+      ],
+      [
+        "Color",
+        "Eight shades between two colours, mixed in OKLab; pink to purple by default, on black."
+      ],
+      [
+        "Made with",
+        "Canvas 2D; each glyph's ink box measured with measureText to set the line."
+      ],
+      [
+        "Format",
+        "Full-screen reel, 9:16 (1080 × 1920)"
+      ]
+    ],
+    "date": "December 23, 2026"
   },
   {
     "year": 2026,
@@ -429,7 +500,7 @@
     ],
     "description": "The Unicode names list as a tree view that opens one layer at a time down a chain of its own cross-references: each “x” note opens onto the character it points to, for 27 hops and nearly sixty layers. Type stays at 20 px on a whole-pixel grid, and nothing fades: every change is a hard step.",
     "slug": "tree-outline",
-    "draft": true,
+    "number": 12,
     "title": "A tree view of the Unicode names list that keeps opening, down its own cross-references",
     "kind": "Interface",
     "tools": [

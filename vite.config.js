@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite';
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { createWriteStream, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { execFile, execFileSync } from 'node:child_process';
 import { basename, extname, resolve } from 'node:path';
 
 const root = import.meta.dirname;
@@ -20,7 +21,7 @@ export default defineConfig({
     chunkSizeWarningLimit: 800, // three.js is ~540 kB on its own
     rollupOptions: { input: { index: resolve(root, 'index.html'), ...pages } },
   },
-  plugins: [trialFonts(), profilePreview(), studioStore()],
+  plugins: [trialFonts(), profilePreview(), studioStore(), postFolder()],
 });
 
 /**
@@ -56,6 +57,70 @@ function studioStore() {
           return;
         }
         res.end(existsSync(file) ? readFileSync(file) : '{}');
+      });
+    },
+  };
+}
+
+/**
+ * Where a post's files land, ready to put up: exports/instagram/<post>/ in the main experiments
+ * checkout, also when the gallery runs from a worktree (POST_DIR moves it). Nothing is written
+ * until the owner approves a post and asks for it (owner, 2026-12-10).
+ * One folder per post holding exactly what is uploaded, in order, and caption.txt, so the whole
+ * folder is dragged to Instagram or AirDropped as it is. Dev only; a build zips instead.
+ *   POST /__post/begin?dir=   empties the post's folder (only the files this made before)
+ *   POST /__post/file?dir=&name=   writes the body as that file
+ *   POST /__post/reveal?dir=  shows the folder in Finder
+ */
+// The main checkout: a worktree's git common dir is <main>/.git.
+function mainCheckout() {
+  try {
+    const dir = execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { cwd: root, encoding: 'utf8' }).trim();
+    return basename(dir) === '.git' ? resolve(dir, '..') : root;
+  } catch {
+    return root;
+  }
+}
+
+function postFolder() {
+  const home = resolve(process.env.POST_DIR ?? resolve(mainCheckout(), 'exports/instagram'));
+  const clean = (s) => String(s ?? '').replace(/[\\/:\0]/g, ' ').replace(/^\.+/, '').trim().slice(0, 120);
+  const OURS = /\.(png|jpe?g|mp4|txt)$/i;
+  return {
+    name: 'post-folder',
+    configureServer(server) {
+      server.middlewares.use('/__post/', (req, res, next) => {
+        const url = new URL(req.url, 'http://x');
+        const dirName = clean(url.searchParams.get('dir'));
+        if (req.method !== 'POST' || !dirName) return next();
+        const dir = resolve(home, dirName);
+        const done = (data, code = 200) => ((res.statusCode = code), res.setHeader('Content-Type', 'application/json'), res.end(JSON.stringify(data)));
+        const action = url.pathname.replace(/^\/+/, '');
+        try {
+          if (action === 'begin') {
+            mkdirSync(dir, { recursive: true });
+            for (const f of readdirSync(dir)) if (OURS.test(f) && statSync(resolve(dir, f)).isFile()) rmSync(resolve(dir, f));
+            return done({ dir });
+          }
+          if (action === 'file') {
+            const name = clean(url.searchParams.get('name'));
+            if (!name || !OURS.test(name)) return done({ error: 'bad name' }, 400);
+            mkdirSync(dir, { recursive: true });
+            const out = createWriteStream(resolve(dir, name));
+            req.pipe(out);
+            out.on('finish', () => done({ dir, name }));
+            out.on('error', (e) => done({ error: String(e) }, 500));
+            return;
+          }
+          if (action === 'reveal') {
+            if (!existsSync(dir)) return done({ error: 'no such folder' }, 404);
+            if (process.platform === 'darwin') execFile('open', [dir]);
+            return done({ dir });
+          }
+        } catch (e) {
+          return done({ error: String(e) }, 500);
+        }
+        next();
       });
     },
   };

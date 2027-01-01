@@ -21,7 +21,7 @@ const stillsOnly = process.argv.includes('--stills-only');
 const media = resolve(root, 'profile/dist/media');
 const registry = JSON.parse(readFileSync(resolve(root, 'experiments.json'), 'utf8'));
 const posts = JSON.parse(readFileSync(resolve(root, 'profile/posts.json'), 'utf8'));
-const pieces = registry.filter((e) => !e.draft && Number.isInteger(e.number)).sort((a, b) => a.number - b.number);
+const pieces = registry.filter((e) => !e.draft && !e.archived && Number.isInteger(e.number)).sort((a, b) => a.number - b.number);
 const setsPath = resolve(media, 'sets.json');
 const sets = existsSync(setsPath) ? JSON.parse(readFileSync(setsPath, 'utf8')) : {};
 const SLIDE = 720, BITRATE = 2.5e6, MIN_SECONDS = 6, MAX_SECONDS = 12;

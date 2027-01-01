@@ -24,7 +24,7 @@ async function makeSheet(weight) {
     top = Math.max(top, a);
     bottom = Math.max(bottom, d);
     const w = Math.ceil(r - l) + pad * 2;
-    glyphs[ch] = { x, w, l: l - pad, adv: t.width, a: a + pad, d: d + pad };
+    glyphs[ch] = { ch, x, w, l: l - pad, adv: t.width, a: a + pad, d: d + pad };
     x += w + 2;
   }
   const c = document.createElement('canvas');
@@ -61,7 +61,7 @@ async function makeSheet(weight) {
   const img = new Image();
   img.src = c.toDataURL('image/png');
   await img.decode();
-  return { sheet: new Sheet({ size: SIZE, cap, stem, glyphs }, img), name: fam.name };
+  return { sheet: new Sheet({ size: SIZE, cap, stem, glyphs, font }, img), name: fam.name };
 }
 const sheets = {};
 export const sheetFor = (weight) => (sheets[weight] ??= makeSheet(weight));

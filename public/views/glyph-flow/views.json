@@ -2,6 +2,7 @@
   "archived": [{"id":"reel","label":"Reel"},{"id":"sheet","label":"Sheet"},{"id":"fine","label":"Fine"},{"id":"large","label":"Large"},{"id":"latin","label":"Latin"},{"id":"mixed","label":"Mixed"},{"id":"quick","label":"Reel, quick"}],
   "views": [
     { "id": "hero", "label": "Large sheet", "params": {}, "video": true, "note": "One large sheet that never sits still: the reel’s motion, every shape changing its characters at its own time, and on every flash the type steps from fine to very large and back, four times in 64 s, while the turbulence opens and closes. Bright pastel inks.", "moving": true },
+    { "id": "zoom-out", "label": "Large sheet, from large", "params": {"view": "zoom-out"}, "video": true, "note": "The large sheet starting on its largest type: the reel opens close in and pulls out to the fine sheet, then swells and settles as before. Same 64 s loop.", "moving": true },
     { "id": "black", "label": "On black", "params": {"view": "black"}, "video": true, "note": "The large sheet in the pastel inks on black.", "moving": true },
     { "id": "neon", "label": "Neon", "params": {"view": "neon"}, "video": true, "note": "The large sheet in neon inks on black.", "moving": true },
     { "id": "fire", "label": "Warm", "params": {"view": "fire"}, "video": true, "note": "The large sheet in the warm inks only: reds, oranges and yellows.", "moving": true },

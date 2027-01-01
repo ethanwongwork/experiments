@@ -24,10 +24,22 @@ import { existsSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const SEQ = ['g', 'Ж', 'W', '∞', '&', 'ß', 'R', '∂', '@', 'Ѫ', 'q', '¶', '8', 'Ω', '?', '₴', 'm', 'Ю', 'Q', '∫', 'a', 'Þ', '%', 'λ', 'G', '❸', 'y', '§', 'M', '√', '$', 'Ф', '☺', 'ð', '∑', 'Ø', '#', 'Я', '₪', 'Щ'];
-const COLS = 64, ROWS = 114, R = 12, LINES = 6, STATES = 4, GAP = 1;
+// --single: one glyph at a time, all forty in turn, on a coarse grid of 18 by 32 (60 px cells,
+// no margin), each glyph in one 16 by 16 block centred on STAGE: e/oval-morph/cells-single.json.
+// --post n: the same for a 3:4 post (1080 x 1440), on a grid n across and n·4/3 down with no
+// margin, each glyph as large as a block one cell in from every edge allows: e/oval-morph/cells-post-n.json.
+// With --fit each glyph is drawn as large as that block allows, centred on its own ink, instead of
+// all at one size on one baseline: cells-post-n-fit.json.
+const POSTN = process.argv.includes('--post') ? Number(process.argv[process.argv.indexOf('--post') + 1]) : 0;
+const FIT = POSTN > 0 && process.argv.includes('--fit');
+const SINGLE = process.argv.includes('--single') || POSTN > 0;
+const COLS = POSTN || (SINGLE ? 18 : 64), ROWS = POSTN ? (POSTN * 4) / 3 : SINGLE ? 32 : 114;
+const R = POSTN ? ROWS - 2 : SINGLE ? 16 : 12, LINES = SINGLE ? 1 : 6, STATES = SINGLE ? SEQ.length : 4, GAP = 1;
 // Line widths in cells, centred in the 64 columns: STAGE (x 35 to 1045) holds 60.
 const WIDTHS = [60, 52, 58, 48, 60, 54];
-const TOP = Math.round((855 - 2.4) / 16.8 - (LINES * R) / 2); // first row of the block, centred on STAGE's y 855
+const CELL = POSTN ? 1080 / POSTN : SINGLE ? 60 : 16.8, EDGE = SINGLE ? 0 : 2.4;
+// The first row of the block: centred on STAGE's y 855 in the reel, on the middle of a post.
+const TOP = POSTN ? (ROWS - R) / 2 : Math.round((855 - EDGE) / CELL - (LINES * R) / 2);
 const K = 4, P = 4; // fine samples per cell, canvas px per fine sample
 
 const args = process.argv.slice(2);
@@ -47,8 +59,16 @@ const m = await page.evaluate(async ({ SEQ, R }) => {
   const B = SEQ.map((ch) => window.gf.get(window.gf.font.glyphForCodePoint(ch.codePointAt(0)).id, { wght: 800 }).bbox);
   const top = Math.max(...B.map((b) => b.maxY)), foot = Math.min(...B.map((b) => b.minY));
   const s = R / (top - foot); // cells per font unit
-  return { s, top, foot, widths: B.map((b) => (b.maxX - b.minX) * s) };
+  return { s, top, foot, widths: B.map((b) => (b.maxX - b.minX) * s), units: B.map((b) => b.maxX - b.minX) };
 }, { SEQ, R });
+if (SINGLE) {
+  // The widest glyph must fit the 16 columns too; if it sets the scale, the glyphs are centred
+  // down the block instead of hanging from its top.
+  const W = COLS - 2, s = Math.min(m.s, W / Math.max(...m.units));
+  const pad = (R - (m.top - m.foot) * s) / 2;
+  m.top += pad / s;
+  m.s = s;
+}
 
 // 2. Set the lines.
 let seed = SEED;
@@ -91,7 +111,7 @@ function setLine(width) {
   }
   throw new Error(`no line of width ${width}`);
 }
-const lines = WIDTHS.map(setLine);
+const lines = SINGLE ? [[{ glyphs: SEQ, w: COLS - 2 }]] : WIDTHS.map(setLine);
 const slots = [];
 lines.forEach((line, li) => {
   const width = line.reduce((a, s) => a + s.w, 0) + GAP * (line.length - 1);
@@ -103,19 +123,44 @@ lines.forEach((line, li) => {
 });
 
 // 3. Sample every slot's glyphs in its own block.
-const cells = await page.evaluate(async ({ slots, R, K, P, s, top }) => {
+const cells = await page.evaluate(async ({ slots, R, K, P, s, top, FIT }) => {
   const gf = window.gf;
   const res = {};
+  function inkBox(g) {
+    const cb = g.bbox, S = 1600, k = (S - 40) / Math.max(cb.maxX - cb.minX, cb.maxY - cb.minY);
+    const cv = new OffscreenCanvas(S, S), x = cv.getContext('2d', { willReadFrequently: true });
+    x.translate(20 - cb.minX * k, 20 + cb.maxY * k);
+    x.scale(k, -k);
+    x.fill(g.path);
+    const d = x.getImageData(0, 0, S, S).data;
+    let x0 = S, x1 = -1, y0 = S, y1 = -1;
+    for (let y = 0; y < S; y++) for (let xx = 0; xx < S; xx++) if (d[(y * S + xx) * 4 + 3] > 8) {
+      if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (y < y0) y0 = y; if (y > y1) y1 = y;
+    }
+    // Back to font units (y up).
+    return { minX: cb.minX + (x0 - 20) / k, maxX: cb.minX + (x1 + 1 - 20) / k, maxY: cb.maxY - (y0 - 20) / k, minY: cb.maxY - (y1 + 1 - 20) / k };
+  }
   for (const wght of [400, 800]) {
     res[wght] = slots.map((slot) =>
       slot.glyphs.map((ch) => {
-        const g = gf.get(gf.font.glyphForCodePoint(ch.codePointAt(0)).id, { wght }), b = g.bbox;
+        const g = gf.get(gf.font.glyphForCodePoint(ch.codePointAt(0)).id, { wght });
+        let b = g.bbox;
         const N = slot.w, FX = N * K, FY = R * K, u = K * P;
         const cv = new OffscreenCanvas(FX * P, FY * P), x = cv.getContext('2d', { willReadFrequently: true });
         // Centred on its ink across the slot; on the common baseline down it.
-        x.translate((N / 2) * u, top * s * u);
-        x.scale(s * u, -s * u);
-        x.translate(-(b.minX + b.maxX) / 2, 0);
+        if (FIT) {
+          // Fitted and centred on the ink itself: fontkit's bbox is the control box, which
+          // round glyphs overshoot, so the ink's own bounds are measured from a large raster.
+          b = inkBox(g);
+          const f = Math.min(N / (b.maxX - b.minX), R / (b.maxY - b.minY));
+          x.translate((N / 2) * u, (R / 2) * u);
+          x.scale(f * u, -f * u);
+          x.translate(-(b.minX + b.maxX) / 2, -(b.minY + b.maxY) / 2);
+        } else {
+          x.translate((N / 2) * u, top * s * u);
+          x.scale(s * u, -s * u);
+          x.translate(-(b.minX + b.maxX) / 2, 0);
+        }
         x.fillStyle = '#000';
         x.fill(g.path);
         const d = x.getImageData(0, 0, cv.width, cv.height).data;
@@ -151,12 +196,12 @@ const cells = await page.evaluate(async ({ slots, R, K, P, s, top }) => {
     );
   }
   return res;
-}, { slots, R, K, P, s: m.s, top: m.top });
+}, { slots, R, K, P, s: m.s, top: m.top, FIT });
 await browser.close();
 await server.close();
 
 const data = { cols: COLS, rows: ROWS, R, states: STATES, seq: SEQ, slots, light: cells[400], bold: cells[800] };
-writeFileSync(resolve(root, 'e/oval-morph/cells.json'), JSON.stringify(data));
+writeFileSync(resolve(root, POSTN ? `e/oval-morph/cells-post-${POSTN}${FIT ? '-fit' : ''}.json` : SINGLE ? 'e/oval-morph/cells-single.json' : 'e/oval-morph/cells.json'), JSON.stringify(data));
 console.log(`scale ${m.s.toFixed(5)} cells per unit; cap height ${(710 * m.s).toFixed(1)} rows; block rows ${TOP} to ${TOP + LINES * R - 1}`);
 for (let j = 0; j < STATES; j++) console.log(`state ${j + 1}:`, lines.map((l) => l.map((s) => s.glyphs[j]).join('')).join(' / '));
 console.log('slot widths:', lines.map((l) => l.map((s) => s.w).join(',')).join(' / '));

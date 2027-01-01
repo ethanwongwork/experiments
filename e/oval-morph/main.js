@@ -8,8 +8,39 @@
 // scripts/oval-morph-cells.mjs.
 import { shell } from '../../src/shell.js';
 import { exportable } from '../../src/export.js';
-import { reelCanvas, drawGuides, guidesOn } from '../../src/frame.js';
-import G from './cells.json';
+import { drawGuides, guidesOn } from '../../src/frame.js';
+import G6 from './cells.json';
+import G1 from './cells-single.json';
+import P36 from './cells-post-36.json';
+import P36F from './cells-post-36-fit.json';
+import P45 from './cells-post-45.json';
+import P45F from './cells-post-45-fit.json';
+import P30F from './cells-post-30-fit.json';
+import P24F from './cells-post-24-fit.json';
+
+// The piece (owner, 2026-12-10): one glyph at a time, all forty in turn, on a coarse 18 by 32
+// grid (60 px cells), in #0040FF on white (scripts/oval-morph-cells.mjs --single).
+// ?layout=lines is the six-line block on blue it was before.
+// ?format=post (owner, 2026-12-10) is the same one glyph at a time as a 3:4 post, 1080 x 1440, on a
+// finer grid with the glyphs much larger and the ovals nearly touching: 36 by 48 dots (30 px), or
+// with ?grid=45, 45 by 60 (24 px). Each glyph fills its block (?size=type: all forty at one size
+// on one baseline, as in the reel). ?ovals=open keeps the reel's wider gaps.
+const Q0 = new URLSearchParams(location.search);
+const POST = Q0.get('format') === 'post';
+const SINGLE = POST || Q0.get('layout') !== 'lines';
+const POSTS = { 24: { fit: P24F, type: P24F }, 30: { fit: P30F, type: P30F }, 36: { fit: P36F, type: P36 }, 45: { fit: P45F, type: P45 } };
+// Owner, 2026-12-11: fewer dots. The post is 30 by 40 (36 px cells); ?grid=24, 36 or 45 for the others.
+const GRID = POSTS[Q0.get('grid')] ? Q0.get('grid') : '30', SIZE = Q0.get('size') === 'type' ? 'type' : 'fit';
+const G = POST ? POSTS[GRID][SIZE] : SINGLE ? G1 : G6;
+const TIGHT = POST && Q0.get('ovals') !== 'open';
+const ASPECT = POST ? 4 / 3 : 16 / 9; // height over width
+if (POST) document.documentElement.dataset.format = 'post';
+const frameCanvas = (w) => {
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = Math.round(w * ASPECT);
+  return c;
+};
 
 const { gui, thumb, panel, reduced } = shell('oval-morph', { viewer: true });
 
@@ -23,9 +54,17 @@ const lerp = (a, b, t) => a + (b - a) * t;
 
 // ── The locked design ──
 // Shape of a cell in a glyph: on/off, major and minor radius (in cells), angle along the stroke.
-const FULL = 0.48, GHOST = 0.09, DIP = GHOST * 0.55, DIP_T = 0.08;
+// TIGHT (the post): ovals nearly fill their cells, a hairline apart, and turn less oval along the
+// stroke, so the glyph reads as one shape pricked out in dots.
+const FULL = TIGHT ? 0.49 : 0.48, GHOST = 0.09, DIP = GHOST * 0.55, DIP_T = 0.08;
+// Owner, 2026-12-10 and 11: more oval, fewer circles. In the post every oval is at least OVAL thinner
+// across than along, and up to OVAL + ELONG where the stroke has a clear direction: 0.4 to 0.62 of
+// its length. ?ovals=soft is the milder one before (0.5 to 0.8), ?ovals=round nearly circles.
+const OV = { oval: [0.38, 0.22], soft: [0.2, 0.3], round: [0, 0.12] }[TIGHT ? (['soft', 'round'].includes(Q0.get('ovals')) ? Q0.get('ovals') : 'oval') : 'oval'];
+const LOW = TIGHT ? 0.78 : 0.5, OVAL = TIGHT ? OV[0] : 0, ELONG = TIGHT ? OV[1] : 0.34; // smallest oval (of FULL), base and stroke-led thinning
 // Overshoot past full size is eased off, so neighbours only kiss at the top of a bounce.
-const cap = (r) => (r < 0.47 ? r : 0.47 + (r - 0.47) * 0.55);
+const KNEE = TIGHT ? 0.475 : 0.47;
+const cap = (r) => (r < KNEE ? r : KNEE + (r - KNEE) * 0.4);
 
 // Which slot each cell belongs to (-1: a ghost dot of the ground), and where it sits in it.
 const slotOf = new Int16Array(C).fill(-1), sx = new Float32Array(C), sy = new Float32Array(C);
@@ -39,9 +78,9 @@ SLOTS.forEach((s, i) => {
 });
 // Where each slot sits in the block, for the stagger between glyphs: its distance from the
 // block's centre (0 to 1) and its place in the reading order (0 to 1).
-const BX = N / 2, BY = SLOTS[0].y + (3 * G.R);
+const BX = N / 2, BY = SLOTS[0].y + (new Set(SLOTS.map((s) => s.line)).size * G.R) / 2;
 const dist = SLOTS.map((s) => Math.hypot((s.x + s.w / 2 - BX) / N, (s.y + G.R / 2 - BY) / (6 * G.R)));
-const far = Math.max(...dist), rank = SLOTS.map((_, i) => i / (SLOTS.length - 1));
+const far = Math.max(...dist) || 1, rank = SLOTS.map((_, i) => (SLOTS.length > 1 ? i / (SLOTS.length - 1) : 0));
 const reach = dist.map((d) => d / far);
 
 // One full-grid shape per weight and state of the loop.
@@ -54,8 +93,8 @@ for (const w of ['bold', 'light']) {
       for (let n = 0; n < flat.length; n += 5) {
         const [x, y, v, a, c] = flat.slice(n, n + 5), k = (slot.y + y) * N + slot.x + x;
         if (v < 3) continue;
-        const r = FULL * (0.5 + 0.5 * clamp((v - 3) / 5)), e = c / 9;
-        s.on[k] = 1; s.R[k] = r; s.m[k] = r * (1 - 0.34 * e); s.a[k] = a * (Math.PI / 36);
+        const r = FULL * (LOW + (1 - LOW) * clamp((v - 3) / 5)), e = c / 9;
+        s.on[k] = 1; s.R[k] = r; s.m[k] = r * (1 - OVAL - ELONG * e); s.a[k] = a * (Math.PI / 36);
       }
     });
     return s;
@@ -65,12 +104,15 @@ const LINES = [...new Set(SLOTS.map((s) => s.line))];
 const linesOf = (j) => LINES.map((l) => SLOTS.filter((s) => s.line === l).map((s) => s.glyphs[j]).join(''));
 
 // Grounds at the edge of the display's gamut: blue at full chroma, from slightly green to pure.
-const GROUNDS = { blue: [0, 0.36, 1], deep: [0, 0.2, 1], pure: [0, 0, 1] };
+// `white` turns it over: a white ground and the dots in vivid blue, #0040FF.
+const GROUNDS = { blue: [0, 0.36, 1], deep: [0, 0.2, 1], pure: [0, 0, 1], white: [1, 1, 1] };
+const INKS = { white: '#0040ff' };
 const p3 = CSS.supports('color', 'color(display-p3 0 0 1)');
 const groundCss = (k) => {
   const [r, g, b] = GROUNDS[k];
-  return p3 ? `color(display-p3 ${r} ${g} ${b})` : `rgb(${r * 255},${g * 255},${b * 255})`;
+  return k === 'white' ? '#ffffff' : p3 ? `color(display-p3 ${r} ${g} ${b})` : `rgb(${r * 255},${g * 255},${b * 255})`;
 };
+const inkCss = (k) => INKS[k] ?? '#fff';
 const context = (canvas) => canvas.getContext('2d', p3 ? { colorSpace: 'display-p3' } : undefined);
 const SPRINGS = { springy: { z: 0.44, w: 25 }, firm: { z: 0.8, w: 30 } };
 // How long a spring takes to come within 4% of rest.
@@ -85,6 +127,10 @@ const PACES = {
   snap: { beat: 1, inner: 0.06, stagger: 0.22, dipT: 0.06, spring: { z: 0.36, w: 40 }, swell: 0.08, press: 0 },
   pop: { beat: 1, inner: 0.02, stagger: 0.06, dipT: 0.05, spring: { z: 0.3, w: 48 }, swell: 0, press: 0 },
   press: { beat: 1.25, inner: 0.08, stagger: 0.3, dipT: 0.1, spring: { z: 0.42, w: 34 }, swell: 0, press: 1 },
+  // The post (owner, 2026-12-10): a slower change and a shorter hold on each glyph. The pull-in,
+  // the spread across the glyph and the spring all take longer, so the change runs about 0.75 s
+  // of the 1 s beat and each glyph holds for about a quarter of a second.
+  glide: { beat: 1, inner: 0.2, stagger: 0, dipT: 0.12, spring: { z: 0.5, w: 21 }, swell: 0.06, press: 0 },
   calm: { beat: 2, inner: 0.14, stagger: 0.55, dipT: DIP_T, spring: null, swell: 0, press: 0 }, // the 2026-11-24 timing
 };
 
@@ -92,12 +138,14 @@ const PACES = {
 // the panel writes its choices back.
 const q = new URLSearchParams(location.search);
 const CHOICES = { pace: Object.keys(PACES), motion: ['ripple', 'sweep', 'together'], change: ['grow', 'flip', 'turn'], weight: ['bold', 'light'], ground: Object.keys(GROUNDS) };
-const DEFAULTS = { pace: 'snap', motion: 'ripple', change: 'grow', weight: 'bold', ground: 'blue' };
+const DEFAULTS = { pace: POST ? 'glide' : 'snap', motion: 'ripple', change: 'grow', weight: 'bold', ground: SINGLE ? 'white' : 'blue' };
+const KEEP = Object.fromEntries(['layout', 'format', 'grid', 'size', 'ovals'].filter((k) => Q0.has(k)).map((k) => [k, Q0.get(k)]));
 const state = { ...DEFAULTS, bounce: 'springy' };
 for (const k in CHOICES) if (CHOICES[k].includes(q.get(k))) state[k] = q.get(k);
 function remember() {
   const url = new URL(location.href);
   url.search = '';
+  for (const k in KEEP) url.searchParams.set(k, KEEP[k]);
   for (const k in DEFAULTS) if (state[k] !== DEFAULTS[k]) url.searchParams.set(k, state[k]);
   history.replaceState(null, '', url);
 }
@@ -203,15 +251,15 @@ function morph(st) {
     return g;
   };
 
-  /** Draws the reel W logical px wide (W x W·16/9) at time t. */
+  /** Draws the frame W logical px wide (W x W·16/9, or W·4/3 for a post) at time t. */
   m.draw = (c, W, t, scale = 1) => {
-    const H = (W * 16) / 9;
+    const H = W * ASPECT;
     c.setTransform(scale, 0, 0, scale, 0, 0);
     c.fillStyle = groundCss(st.ground);
     c.fillRect(0, 0, W, H);
     // Square cells, one margin all round: N·s + 2o = W and ROWS·s + 2o = H.
     const s = (H - W) / (ROWS - N), o = (W - N * s) / 2;
-    c.fillStyle = '#fff'; // grid dots and ovals are one white: every oval is a grid dot grown
+    c.fillStyle = inkCss(st.ground); // grid dots and ovals are one ink: every oval is a grid dot grown
     for (let k = 0; k < C; k++) {
       const p = at(k, t);
       if (p.R < 0.01 || p.face < 0.02) continue;
@@ -267,7 +315,7 @@ function label(j) {
   if (j === shown) return;
   shown = j;
   const lines = linesOf(j);
-  canvas.setAttribute('aria-label', `Six centred lines of glyphs, ${lines.join(', ')}, drawn in white ovals on a blue grid of dots`);
+  canvas.setAttribute('aria-label', SINGLE ? `The glyph ${lines[0]}, drawn in ovals on a grid of dots` : `Six centred lines of glyphs, ${lines.join(', ')}, drawn in white ovals on a blue grid of dots`);
   if (!thumb) panel.details([['Set', `${j + 1} of ${STATES}`], ['Lines', lines.join(' ')]]);
 }
 
@@ -275,13 +323,13 @@ function draw() {
   const W = canvas.clientWidth;
   if (!W) return;
   const dpr = Math.min(devicePixelRatio || 1, 2);
-  if (canvas.width !== Math.round(W * dpr)) { canvas.width = Math.round(W * dpr); canvas.height = Math.round((W * dpr * 16) / 9); }
+  if (canvas.width !== Math.round(W * dpr)) { canvas.width = Math.round(W * dpr); canvas.height = Math.round(W * dpr * ASPECT); }
   ctx ??= context(canvas);
   const t = clock(), m = morph(state);
   loopAt(m, t);
   m.draw(ctx, W, t, dpr);
   label(setAt(t));
-  if (GUIDES) { ctx.setTransform((W * dpr) / 1080, 0, 0, (W * dpr) / 1080, 0, 0); drawGuides(ctx); ctx.setTransform(1, 0, 0, 1, 0, 0); }
+  if (GUIDES && !POST) { ctx.setTransform((W * dpr) / 1080, 0, 0, (W * dpr) / 1080, 0, 0); drawGuides(ctx); ctx.setTransform(1, 0, 0, 1, 0, 0); }
 }
 
 function loop() {
@@ -323,14 +371,14 @@ const fileName = (j, ext) => `oval-morph-set-${j + 1}.${ext}`;
 function still(j) {
   const m = morph({ ...state });
   m.go(j, 0);
-  const c = reelCanvas(EXPORT);
+  const c = frameCanvas(EXPORT);
   m.draw(context(c), 1080, 10, EXPORT / 1080);
   return new Promise((r) => c.toBlob(r, 'image/png'));
 }
 
 /** The 8 second loop at 1080 x 1920 (see The loop). */
 async function exportVideo() {
-  const c = reelCanvas(1080);
+  const c = frameCanvas(1080);
   const x = context(c);
   const types = ['video/mp4;codecs=avc1.640028', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
   const mimeType = types.find((t) => MediaRecorder.isTypeSupported(t));
@@ -356,7 +404,16 @@ async function exportVideo() {
 }
 
 const caption = () =>
-  [
+  SINGLE
+    ? [
+        'Forty glyphs, one at a time, each drawn in ovals on a grid of dots.',
+        '',
+        `Forty Geist glyphs, Latin, Cyrillic, Greek, figures and signs, take turns on one grid of ${N} by ${ROWS} dots, a second each. Every cell is one oval, sized by how much ink it covers and turned along the stroke. On each beat every oval pulls back into its dot and springs out as the next glyph, the change spreading out from the centre.`,
+        '',
+        'Type: Geist by @vercel',
+        'Made with: fontkit, Canvas 2D',
+      ].join('\n')
+    : [
     'Glyphs set in six centred lines on a grid of dots, each one an oval.',
     '',
     `Forty Geist glyphs, Latin, Cyrillic, Greek, figures and signs, are set tight on one grid of ${N} by ${ROWS} dots, each glyph in its own block of ${G.R} rows. Every cell is one white oval, sized by how much ink it covers and turned along the stroke. On each beat every glyph changes in place to another, spreading out from its centre, the glyphs a moment apart. The set varies how the change travels and how each oval changes, the weight and the blue.`,
@@ -367,12 +424,12 @@ const caption = () =>
 
 panel.share({
   caption,
-  note: `${EXPORT} x ${(EXPORT * 16) / 9} px png`,
+  note: `${EXPORT} x ${EXPORT * ASPECT} px png`,
   exportImage: async () => {
     const j = setAt(clock());
     return { blob: await still(j), name: fileName(j, 'png') };
   },
-  extra: [{ label: 'Export video, one loop at 1080 x 1920', run: exportVideo }],
+  extra: [{ label: `Export video, one loop at 1080 x ${1080 * ASPECT}`, run: exportVideo }],
 });
 
 panel.controls(
@@ -402,7 +459,7 @@ exportable({
   loop: loopOf(),
   fps: 30,
   render(t, size) {
-    const c = reelCanvas(size);
+    const c = frameCanvas(size);
     const m = morph({ ...state });
     m.draw(context(c), 1080, loopAt(m, t), size / 1080);
     return c;

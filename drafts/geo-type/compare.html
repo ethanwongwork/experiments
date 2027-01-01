@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Square or hexagonal grid</title>
+<style>
+  :root { --blue: #1f4bff; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #fff; color: #111; font: 16px/1.45 Georgia, "Times New Roman", serif; }
+  main { padding: 8px; display: grid; gap: 8px; }
+  h1, h2 { font-size: 16px; font-weight: normal; margin: 0; }
+  p { margin: 0; max-width: 76ch; }
+  .muted { color: #6b6b6b; }
+  .views { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 8px; }
+  figure { margin: 0; display: grid; gap: 8px; align-content: start; }
+  figure canvas { width: 100%; height: auto; display: block; outline: 1px solid #e2e2e2; cursor: zoom-in; background: #f4f4f4; }
+  figcaption { display: grid; gap: 4px; font-size: 14px; }
+  .meas { font: 12px/1.4 ui-monospace, Menlo, monospace; color: #6b6b6b; }
+  .thumbs { display: flex; flex-wrap: wrap; gap: 8px; }
+  .thumbs canvas { width: 220px; height: auto; outline: 1px solid #e2e2e2; }
+  .zoom { position: fixed; inset: 0; background: rgba(255,255,255,.97); display: none; place-items: center; z-index: 9; cursor: zoom-out; }
+  .zoom.on { display: grid; }
+  .zoom canvas { height: 96vh; width: auto; outline: 1px solid #e2e2e2; }
+  a, button { color: var(--blue); }
+  .play { display: grid; grid-template-columns: minmax(240px, 360px) 1fr; gap: 8px; align-items: start; }
+  .play canvas { width: 100%; max-width: 540px; height: auto; outline: 1px solid #e2e2e2; }
+  .ctl { display: grid; gap: 8px; font-size: 14px; }
+  .ctl label { display: grid; gap: 2px; }
+  .ctl .row label { display: flex; gap: 4px; align-items: center; }
+  .ctl select, .ctl input[type=text] { font: inherit; padding: 4px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  table { border-collapse: collapse; font-size: 14px; max-width: 110ch; }
+  td, th { text-align: left; padding: 2px 8px 2px 0; vertical-align: top; font-weight: normal; }
+  th { color: #6b6b6b; }
+</style>
+<style>
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-width: 1120px; }
+  .pair figure canvas { cursor: zoom-in; }
+  section { display: grid; gap: 8px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Square or hexagonal grid: the same letters packed both ways, side by side.</h1>
+  <p class="muted">Round 5 comparison, December 17, 2026. Left: square lattice. Right: hexagonal lattice. Everything else is the same in each pair: Departure Mono, 6 grid points per font pixel (4 for the copy), rings of radius 2, 1 and ½ on black. Click any frame to see it full size. <a href="r5.html">Back to round 5</a>.</p>
+  <table>
+    <tr><th>Square</th><td>Grid points sit in rows and columns, so a font pixel is a square block and its edges are straight. Rings line up like beads on a string: a big ring down the middle of each stroke, a row of small ones along each side, repeated evenly. The letters keep Departure Mono's crisp pixel look.</td></tr>
+    <tr><th>Hexagonal</th><td>Every other row is shifted half a step, so the grid points are close-packed in sixes. Rings can't line up in straight rows, so they stagger: sizes mix, the edges go ragged and the small rings scatter. The same letters read looser and more hand-made, more like a texture than pixels.</td></tr>
+  </table>
+  <div id="pairs"></div>
+</main>
+<div class="zoom" id="zoom"></div>
+<script src="skeleton.js"></script>
+<script src="glyphs-lattice.js"></script>
+<script src="engine.js"></script>
+<script src="engine-joins.js"></script>
+<script src="departure.js"></script>
+<script>
+const UPPER = ['ABCDEF', 'GHIJKL', 'MNOPQR', 'STUVWX', 'YZ0123', '456789'];
+const LOWER = ['abcdef', 'ghijkl', 'mnopqr', 'stuvwx', 'yz.,;:'];
+const EUCLID = ['A circle is a plane', 'figure contained by', 'one line such that', 'all the straight', 'lines falling upon', 'it from one point', 'among those lying', 'within the figure', 'are equal to one', 'another.'];
+const dep = (o) => ({ joins: true, font: 'dep', lat: 'sq', px: 6, r: 0.5, sizes: [2, 1], style: { big: 'ring', bead: 'ring' }, rw: 0.14, black: true, ...o });
+const PAIRS = [
+  { label: '1 · C, e, R and g on their grids', V: { lines: ['Ce', 'Rg'], ghost: true },
+    note: 'Four letters at size, with the grid drawn. On the square grid every stroke repeats the same pattern; on the hexagonal grid the rows of grid points are offset, so no two stretches of a stroke are packed alike.' },
+  { label: '2 · The same letters, without the grid', V: { lines: ['Ce', 'Rg'] },
+    note: 'The same letters as they would post. Look at the bowls of g and e and the R’s leg: square reads as pixels, hexagonal reads as a woven texture.' },
+  { label: '3 · Capitals and figures', V: { lines: UPPER },
+    note: 'The whole set at the hero size. At this size square keeps every letter crisp; hexagonal softens the stems but the counters stay open.' },
+  { label: '4 · Lowercase', V: { lines: LOWER },
+    note: 'Lowercase has more single-pixel joins (the shoulders of n, m, h), where the difference shows most.' },
+  { label: '5 · Copy, the finest grid', V: { lines: EUCLID, px: 4, sizes: [1] },
+    note: 'Euclid, Elements I, Definition 15 (Heath, 1908), four grid points per font pixel. At reading size the two get close: hexagonal looks slightly bolder and rougher at the edges.' },
+];
+const zoom = document.getElementById('zoom'), pairs = document.getElementById('pairs');
+zoom.onclick = () => { zoom.classList.remove('on'); zoom.innerHTML = ''; };
+const tick = () => new Promise(r => setTimeout(r, 0));
+const sizes = P => { const n = {}; for (const c of P.circles) n[c.R] = (n[c.R] || 0) + 1; return Object.keys(n).sort((a, b) => b - a).map(r => `r ${r}: ${n[r]}`).join(' · '); };
+(async () => {
+  const jobs = [];
+  for (const p of PAIRS) {
+    const sec = document.createElement('section');
+    sec.innerHTML = `<h2>${p.label}</h2><p class="muted">${p.note}</p>`;
+    const row = document.createElement('div'); row.className = 'pair';
+    for (const lat of ['sq', 'hex']) {
+      const fig = document.createElement('figure'), cv = document.createElement('canvas');
+      cv.width = W; cv.height = HH;
+      const cap = document.createElement('figcaption');
+      cap.innerHTML = `<b>${lat === 'sq' ? 'Square' : 'Hexagonal'}</b><span class="meas">rendering…</span>`;
+      cv.onclick = () => { const big = document.createElement('canvas'); big.width = W; big.height = HH; big.getContext('2d').drawImage(cv, 0, 0); zoom.appendChild(big); zoom.classList.add('on'); };
+      fig.append(cv, cap); row.append(fig);
+      jobs.push({ V: dep({ ...p.V, lat }), cv, cap });
+    }
+    sec.append(row); pairs.append(sec);
+  }
+  for (const j of jobs) {
+    await tick();
+    const { L, P } = renderJoins(j.V, j.cv);
+    const m = measure(j.cv, true);
+    j.cap.querySelector('.meas').textContent = `grid pitch ${L.d.toFixed(1)} px · ${P.circles.length} circles (${sizes(P)}) · margins l ${m.l} t ${m.t} r ${m.r} b ${m.b}`;
+  }
+  document.body.dataset.done = '1';
+})();
+</script>
+</body>
+</html>

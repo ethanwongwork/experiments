@@ -1,0 +1,12 @@
+{
+  "views": [
+    { "id": "hero", "label": "Arrow keys and blocks", "params": {}, "t": 20, "note": "The plate walks down the rows to the next branch and opens it; each new line lands as solid blocks, then turns into type.", "moving": true }
+  ],
+  "explore": [
+    { "id": "print", "label": "Print", "params": {"motion": "print"}, "t": 20, "note": "Lines print one at a time and the plate hops to the next branch in three steps.", "moving": true },
+    { "id": "arrows", "label": "Arrow keys", "params": {"motion": "arrows"}, "t": 20, "note": "The plate walks down the printed rows, stops on the next branch and opens it.", "moving": true },
+    { "id": "teletype", "label": "Teletype", "params": {"motion": "teletype"}, "t": 20, "note": "Each new line types out from the left, four characters a step.", "moving": true },
+    { "id": "blocks", "label": "Blocks", "params": {"motion": "blocks"}, "t": 20, "note": "Each new line lands as solid blocks, one a word, then turns into type.", "moving": true },
+    { "id": "black", "label": "Black ground", "params": {"motion": "arrows-teletype", "ground": "black"}, "t": 20, "note": "Arrow keys and teletype, white on black.", "moving": true }
+  ]
+}

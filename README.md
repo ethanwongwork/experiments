@@ -85,7 +85,9 @@ is the whole frame, and a piece that wants its figure larger offers that as one 
 choices (Area Cross's Size: Huge). A piece makes itself exportable with
 `exportable({ loop, fps, render(t, size), seamless? })` from `src/export.js`: `render` draws
 any moment at any size, the same every time, and `loop` is a seamless loop (the piece at
-`loop` is the piece at 0; `seamless: false` when the piece never repeats).
+`loop` is the piece at 0; `seamless: false` when the piece never repeats). A piece whose reel can't be cut to
+3:4 adds `post(t, size)`, its own 3:4 composition, and one that is never at rest inside its loop
+adds `stillAt`, the `t` its stills use (Circle Type has both).
 
 Every export is made for Instagram at its best (`src/record.js`, `SHAPES`), 1080 wide (the
 widest it keeps), sRGB:

@@ -476,6 +476,44 @@
     "date": "December 23, 2026"
   },
   {
+    "slug": "circle-type",
+    "number": 11,
+    "title": "An alphabet of touching circles, three sizes set by rule",
+    "kind": "Type",
+    "year": 2026,
+    "ratio": "9/16",
+    "at": 0,
+    "hint": "Space pauses",
+    "tools": [
+      "Departure Mono",
+      "Canvas 2D"
+    ],
+    "description": "Every pixel of Departure Mono becomes a circle on a square grid, half the grid pitch in radius, so neighbours just touch. The space left between four of them takes the one circle that touches all four, (√2 − 1) times the size. Along the outside of a stroke, a circle a quarter the size touches two pixels and the stroke's straight edge. Nothing overlaps, no circle is placed by hand, and circles that touch share one line. In motion a wave crosses the frame once a loop, from top left to bottom right: the two small sizes close and open again as it passes, while the pixel circles hold the letters.",
+    "colophon": [
+      [
+        "Typeface",
+        "Drawn from the pixels of Departure Mono by Helena Zhang, under the SIL Open Font License."
+      ],
+      [
+        "Copy",
+        "The character set; Euclid, Elements, Book I, Definitions 15 and 16, translated by T. L. Heath (1908), public domain."
+      ],
+      [
+        "Color",
+        "White on black, or black on white."
+      ],
+      [
+        "Made with",
+        "Canvas 2D; stop motion, 64 frames at 8 a second."
+      ],
+      [
+        "Format",
+        "Full-screen reel, 9:16 (1080 × 1920), and set again for a 3:4 post"
+      ]
+    ],
+    "date": "December 30, 2026"
+  },
+  {
     "year": 2026,
     "ratio": "9/16",
     "at": 20,

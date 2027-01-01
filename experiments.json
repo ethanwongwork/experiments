@@ -512,5 +512,39 @@
       ]
     ],
     "date": "December 30, 2026"
+  },
+  {
+    "year": 2026,
+    "ratio": "9/16",
+    "at": 20,
+    "hint": "Space pauses",
+    "colophon": [
+      [
+        "Typeface",
+        "Google Sans Code Regular by Google and Universal Thirst; SIL Open Font License."
+      ],
+      [
+        "Copy",
+        "The Unicode Standard 18.0.0, NamesList.txt (U+2000 to U+2BFF and the characters its cross-references reach); Unicode License v3. Character and block names set in sentence case, otherwise verbatim."
+      ],
+      [
+        "Made with",
+        "NamesList.txt parsed into a tree; drawn on Canvas 2D."
+      ],
+      [
+        "Format",
+        "Post, 3:4 (1080 × 1440), or a full-screen reel, 9:16 (1080 × 1920)"
+      ]
+    ],
+    "description": "The Unicode names list as a tree view that opens one layer at a time down a chain of its own cross-references: each “x” note opens onto the character it points to, for 27 hops and nearly sixty layers. Type stays at 20 px on a whole-pixel grid, and nothing fades: every change is a hard step.",
+    "slug": "tree-outline",
+    "number": 12,
+    "title": "A tree view of the Unicode names list that keeps opening, down its own cross-references",
+    "kind": "Interface",
+    "tools": [
+      "Google Sans Code",
+      "Canvas 2D"
+    ],
+    "date": "December 30, 2026"
   }
 ]

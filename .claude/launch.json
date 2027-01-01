@@ -66,6 +66,30 @@
         "drafts/curve-type"
       ],
       "port": 5206
+    },
+    {
+      "name": "tree-outline-draft",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "5208",
+        "-d",
+        "drafts/tree-outline"
+      ],
+      "port": 5208
+    },
+    {
+      "name": "typefaces",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "5209",
+        "-d",
+        "drafts/typefaces"
+      ],
+      "port": 5209
     }
   ]
 }

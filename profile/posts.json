@@ -111,5 +111,16 @@
       "format": "post"
     },
     "slides": []
+  },
+  "tree-outline": {
+    "as": "carousel",
+    "ratio": 1.3333,
+    "params": {
+      "format": "post"
+    },
+    "allVideo": true,
+    "slides": [
+      "hero"
+    ]
   }
 }

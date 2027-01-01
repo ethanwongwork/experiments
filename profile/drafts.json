@@ -31,12 +31,13 @@
       "title": "A geometric typeface: pixel letters packed with circles by rule",
       "kind": "Type",
       "date": "2026-12-19",
-      "status": "Round 5, 2026-12-19 (a copy of the page as it stood on 2026-12-20)",
+      "status": "Round 7 with the Rule wave, 2026-12-30: in the gallery as number 11, e/circle-type",
       "tools": [
         "Departure Mono",
         "SVG"
       ],
-      "href": "drafts/geo-type/index.html"
+      "href": "drafts/geo-type/index.html",
+      "active": false
     },
     {
       "slug": "slab-mono",

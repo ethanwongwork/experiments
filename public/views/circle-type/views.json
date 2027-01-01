@@ -1,0 +1,15 @@
+{
+  "views": [
+    { "id": "hero", "label": "Capitals and figures", "params": {}, "note": "A to Z and 0 to 9 as rings, three sizes of circle, each fixed by the one before.", "moving": true },
+    { "id": "lowercase", "label": "Lowercase", "params": {"set": "lowercase"}, "note": "a to z and four marks by the same rules.", "moving": true },
+    { "id": "figures-filled", "label": "Figures, filled", "params": {"set": "figures", "style": "filled"}, "note": "The figures as solid discs, large enough to read all three sizes.", "moving": true },
+    { "id": "figures", "label": "Figures, rings", "params": {"set": "figures"}, "note": "The same figures as rings.", "moving": true },
+    { "id": "dots", "label": "Small circles filled", "params": {"style": "dots"}, "note": "The hero with its gap and edge circles filled, so the joins read as a second layer.", "moving": true },
+    { "id": "fine", "label": "Four circles per pixel", "params": {"px": "2"}, "note": "The hero with 2 × 2 circles to a pixel: every stroke is two circles wide.", "moving": true },
+    { "id": "euclid", "label": "Euclid", "params": {"set": "euclid"}, "note": "Definitions 15 and 16 from Elements, Book I: what a circle is, and its centre.", "moving": true },
+    { "id": "circle", "label": "Circle", "params": {"set": "circle"}, "note": "One word, large, so each rule can be seen in the corners and diagonals.", "moving": true },
+    { "id": "r", "label": "R on its grid", "params": {"set": "r"}, "note": "One letter with the grid drawn: each crossing is the centre of a pixel circle.", "moving": true },
+    { "id": "signs", "label": "Signs and brackets", "params": {"set": "signs"}, "note": "The rest of the keyboard by the same rules.", "moving": true },
+    { "id": "white", "label": "On white", "params": {"ground": "white"}, "note": "The hero in black on white.", "moving": true }
+  ]
+}

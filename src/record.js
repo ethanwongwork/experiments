@@ -85,10 +85,15 @@ export function cropTo(c, ratio, cy = 0.5) {
   return out;
 }
 
+/** The exporter for a 3:4 post: the piece's own `post` composition where it has one, else its reel. */
+const posed = (ex, shape) => (shape === 'post' && ex.post ? { ...ex, render: ex.post } : ex);
+/** The moment a still shows: the piece at rest where it names one, else `t`. */
+const restOf = (ex, t) => ('stillAt' in ex ? ex.stillAt : t);
+
 /** The piece at `t` in `shape` ('reel' or 'post'), `w` px wide (1080 by default). */
 export function shaped(t, shape = 'post', { w = SHAPES[shape].w, cy, ex = window.__export, ss = 1 } = {}) {
   const S = SHAPES[shape], h = Math.round((S.h / S.w) * w / 2) * 2;
-  let c = frame(t, w, { ex, ss });
+  let c = frame(t, w, { ex: posed(ex, shape), ss });
   if (shape === 'post') c = cropTo(c, S.h / S.w, cy);
   if (c.width === w && c.height === h) return c;
   const out = canvas(w, h);
@@ -100,14 +105,14 @@ export function shaped(t, shape = 'post', { w = SHAPES[shape].w, cy, ex = window
 
 /** A still as a PNG, 1080 wide in `shape`. Resolves to { blob, name }; saves it unless `download` is false. */
 export async function still({ t = 0, name = 'still.png', shape = 'post', cy, ex = window.__export, download = true }) {
-  const blob = await blobOf(shaped(t, shape, { cy, ex, ss: ENCODE.ss }));
+  const blob = await blobOf(shaped(restOf(ex, t), shape, { cy, ex, ss: ENCODE.ss }));
   if (download) save(blob, name);
   return { blob, name };
 }
 
 /** A 3:4 JPEG of the view, `size` px wide, for the galleries' cards (the profile grid's tile). */
 export async function card({ t = 0, size = 720, cy, ex = window.__export, quality = 0.9 }) {
-  return blobOf(shaped(t, 'post', { w: size, cy, ex }), 'image/jpeg', quality);
+  return blobOf(shaped(restOf(ex, t), 'post', { w: size, cy, ex }), 'image/jpeg', quality);
 }
 
 /** How far the loop's end is from its start: mean difference per channel, 0–255. */
@@ -173,6 +178,7 @@ const fit = (c, w, h) => {
  */
 export async function video({ size = 1080, fps, loops, seconds, bitrate = ENCODE.bitrate * (size / 1080) ** 2, qp = ENCODE.qp, ss = ENCODE.ss, name = 'motion.mp4', zoom, focus, t0 = 0, ex = window.__export, onProgress, shape, ratio, cy, download = true }) {
   if (shape === 'post') ratio = SHAPES.post.h / SHAPES.post.w;
+  ex = posed(ex, shape);
   const still = !ex.loop;
   const own = still ? 30 : Math.min(ENCODE.maxFps, fps ?? ex.fps ?? 30); // the piece's own rate
   const hold = holdFor(own);

@@ -103,5 +103,13 @@
     "slides": [
       "hero"
     ]
+  },
+  "circle-type": {
+    "as": "carousel",
+    "ratio": 1.3333,
+    "params": {
+      "format": "post"
+    },
+    "slides": []
   }
 }
